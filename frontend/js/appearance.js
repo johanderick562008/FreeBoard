@@ -8,10 +8,11 @@
   const root = document.documentElement;
   const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const currentLayout = () => root.getAttribute('data-layout') || window.FB_DEFAULT_LAYOUT || 'new';
   const load = () => {
     let p = {};
     try { p = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) {}
-    return { ...DEFAULT, ...p, custom: { ...DEFAULT.custom, ...(p.custom || {}) } };
+    return { ...DEFAULT, ...p, layout: p.layout || currentLayout(), custom: { ...DEFAULT.custom, ...(p.custom || {}) } };
   };
   const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch(e) {} };
 
@@ -274,6 +275,12 @@
           <button type="button" data-size-pick="m" aria-pressed="false" aria-label="Normal">A</button>
           <button type="button" data-size-pick="l" aria-pressed="false" aria-label="Larger">A+</button>
         </div>
+        <div class="ap-label">Layout</div>
+        <div class="ap-seg" role="group" aria-label="Layout">
+          <button type="button" data-layout-pick="new" aria-pressed="false">New</button>
+          <button type="button" data-layout-pick="classic" aria-pressed="false">Classic</button>
+        </div>
+        <p class="ap-note">New: tabs at the bottom on phones, a side menu on laptops, and a You tab. Classic: the original tabs at the top.</p>
         <p class="ap-note" id="apMotionNote" hidden>Your device is set to reduce motion, so the Doomsday launch screen and tap effect stay off.</p>
 
         <div class="modal-actions"><button class="btn ghost" type="button" id="apReset">Reset</button><button class="btn primary" type="button" id="apApply">Apply</button></div>
@@ -284,6 +291,8 @@
       const th = e.target.closest('[data-theme-pick]');
       const fo = e.target.closest('[data-font-pick]');
       const sz = e.target.closest('[data-size-pick]');
+      const ly = e.target.closest('[data-layout-pick]');
+      if (ly){ draft.layout = ly.dataset.layoutPick; sync(); return; }   // applied (with a reload) on Apply
       if (th) draft.theme = th.dataset.themePick;
       else if (fo) draft.font = fo.dataset.fontPick;
       else if (sz) draft.size = sz.dataset.sizePick;
@@ -295,13 +304,15 @@
     cBg.addEventListener('input', () => { draft.custom.bg = cBg.value; apply(draft); });
     cHi.addEventListener('input', () => { draft.custom.hi = cHi.value; apply(draft); });
     document.getElementById('apClose').onclick = close;
-    document.getElementById('apReset').onclick = () => { draft = JSON.parse(JSON.stringify(DEFAULT)); apply(draft); sync(); };
+    document.getElementById('apReset').onclick = () => { draft = { ...JSON.parse(JSON.stringify(DEFAULT)), layout: window.FB_DEFAULT_LAYOUT || 'new' }; apply(draft); sync(); };
     document.getElementById('apApply').onclick = () => {
       const was = saved.theme;
+      const layoutChanged = draft.layout !== currentLayout();
       saved = JSON.parse(JSON.stringify(draft));
       save(saved);
       draft = null;
       bg.classList.remove('show');
+      if (layoutChanged){ location.reload(); return; }   // the page is rebuilt for the other layout
       // First time switching to Doomsday: play the launch screen once so it can be seen.
       if (saved.theme === 'doomsday' && was !== 'doomsday' && !reduceMotion()){
         root.setAttribute('data-splash', '');
@@ -318,6 +329,7 @@
     bg.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themePick === draft.theme)));
     bg.querySelectorAll('[data-font-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fontPick === draft.font)));
     bg.querySelectorAll('[data-size-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sizePick === draft.size)));
+    bg.querySelectorAll('[data-layout-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layoutPick === (draft.layout || currentLayout()))));
     document.getElementById('apCustomRow').classList.toggle('show', draft.theme === 'custom');
     document.getElementById('apCustomBg').value = draft.custom.bg;
     document.getElementById('apCustomHi').value = draft.custom.hi;
