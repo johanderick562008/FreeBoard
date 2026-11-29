@@ -148,7 +148,7 @@ function openLogoutModal(){
 
 function renderMeBox(){
   document.getElementById('meBox').innerHTML = `
-    ${me.avatar_url ? `<img src="${me.avatar_url}" alt="">` : ''}
+    ${typeof avatarHTML === 'function' ? `<button type="button" class="me-av-btn" id="meAvatarBtn" title="Edit profile" aria-label="Edit profile">${avatarHTML(me, 36)}</button>` : ''}
     <div>
       <div class="name">
         <span id="myNameText">${escName(me.display_name)}</span>
@@ -163,6 +163,8 @@ function renderMeBox(){
     openLogoutModal();
   };
   document.getElementById('editMyNameBtn').onclick = ()=> openEditNameModal();
+  const avb = document.getElementById('meAvatarBtn');
+  if (avb) avb.onclick = ()=> openEditProfile();
 }
 
 /* ---------------- custom modals (replace browser prompt()) ---------------- */
@@ -350,6 +352,10 @@ function tickClock(){
 function escName(t){
   return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// Small round avatar for a person in lists (avatars.js); empty if that file isn't loaded.
+function avSmall(userId, size = 20, name = ''){
+  return typeof avatarFor === 'function' ? avatarFor(userId, size, name) : '';
+}
 function shownName(p){
   const b = board.find(x => x.id === p.user_id);
   return escName((b && b.nickname) || p.display_name);
@@ -364,8 +370,9 @@ async function refreshBoard(){
     display_name: c.nickname || c.user.display_name,
     realName: c.user.display_name,
     nickname: c.nickname,
+    avatar_url: c.user.avatar_url,
   }));
-  board.push({ id: me.id, username: me.username, display_name: me.display_name + ' (you)' });
+  board.push({ id: me.id, username: me.username, display_name: me.display_name + ' (you)', avatar_url: me.avatar_url, realName: me.display_name });
   if (typeof loadNetwork === 'function') loadNetwork();   // keep counts + MUTUAL tags in step
 }
 
@@ -425,7 +432,9 @@ async function loadLive(){
     if (choice.mode === 'holiday'){
       badge.textContent='HOLIDAY'; badge.classList.add('off');
       slotLine.textContent='No classes today'; heading.textContent='Enjoy your holiday 🎉';
-      boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent=''; return;
+      boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent='';
+    if (typeof renderStories === 'function') renderStories({ free: [], busy: [] });
+    return;
     }
 
     // Working Saturday — fetch and show the picked weekday's schedule, but label it as Saturday.
@@ -463,11 +472,12 @@ async function renderLiveForDay(now, scheduleDay, displayDay){
   countEl.textContent = `${data.free.length} / ${data.free.length + data.busy.length} free`;
   heading.textContent = data.free.length ? 'Free right now' : "Nobody's free this period";
   boardEl.innerHTML = data.free.length
-    ? data.free.map((p,i)=>`<div class="flip" style="animation-delay:${i*45}ms"><div class="name">${shownName(p)}</div><div class="tag">Free now</div></div>`).join('')
+    ? data.free.map((p,i)=>`<div class="flip" data-uid="${p.user_id}" style="animation-delay:${i*45}ms">${avSmall(p.user_id, 40, p.display_name)}<div class="flip-txt"><div class="name">${shownName(p)}</div><div class="tag">Free now</div></div></div>`).join('')
     : `<div class="empty-note">No one ${groupScopeText()} is free this period.</div>`;
   busyEl.innerHTML = data.busy.length
-    ? data.busy.map(p=>`<span class="chip">${shownName(p)} — ${p.label}</span>`).join('')
+    ? data.busy.map(p=>`<span class="chip has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${p.label}</span>`).join('')
     : '<span class="chip free">Nobody — everyone free!</span>';
+  if (typeof renderStories === 'function') renderStories(data);   // layout.js: free friends as stories
 }
 
 function openSaturdayModeModal(){
@@ -523,10 +533,10 @@ function renderBrowseSlotPills(){
 async function loadBrowse(){
   const data = groupFilterLive(await Api.live(selectedDay, selectedSlot));
   document.getElementById('browseFree').innerHTML = data.free.length
-    ? data.free.map(p=>`<span class="chip free">${shownName(p)}</span>`).join('')
+    ? data.free.map(p=>`<span class="chip free has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)}</span>`).join('')
     : '<span class="chip">Nobody free</span>';
   document.getElementById('browseBusy').innerHTML = data.busy.length
-    ? data.busy.map(p=>`<span class="chip">${shownName(p)} — ${p.label}</span>`).join('')
+    ? data.busy.map(p=>`<span class="chip has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${p.label}</span>`).join('')
     : '<span class="chip free">Nobody busy</span>';
 }
 
@@ -549,7 +559,7 @@ function wirePeople(){
       };
       results.innerHTML = users.map(u=>`
         <div class="search-row">
-          <span>${escName(u.display_name)} <span style="color:var(--mint)">@${u.username}</span></span>
+          <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(u, 32) : ''}<span>${escName(u.display_name)} <span style="color:var(--mint)">@${u.username}</span></span></span>
           ${requestButton(u)}
         </div>`).join('') || '<div class="empty-note">No matches.</div>';
       results._users = users;
@@ -631,7 +641,7 @@ async function loadIncomingRequests(){
   block.style.display = '';
   list.innerHTML = requests.map(r=>`
     <div class="search-row">
-      <span>${escName(r.user.display_name)} <span style="color:var(--mint)">@${r.user.username}</span> wants to add you</span>
+      <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(r.user, 32) : ''}<span>${escName(r.user.display_name)} <span style="color:var(--mint)">@${r.user.username}</span> wants to add you</span></span>
       <span style="display:flex;gap:6px;">
         <button class="btn primary" data-accept="${r.request_id}">Accept</button>
         <button class="btn ghost" data-decline="${r.request_id}">Decline</button>
@@ -658,7 +668,7 @@ function renderPeopleGrid(){
   const el = document.getElementById('peopleGrid');
   el.innerHTML = groupFilterBoard(board).map(p=>`
     <div class="person-card-wrap">
-      <button class="person-btn ${p.id===selectedPersonId?'sel':''}" data-id="${p.id}">${escName(p.display_name)}</button>
+      <button class="person-btn ${p.id===selectedPersonId?'sel':''}" data-id="${p.id}">${typeof avatarHTML === 'function' ? avatarHTML(p, 40) : ''}<span class="pb-name">${escName(p.display_name)}</span></button>
       ${p.id!==me.id ? `
         <div class="person-card-actions">
           <button data-rename="${p.id}" title="Rename for you only">✎</button>
@@ -833,7 +843,7 @@ function renderTogetherSelect(){
   const el = document.getElementById('togetherSelect');
   el.innerHTML = board.map(p=>`
     <label class="who-chip ${togetherPicked.has(p.id)?'on':''}">
-      <input type="checkbox" data-id="${p.id}" ${togetherPicked.has(p.id)?'checked':''}> ${escName(p.display_name)}
+      <input type="checkbox" data-id="${p.id}" ${togetherPicked.has(p.id)?'checked':''}> ${typeof avatarHTML === 'function' ? avatarHTML(p, 22) : ''}${escName(p.display_name)}
     </label>`).join('');
   el.querySelectorAll('input').forEach(inp=>{
     inp.onchange = ()=>{
@@ -897,6 +907,7 @@ function showSignupStep(){
   tickClock(); setInterval(tickClock, 1000);
   const tabs = document.querySelector('nav.tabs');
   if (tabs) tabs.style.display = 'none';            // no tabs until the account exists
+  document.querySelector('#nlBar .nl-bar-acts')?.setAttribute('hidden', '');   // new layout: no 🔔 / ⓘ yet
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   const bg = document.getElementById('usernameModalBg');
   bg.querySelector('h3').textContent = 'Create your FreeBoard profile';
