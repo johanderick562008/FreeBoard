@@ -98,7 +98,7 @@ function renderNetList(){
       action = `${add}<button type="button" class="net-btn ghost" data-remove-viewer="${u.id}" aria-label="Remove ${netEsc(u.display_name)}">Remove</button>`;
     }
     return `<div class="net-row">
-      <span class="net-av" style="background:${netColor(u.id)}">${netEsc(netInitials(shown))}</span>
+      ${typeof avatarHTML === 'function' ? avatarHTML(u, 42) : `<span class="net-av" style="background:${netColor(u.id)}">${netEsc(netInitials(shown))}</span>`}
       <div class="net-who"><div class="n"><span>${netEsc(shown)}</span></div><div class="u">${sub}</div></div>
       <div class="net-acts">${action}</div>
     </div>`;
