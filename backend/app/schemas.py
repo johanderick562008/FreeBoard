@@ -55,6 +55,33 @@ class DisplayNameUpdate(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
 
 
+# Avatars are FreeBoard's own pictures, stored as a short code in users.avatar_url:
+#   "fb:a:<animal>"            one of the drawn animals
+#   "fb:s:<sticker>:<colour>"  sticker number + background colour number
+#   ""                         no avatar (initials are shown)
+AVATAR_ANIMALS = {"cat", "fox", "panda", "bear", "bunny", "frog", "owl", "penguin", "koala", "tiger", "dog", "chick"}
+AVATAR_STICKERS = 12
+AVATAR_COLOURS = 8
+
+
+class AvatarUpdate(BaseModel):
+    avatar: str = Field(default="", max_length=40)
+
+    @field_validator("avatar")
+    @classmethod
+    def valid_avatar(cls, v: str) -> str:
+        v = (v or "").strip()
+        if v == "":
+            return v
+        parts = v.split(":")
+        if len(parts) == 3 and parts[:2] == ["fb", "a"] and parts[2] in AVATAR_ANIMALS:
+            return v
+        if (len(parts) == 4 and parts[:2] == ["fb", "s"] and parts[2].isdigit() and parts[3].isdigit()
+                and int(parts[2]) < AVATAR_STICKERS and int(parts[3]) < AVATAR_COLOURS):
+            return v
+        raise ValueError("That avatar isn't available.")
+
+
 class NicknameUpdate(BaseModel):
     nickname: str = Field(max_length=100)  # empty string clears the nickname, falls back to their real name
 
