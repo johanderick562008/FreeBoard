@@ -6,7 +6,7 @@ from slowapi.util import get_remote_address
 
 from ..database import get_db
 from ..models import User, Connection
-from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut
+from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut, AvatarUpdate
 from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup,
                         create_access_token, set_session_cookie, clear_signup_cookie)
 from fastapi.responses import JSONResponse
@@ -62,7 +62,7 @@ def _finish_signup(request: Request, body: UsernameSetup, db: Session):
             raise HTTPException(status_code=409, detail="That username is already taken.")
         user = User(google_sub=pending["gsub"], email=pending["email"], username=body.username,
                     display_name=body.display_name,   # typed by the person, not taken from Google
-                    avatar_url=pending.get("pic"))
+                    avatar_url=None)   # people pick a FreeBoard avatar themselves; no Google photo
         db.add(user)
         try:
             db.commit()
@@ -82,6 +82,15 @@ def update_my_name(body: DisplayNameUpdate, db: Session = Depends(get_db), user:
     db.commit()
     db.refresh(user)
     return user
+
+@router.patch("/me/avatar", response_model=UserOut)
+def update_my_avatar(body: AvatarUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Pick one of FreeBoard's avatars (or "" to go back to initials)."""
+    user.avatar_url = body.avatar or None
+    db.commit()
+    db.refresh(user)
+    return user
+
 
 @router.get("/search")
 @limiter.limit("20/minute")
