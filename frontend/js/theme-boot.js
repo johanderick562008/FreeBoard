@@ -5,6 +5,12 @@
   var p = {};
   try { p = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) {}
   var root = document.documentElement;
+  // Page layout for everyone who hasn't picked one in Appearance:
+  //   'new'     = bottom tab bar (phone) / side menu (laptop), with the You profile tab
+  //   'classic' = the original tabs at the top
+  // To bring the old layout back for everyone, change 'new' to 'classic' here.
+  window.FB_DEFAULT_LAYOUT = 'new';
+  root.setAttribute('data-layout', p.layout === 'classic' || p.layout === 'new' ? p.layout : window.FB_DEFAULT_LAYOUT);
   var theme = p.theme || 'classic';
   root.setAttribute('data-theme', theme);
   root.setAttribute('data-font', p.font || 'grotesk');
