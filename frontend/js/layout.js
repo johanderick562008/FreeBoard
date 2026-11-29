@@ -1,0 +1,219 @@
+// New layout (Instagram / YouTube style).
+//   Phone:  top bar (logo, 🔔 requests, ⓘ) + bottom tab bar: Live · Browse · Together · People · You
+//   Laptop: menu down the left side, content in the middle.
+// Every feature stays where it was in the code; this file only rearranges the page and adds
+// the "You" profile tab and the 🔔 requests sheet. It does nothing in the classic layout.
+// The layout is chosen in Appearance (New / Classic); theme-boot.js sets <html data-layout>.
+(function(){
+  if (document.documentElement.getAttribute('data-layout') !== 'new') return;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const ICON = {
+    live: '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17"/>',
+    browse: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    together: '<circle cx="8.5" cy="12" r="5.5"/><circle cx="15.5" cy="12" r="5.5"/>',
+    people: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.8-3.4 3.3-5.3 6.2-5.3s5.4 1.9 6.2 5.3"/><path d="M15.8 5.4a3.2 3.2 0 0 1 0 6.2M18 14.4c1.9.6 3.1 2.3 3.6 5"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    grid: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.8-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7.3" r="1.1"/><circle cx="14.6" cy="7.3" r="1.1"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+    logout: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+    adduser: '<circle cx="10" cy="8" r="3.6"/><path d="M3 19.5c.9-3.5 3.6-5.5 7-5.5s5.2 1.4 6.3 3.2M19 13v6M16 16h6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  };
+  const svg = (k, cls = 'nl-ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+  const SHORT = { live: 'Live', browse: 'Browse', together: 'Together', people: 'People' };
+
+  const wrap = $('.wrap');
+  const nav = $('nav.tabs');
+  if (!wrap || !nav) return;
+
+  // ---- top bar: logo + clock, 🔔, ⓘ --------------------------------------------------
+  const bar = document.createElement('div');
+  bar.id = 'nlBar';
+  bar.innerHTML = `<div class="nl-bar-brand"></div>
+    <div class="nl-bar-acts">
+      <button type="button" class="nl-iconbtn" id="nlBell" aria-label="Friend requests" title="Friend requests">${svg('bell')}<span class="nl-badge" id="nlBellBadge" hidden>0</span></button>
+    </div>`;
+  wrap.insertBefore(bar, wrap.firstChild);
+  const brand = $('header.top .brand');
+  if (brand) bar.querySelector('.nl-bar-brand').appendChild(brand);
+  const info = document.getElementById('whatsNewBtn');
+  if (info){ info.classList.add('nl-iconbtn'); bar.querySelector('.nl-bar-acts').appendChild(info); }
+
+  // ---- tab buttons: icon + short label (phone) / long label (laptop) ----------------
+  nav.querySelectorAll('button[data-tab]').forEach(b => {
+    const t = b.textContent.trim(), sp = t.indexOf(' ');
+    const emoji = sp > 0 ? t.slice(0, sp) : '', long = sp > 0 ? t.slice(sp + 1) : t;
+    b.innerHTML = `<span class="tab-emoji">${emoji}</span>${svg(b.dataset.tab)}<span class="nl-long">${long}</span><span class="nl-short">${SHORT[b.dataset.tab] || long}</span>`;
+  });
+  const you = document.createElement('button');
+  you.dataset.tab = 'you';
+  you.className = 'nl-you-tab';
+  you.innerHTML = `<span class="tab-emoji"></span><span class="nl-you-av" id="nlTabAvatar"></span><span class="nl-long">Profile</span><span class="nl-short">You</span>`;
+  nav.appendChild(you);
+  const sideBrand = document.createElement('div');
+  sideBrand.className = 'brand nl-side-brand';
+  sideBrand.innerHTML = '<div class="mark"><span class="dot"></span> FreeBoard</div>';
+  nav.insertBefore(sideBrand, nav.firstChild);
+
+  // ---- "You" panel ------------------------------------------------------------------
+  const panel = document.createElement('section');
+  panel.className = 'panel';
+  panel.id = 'panel-you';
+  const legend = $('.wrap > .legend');
+  wrap.insertBefore(panel, legend || null);
+
+  // Friend requests move from People into the 🔔 sheet.
+  const reqBg = document.createElement('div');
+  reqBg.className = 'modal-bg';
+  reqBg.id = 'nlReqBg';
+  reqBg.innerHTML = `<div class="modal nl-req-modal" role="dialog" aria-modal="true" aria-labelledby="nlReqTitle">
+      <div class="modal-head"><h3 id="nlReqTitle">Friend requests</h3><button class="modal-close" type="button" aria-label="Close">✕</button></div>
+      <p class="section-sub">People who want to add you to their board. Accepting lets them see your timetable.</p>
+      <div id="nlReqHost"></div>
+      <div class="empty-note" id="nlReqEmpty">No requests right now.</div>
+    </div>`;
+  document.body.appendChild(reqBg);
+  const reqBlock = document.getElementById('requestsBlock');
+  if (reqBlock){
+    const lbl = reqBlock.querySelector('.example-label'); if (lbl) lbl.hidden = true;
+    $('#nlReqHost', reqBg).appendChild(reqBlock);
+  }
+  const closeReq = () => reqBg.classList.remove('show');
+  reqBg.querySelector('.modal-close').onclick = closeReq;
+  reqBg.addEventListener('click', (e) => { if (e.target === reqBg) closeReq(); });
+  function openRequests(){
+    reqBg.classList.add('show');
+    if (typeof loadIncomingRequests === 'function') loadIncomingRequests().catch(() => {});
+  }
+  document.getElementById('nlBell').onclick = openRequests;
+
+  // People: a strip pointing to the requests, like Instagram's.
+  const peopleSearch = $('#panel-people .addbar');
+  const strip = document.createElement('button');
+  strip.type = 'button';
+  strip.id = 'nlReqStrip';
+  strip.className = 'nl-req-strip';
+  strip.hidden = true;
+  strip.onclick = openRequests;
+  if (peopleSearch) peopleSearch.parentElement.insertBefore(strip, peopleSearch.nextSibling);
+
+  function syncRequests(){
+    const list = document.getElementById('requestsList');
+    const rows = list ? list.querySelectorAll('.search-row') : [];
+    const n = rows.length;
+    const badge = document.getElementById('nlBellBadge');
+    badge.hidden = n === 0; badge.textContent = n > 9 ? '9+' : String(n);
+    document.getElementById('nlBell').setAttribute('aria-label', n ? `Friend requests, ${n} waiting` : 'Friend requests');
+    document.getElementById('nlReqEmpty').hidden = n > 0;
+    strip.hidden = n === 0;
+    if (n){
+      const names = [...rows].map(r => r.querySelector('.row-who > span:last-child')?.childNodes[0]?.textContent?.trim()).filter(Boolean);
+      const avs = [...rows].slice(0, 2).map(r => r.querySelector('.fbav')?.outerHTML || '').join('');
+      strip.innerHTML = `<span class="nl-stack">${avs}</span><span class="nl-strip-txt"><b>Friend requests</b>
+        <small>${names[0] ? (n > 1 ? `${names[0]} and ${n - 1} other${n > 2 ? 's' : ''}` : names[0]) : `${n} waiting`}</small></span><span class="nl-strip-go">See all ${svg('chev', 'nl-ico sm')}</span>`;
+    }
+  }
+  const reqList = document.getElementById('requestsList');
+  if (reqList) new MutationObserver(syncRequests).observe(reqList, { childList: true });
+
+  // ---- Stories: free friends on top of Live (called by app.js after each Live refresh) --
+  const stories = document.createElement('div');
+  stories.id = 'nlStories';
+  stories.className = 'nl-stories';
+  const live = document.getElementById('panel-live');
+  live.insertBefore(stories, live.firstChild);
+  window.renderStories = function(data){
+    const people = [...(data.free || []).map(p => ({ ...p, free: true })), ...(data.busy || []).map(p => ({ ...p, free: false }))]
+      .filter(p => !me || p.user_id !== me.id);
+    if (!people.length){ stories.innerHTML = ''; stories.hidden = true; return; }
+    stories.hidden = false;
+    stories.innerHTML = people.map(p => {
+      const first = (typeof shownName === 'function' ? shownName(p) : p.display_name).split(' ')[0];
+      return `<button type="button" class="nl-story ${p.free ? 'free' : 'busy'}" data-uid="${p.user_id}" title="${p.free ? 'Free now' : 'In class'}">
+        <span class="nl-ring">${typeof avatarFor === 'function' ? avatarFor(p.user_id, 58, p.display_name) : ''}</span><small>${first}</small></button>`;
+    }).join('');
+    stories.querySelectorAll('.nl-story').forEach(b => b.onclick = () => showPerson(parseInt(b.dataset.uid)));
+  };
+
+  function goTab(name){
+    const btn = nav.querySelector(`button[data-tab="${name}"]`);
+    if (btn) btn.click();
+  }
+  async function showPerson(id){
+    goTab('people');
+    selectedPersonId = id;
+    renderPeopleGrid();
+    await renderDetail();
+    document.getElementById('personDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---- You panel content ---------------------------------------------------------------
+  let periodsSet = null;
+  async function countMyPeriods(){
+    try { const tt = await Api.getTimetable(me.id); periodsSet = tt.length; } catch(e) { periodsSet = null; }
+    const el = document.getElementById('nlStatPeriods'); if (el) el.textContent = periodsSet ?? '—';
+  }
+  window.renderYou = function(){
+    if (!me || me.pending) return;
+    const tab = document.getElementById('nlTabAvatar');
+    if (tab && typeof avatarHTML === 'function') tab.innerHTML = avatarHTML(me, 28);
+    const net = (typeof NETWORK !== 'undefined') ? NETWORK : { on_board: [], can_see_mine: [] };
+    panel.innerHTML = `
+      <div class="nl-prof">
+        <button type="button" class="nl-prof-av" id="nlProfAv" aria-label="Edit profile">${typeof avatarHTML === 'function' ? avatarHTML(me, 86) : ''}</button>
+        <div class="nl-stats">
+          <button type="button" data-go="timetable"><b id="nlStatPeriods">${periodsSet ?? '—'}</b><small>Periods set</small></button>
+          <button type="button" data-net="board"><b>${net.on_board.length}</b><small>On my board</small></button>
+          <button type="button" data-net="seeme"><b>${net.can_see_mine.length}</b><small>Can see mine</small></button>
+        </div>
+      </div>
+      <div class="nl-bio"><b>${escName(me.display_name)}</b><span>@${escName(me.username)}</span>
+        <div class="nl-lock">${svg('lock', 'nl-ico xs')} Only you can see your counts</div></div>
+      <div class="nl-prof-btns">
+        <button type="button" class="btn ghost" id="nlEditProfile">Edit profile</button>
+        <button type="button" class="btn primary" id="nlAddFriends">${svg('adduser', 'nl-ico sm')} Add friends</button>
+      </div>
+      <div class="nl-menu">
+        <button type="button" data-go="timetable">${svg('grid')}<span><b>My timetable</b><small>View and edit your week, or copy a friend’s</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="periods">${svg('clock')}<span><b>Period times</b><small>When each period starts and ends</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="appearance">${svg('palette')}<span><b>Appearance</b><small>Themes, Doomsday Edition, font, text size, layout</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="about">${svg('info')}<span><b>Guide &amp; what’s new</b><small>How to use FreeBoard</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="logout" class="nl-danger">${svg('logout')}<span><b>Log out</b></span></button>
+      </div>`;
+    panel.querySelector('#nlProfAv').onclick = () => openEditProfile();
+    panel.querySelector('#nlEditProfile').onclick = () => openEditProfile();
+    panel.querySelector('#nlAddFriends').onclick = () => { goTab('people'); setTimeout(() => document.getElementById('userSearch')?.focus(), 60); };
+    panel.querySelectorAll('[data-net]').forEach(b => b.onclick = () => openNetwork(b.dataset.net));
+    panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+      const g = b.dataset.go;
+      if (g === 'timetable') showPerson(me.id);
+      else if (g === 'periods') openPeriodSettingsModal();
+      else if (g === 'appearance') document.getElementById('appearanceBtn')?.click();
+      else if (g === 'about') document.getElementById('whatsNewBtn')?.click();
+      else if (g === 'logout') openLogoutModal();
+    });
+  };
+  you.addEventListener('click', () => { renderYou(); countMyPeriods(); });
+
+  // Keep the counts and the tab avatar up to date when network.js reloads them.
+  const hook = () => {
+    if (typeof renderNetStats === 'function' && !renderNetStats.__nl){
+      const orig = renderNetStats;
+      window.renderNetStats = function(){ orig(); if (panel.classList.contains('active')) renderYou(); else { const t = document.getElementById('nlTabAvatar'); if (t && me && typeof avatarHTML === 'function') t.innerHTML = avatarHTML(me, 28); } };
+      window.renderNetStats.__nl = true;
+    }
+    if (typeof renderMeBox === 'function' && !renderMeBox.__nl){
+      const origMe = renderMeBox;
+      window.renderMeBox = function(){ origMe(); const t = document.getElementById('nlTabAvatar'); if (t && me && typeof avatarHTML === 'function') t.innerHTML = avatarHTML(me, 28); };
+      window.renderMeBox.__nl = true;
+    }
+  };
+  hook();
+
+  // Every tab change starts at the top, like a phone app.
+  nav.addEventListener('click', (e) => { if (e.target.closest('button[data-tab]')) window.scrollTo({ top: 0 }); });
+})();
