@@ -6,11 +6,22 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-11-copy';
+  const UPDATES_VERSION = '2026-11-new-look';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'A new look, and avatars',
+      intro: 'FreeBoard now works like the apps you use every day. Everything you had is still here.',
+      points: [
+        ['Tabs', 'On phones the sections are at the bottom: <b>Live, Browse, Together, People</b> and <b>You</b>. On a laptop they’re in a menu on the left.'],
+        ['🔔 Requests', 'Friend requests have their own bell at the top, with a count when someone’s waiting.'],
+        ['You', 'Your profile: avatar, board counts, your timetable, period times, appearance, the guide and log out.'],
+        ['Avatars', 'Tap <b>Edit profile</b> to pick a cute animal or a sticker instead of your initials.'],
+        ['Prefer the old look?', 'Open <b>Appearance</b> and choose <b>Layout → Classic</b>.'],
+      ],
+    },
     {
       tag: 'New', title: 'Copy a classmate’s timetable',
       intro: 'Same section, same timetable. Copy a friend’s instead of filling every cell.',
