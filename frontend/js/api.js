@@ -37,6 +37,7 @@ const Api = {
   logout: () => fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }),
   setUsername: (username, display_name) => api("/users/username", { method: "POST", body: JSON.stringify(display_name ? { username, display_name } : { username }) }),
   updateMyName: (display_name) => api("/users/me", { method: "PATCH", body: JSON.stringify({ display_name }) }),
+  setAvatar: (avatar) => api("/users/me/avatar", { method: "PATCH", body: JSON.stringify({ avatar }) }),   // "" = initials
   searchUsers: (q) => api(`/users/search?q=${encodeURIComponent(q)}`),
   addConnection: (id) => api(`/users/connections/${id}`, { method: "POST" }), // now sends a request, doesn't add instantly
   removeConnection: (id) => api(`/users/connections/${id}`, { method: "DELETE" }),
