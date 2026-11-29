@@ -1,0 +1,150 @@
+/* =====================================================================
+   New layout (js/layout.js) — only when <html data-layout="new">.
+   Phone: top bar + bottom tab bar. Laptop (900px+): side menu.
+   ===================================================================== */
+html[data-layout="new"] header.top{display:none}
+html[data-layout="new"] .tabs-row{display:block;margin:0}
+html[data-layout="new"] .nl-side-brand{display:none}
+html[data-layout="new"] nav.tabs .tab-emoji,
+html[data-layout="new"] nav.tabs .tab-ico{display:none!important}
+html[data-layout="new"] nav.tabs button[data-tab="live"]{order:1}
+html[data-layout="new"] nav.tabs button[data-tab="browse"]{order:2}
+html[data-layout="new"] nav.tabs button[data-tab="together"]{order:3}
+html[data-layout="new"] nav.tabs button[data-tab="people"]{order:4}
+html[data-layout="new"] nav.tabs button[data-tab="you"]{order:5}
+html[data-layout="classic"] nav.tabs button[data-tab="you"]{display:none}
+.nl-ico{width:25px;height:25px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nl-ico.sm{width:16px;height:16px}.nl-ico.xs{width:13px;height:13px}
+
+/* ---------- top bar ---------- */
+#nlBar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:-20px -18px 14px;padding:12px 18px 10px;background:color-mix(in srgb,var(--black) 92%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+#nlBar .brand .mark{font-size:22px}
+#nlBar .brand .sub{font-size:11px;margin-top:2px}
+#nlBar .brand .dd-edition{margin-top:4px}
+.nl-bar-acts{display:flex;align-items:center;gap:6px}
+.nl-iconbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;
+  border-radius:12px;border:0!important;background:none!important;color:var(--paper);padding:0;cursor:pointer;box-shadow:none!important}
+.nl-iconbtn:hover{background:var(--panel)!important}
+.nl-iconbtn:focus-visible{outline:2px solid var(--free);outline-offset:1px}
+.nl-iconbtn svg{width:25px;height:25px}
+.nl-badge{position:absolute;top:3px;right:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--busy);
+  color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--black)}
+.nl-badge[hidden]{display:none}
+#whatsNewBtn.nl-iconbtn.unseen::after{top:7px;right:7px}
+
+/* ---------- tab bar (phone) ---------- */
+html[data-layout="new"] nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;display:flex;flex-wrap:nowrap;gap:0;
+  justify-content:space-around;align-items:stretch;padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--black) 96%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line-soft)}
+html[data-layout="new"] nav.tabs button[data-tab]{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:6px 0 4px!important;margin:0;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;
+  color:var(--mint)!important;font-size:10.5px!important;font-weight:600;letter-spacing:0;text-shadow:none!important;transform:none!important}
+html[data-layout="new"] nav.tabs button[data-tab].active{color:var(--paper)!important;font-weight:800}
+html[data-layout="new"] nav.tabs button[data-tab].active .nl-ico{stroke-width:2.4;color:var(--free)}
+html[data-layout="new"] nav.tabs button[data-tab]:focus-visible{outline:2px solid var(--free);outline-offset:-2px}
+html[data-layout="new"] nav.tabs .nl-long{display:none}
+.nl-you-av{display:inline-flex;width:28px;height:28px;border-radius:50%}
+.nl-you-av:empty{background:var(--panel-2)}
+html[data-layout="new"] nav.tabs button.active .nl-you-av .fbav{box-shadow:0 0 0 2px var(--black),0 0 0 3.5px var(--free)}
+html[data-layout="new"] .wrap{padding-bottom:110px}
+
+/* ---------- Live: stories + list-style cards ---------- */
+.nl-stories{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 14px;margin:0 0 14px;border-bottom:1px solid var(--line-soft);scrollbar-width:none}
+.nl-stories::-webkit-scrollbar{display:none}
+.nl-stories[hidden]{display:none}
+.nl-story{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.nl-ring{display:inline-flex;padding:3px;border-radius:50%;background:conic-gradient(from 210deg,var(--free),var(--accent),var(--free))}
+.nl-story.busy .nl-ring{background:var(--line)}
+.nl-ring .fbav{border:3px solid var(--black)}
+.nl-story small{font-size:11.5px;color:var(--paper-dim);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl-story.busy small{color:var(--mint)}
+.nl-story:focus-visible .nl-ring{outline:2px solid var(--free);outline-offset:2px}
+@media (max-width:899px){
+  html[data-layout="new"] #liveBoard{grid-template-columns:1fr;gap:10px}
+  html[data-layout="new"] #liveBoard .flip{padding:12px 14px;border-radius:14px}
+  html[data-layout="new"] #liveBoard .flip::after{display:none}
+  html[data-layout="new"] .people-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+}
+
+/* ---------- requests ---------- */
+.nl-req-strip{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:12px 14px;border-radius:14px;cursor:pointer;
+  text-align:left;color:inherit;font:inherit;background:color-mix(in srgb,var(--free) 8%,transparent);border:1px solid color-mix(in srgb,var(--free) 32%,transparent)}
+.nl-req-strip[hidden]{display:none}
+.nl-stack{display:flex}.nl-stack .fbav{border:2px solid var(--black)}.nl-stack .fbav + .fbav{margin-left:-10px}
+.nl-strip-txt{display:flex;flex-direction:column;min-width:0}.nl-strip-txt b{font-size:14px}.nl-strip-txt small{color:var(--mint);font-size:12px}
+.nl-strip-go{margin-left:auto;display:flex;align-items:center;gap:2px;color:var(--free);font-weight:700;font-size:13px;white-space:nowrap}
+.nl-req-modal{max-width:460px}
+.nl-req-modal #requestsBlock .search-results{display:flex;flex-direction:column;gap:8px}
+.nl-req-modal .search-row{gap:10px;flex-wrap:wrap}
+.nl-req-modal .empty-note[hidden]{display:none}
+
+/* ---------- You (profile) ---------- */
+#panel-you{max-width:640px}
+.nl-prof{display:flex;align-items:center;gap:22px;padding:4px 0 12px}
+.nl-prof-av{flex:none;padding:4px;border-radius:50%;border:0;cursor:pointer;background:conic-gradient(from 210deg,var(--free),var(--accent),var(--free))}
+.nl-prof-av .fbav{border:3px solid var(--black)}
+.nl-prof-av:focus-visible{outline:2px solid var(--free);outline-offset:3px}
+.nl-stats{flex:1;display:flex;justify-content:space-around;text-align:center;gap:6px}
+.nl-stats button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 2px;border-radius:10px;min-width:0}
+.nl-stats button:hover{background:var(--panel)}
+.nl-stats b{display:block;font-family:var(--font-display);font-size:21px;color:var(--paper)}
+.nl-stats small{font-size:12px;color:var(--paper-dim)}
+.nl-bio{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.nl-bio b{font-size:16px}.nl-bio span{color:var(--paper-dim);font-size:13.5px}
+.nl-lock{display:flex;align-items:center;gap:5px;color:var(--mint);font-size:12px;margin-top:5px}
+.nl-prof-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.nl-prof-btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px}
+.nl-menu{display:flex;flex-direction:column;border:1px solid var(--line-soft);border-radius:16px;overflow:hidden;margin-bottom:20px;background:var(--panel)}
+.nl-menu button{display:flex;align-items:center;gap:14px;padding:14px 16px;background:none;border:0;border-bottom:1px solid var(--line-soft);
+  color:var(--paper);font:inherit;text-align:left;cursor:pointer}
+.nl-menu button:last-child{border-bottom:0}
+.nl-menu button:hover{background:var(--panel-2)}
+.nl-menu button:focus-visible{outline:2px solid var(--free);outline-offset:-2px}
+.nl-menu button > span{flex:1;display:flex;flex-direction:column;min-width:0}
+.nl-menu b{font-size:14.5px;font-weight:600}.nl-menu small{color:var(--mint);font-size:12px}
+.nl-menu .nl-ico{color:var(--paper-dim)}
+.nl-menu .nl-danger,.nl-menu .nl-danger .nl-ico{color:var(--busy)}
+.nl-made{display:flex;justify-content:center;padding:4px 0 10px}
+
+/* ---------- laptop: side menu ---------- */
+@media (min-width:900px){
+  html[data-layout="new"] body{padding-left:236px}
+  html[data-layout="new"] nav.tabs{top:0;right:auto;width:236px;flex-direction:column;justify-content:flex-start;align-items:stretch;
+    gap:4px;padding:24px 14px 18px;border-top:0;border-right:1px solid var(--line-soft);background:var(--black)}
+  html[data-layout="new"] .nl-side-brand{display:block;padding:0 12px 22px}
+  html[data-layout="new"] .nl-side-brand .mark{font-size:23px}
+  html[data-layout="new"] nav.tabs button[data-tab]{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;
+    padding:12px 12px!important;font-size:15px!important;color:var(--paper-dim)!important}
+  html[data-layout="new"] nav.tabs button[data-tab].active{background:var(--panel)!important;color:var(--paper)!important}
+  html[data-layout="new"] nav.tabs button[data-tab]:hover{background:var(--panel)!important}
+  html[data-layout="new"] nav.tabs .nl-long{display:inline}
+  html[data-layout="new"] nav.tabs .nl-short{display:none}
+  html[data-layout="new"] nav.tabs button[data-tab="you"]{margin-top:auto}
+  html[data-layout="new"] #nlBar .brand .mark{display:none}
+  html[data-layout="new"] #nlBar .brand .sub{font-size:13px;margin:0}
+  html[data-layout="new"] #nlBar{margin-top:-20px}
+  html[data-layout="new"] .wrap{padding-bottom:60px}
+}
+
+/* ---------- Doomsday Edition touches ---------- */
+html[data-layout="new"][data-theme="doomsday"] nav.tabs{background:linear-gradient(180deg,rgba(24,30,25,.97),rgba(8,11,9,.98));border-color:#2e3a31;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+html[data-layout="new"][data-theme="doomsday"] nav.tabs button[data-tab].active{color:#b9f8c6!important;text-shadow:0 0 10px rgba(143,240,164,.5)!important}
+html[data-layout="new"][data-theme="doomsday"] nav.tabs button[data-tab].active .nl-ico{filter:drop-shadow(0 0 6px rgba(143,240,164,.6))}
+html[data-layout="new"][data-theme="doomsday"] .nl-ring{box-shadow:0 0 16px rgba(143,240,164,.25)}
+html[data-layout="new"][data-theme="doomsday"] #nlBar{background:rgba(7,10,8,.8);border-color:#2e3a31}
+html[data-layout="new"][data-theme="doomsday"] .nl-menu{background:linear-gradient(180deg,#1c241e,#111612);border-color:#2a332c}
+@media (min-width:900px){
+  html[data-layout="new"][data-theme="doomsday"] nav.tabs{background:linear-gradient(180deg,rgba(14,18,15,.92),rgba(7,10,8,.96));box-shadow:none}
+  html[data-layout="new"][data-theme="doomsday"] nav.tabs button[data-tab].active{background:linear-gradient(90deg,rgba(143,240,164,.12),rgba(28,36,30,.7))!important;box-shadow:inset 2px 0 0 #8ff0a4!important}
+}
+@media (prefers-reduced-motion:reduce){html[data-layout="new"] nav.tabs button{transition:none}}
+
+/* toast and the "Developed by" pill sit above the tab bar; on laptops the pill sits right of the sidebar */
+@media (max-width:899px){ html[data-layout="new"] .toast{bottom:calc(84px + env(safe-area-inset-bottom))} }
+@media (max-width:899px){ html[data-layout="new"] .made-by-wrap{bottom:calc(80px + env(safe-area-inset-bottom))} }
+@media (min-width:900px){ html[data-layout="new"] .made-by-wrap{left:252px} }
+@media (min-width:900px){ html[data-layout="new"] #liveBoard{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
+.nl-bar-acts[hidden]{display:none}

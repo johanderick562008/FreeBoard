@@ -1,0 +1,55 @@
+/* FreeBoard avatars (js/avatars.js): animals, stickers or initials, in every layout. */
+.fbav{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;
+  font-weight:800;color:#111;line-height:1;vertical-align:middle;font-family:var(--font-body),system-ui,sans-serif}
+.fbav svg{width:100%;height:100%;display:block}
+.fbav.is-initials{letter-spacing:.3px}
+.fbav-emo{font-size:1.45em;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+
+/* you, top right (classic layout) */
+.me-av-btn{background:none;border:0;padding:0;border-radius:50%;cursor:pointer;display:inline-flex}
+.me-av-btn:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+
+/* Live Now cards: avatar + text */
+.flip{display:flex;align-items:center;gap:11px}
+.flip .flip-txt{min-width:0}
+.flip .flip-txt .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* chips with a small avatar */
+.chip.has-av{display:inline-flex;align-items:center;gap:7px;padding-left:4px}
+
+/* People cards: avatar above the name */
+.person-btn{display:flex;flex-direction:column;align-items:center;gap:7px}
+.person-btn .pb-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* search results / requests */
+.row-who{display:inline-flex;align-items:center;gap:10px;min-width:0}
+
+/* Free Together picker */
+.who-chip .fbav{margin:0 6px 0 2px}
+
+/* ---------- Edit profile ---------- */
+.ep-modal{max-width:430px}
+.ep-prev{display:flex;justify-content:center;padding:4px 0 14px}
+.ep-ring{display:inline-flex;padding:4px;border-radius:50%;background:conic-gradient(from 210deg,var(--free),var(--accent),var(--free))}
+.ep-ring .fbav{border:3px solid var(--panel)}
+.ep-seg{display:flex;background:var(--panel-2);border-radius:12px;padding:4px;margin-bottom:12px}
+.ep-seg button{flex:1;border:0;background:none;color:var(--mint);font:inherit;font-weight:600;font-size:13px;padding:8px 0;border-radius:9px;cursor:pointer}
+.ep-seg button.on{background:var(--paper);color:var(--black)}
+.ep-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.ep-opt{position:relative;aspect-ratio:1;border-radius:50%;border:0;padding:0;overflow:hidden;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--panel-2)}
+.ep-opt svg{width:100%;height:100%;display:block}
+.ep-opt.on{box-shadow:0 0 0 3px var(--panel),0 0 0 5.5px var(--free)}
+.ep-opt:focus-visible{outline:2px solid var(--free);outline-offset:3px}
+.ep-label{display:block;font-size:12.5px;font-weight:600;color:var(--mint);margin:6px 0 8px}
+.ep-swatches{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.ep-sw{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;padding:0}
+.ep-sw.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--paper)}
+.ep-initials{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ep-initials .ep-opt{width:72px;flex:none;background:none}
+.ep-initials p{color:var(--paper-dim);font-size:13px;margin:0}
+.ep-user{color:var(--mint);font-size:12.5px;margin:6px 0 0}
+#epName{width:100%;box-sizing:border-box;margin:0}
+.flip > .fbav,.flip .flip-txt{position:relative;z-index:1}
+/* room for the avatar next to the name on Live cards */
+.board{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
