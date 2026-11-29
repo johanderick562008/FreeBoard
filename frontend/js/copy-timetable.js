@@ -6,7 +6,7 @@ let copyCands = [], copyPick = null, copyQuery = '';
 const COPY_COLORS = ['#ffd23f','#5fd6a8','#ff7a59','#a9c9ae','#c7a6ff','#7aa2ff','#ffb3c8','#f0c27a'];
 const copyEsc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copyInitials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const copyAv = (p, size = 40) =>
+const copyAv = (p, size = 40) => typeof avatarHTML === 'function' ? avatarHTML(p, size) :
   `<span class="cp-av" style="background:${COPY_COLORS[Math.abs(p.id) % COPY_COLORS.length]};width:${size}px;height:${size}px">${copyEsc(copyInitials(p.display_name))}</span>`;
 
 // Called by app.js renderDetail() whenever your own timetable is shown.
