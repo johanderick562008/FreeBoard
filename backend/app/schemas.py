@@ -57,9 +57,11 @@ class DisplayNameUpdate(BaseModel):
 
 # Avatars are FreeBoard's own pictures, stored as a short code in users.avatar_url:
 #   "fb:a:<animal>"            one of the drawn animals
+#   "fb:c:<cartoon>"           one of the drawn cartoon characters
 #   "fb:s:<sticker>:<colour>"  sticker number + background colour number
 #   ""                         no avatar (initials are shown)
 AVATAR_ANIMALS = {"cat", "fox", "panda", "bear", "bunny", "frog", "owl", "penguin", "koala", "tiger", "dog", "chick"}
+AVATAR_CARTOONS = {"dino", "robot", "alien", "ghost", "unicorn", "octopus", "hamster", "sloth", "axolotl", "whale", "monster", "mushroom"}
 AVATAR_STICKERS = 12
 AVATAR_COLOURS = 8
 
@@ -74,7 +76,8 @@ class AvatarUpdate(BaseModel):
         if v == "":
             return v
         parts = v.split(":")
-        if len(parts) == 3 and parts[:2] == ["fb", "a"] and parts[2] in AVATAR_ANIMALS:
+        if len(parts) == 3 and ((parts[:2] == ["fb", "a"] and parts[2] in AVATAR_ANIMALS)
+                                or (parts[:2] == ["fb", "c"] and parts[2] in AVATAR_CARTOONS)):
             return v
         if (len(parts) == 4 and parts[:2] == ["fb", "s"] and parts[2].isdigit() and parts[3].isdigit()
                 and int(parts[2]) < AVATAR_STICKERS and int(parts[3]) < AVATAR_COLOURS):
