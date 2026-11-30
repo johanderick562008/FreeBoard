@@ -1,6 +1,6 @@
-// FreeBoard avatars: 12 animals drawn for FreeBoard, 12 stickers, or initials.
+// FreeBoard avatars: 12 animals and 12 cartoon characters drawn for FreeBoard, 12 stickers, or initials.
 // Stored on the account as a short code (see backend schemas.py AvatarUpdate):
-//   "fb:a:<animal>"  |  "fb:s:<sticker>:<colour>"  |  empty = initials
+//   "fb:a:<animal>"  |  "fb:c:<cartoon>"  |  "fb:s:<sticker>:<colour>"  |  empty = initials
 const FB_AVATAR = (() => {
 
   const eyes = (y = 52, gap = 13, r = 4.2, c = '#1d1d1f') =>
@@ -47,10 +47,55 @@ const FB_AVATAR = (() => {
     chick: wrap('#c9f0ff', `<path d="M46 26 q4 -10 8 0 M50 26 q2 -8 6 -4" stroke="#f5b400" stroke-width="3" fill="none" stroke-linecap="round"/>${head('#ffd23f', 31)}
       ${eyes(52, 12)}<path d="M43 60 L57 60 L50 67 Z" fill="#ff8a1f"/>${blush(63, '#ff8fa3')}`),
   };
+
+  // Cartoon characters: original FreeBoard drawings, same style as the animals.
+  const C = {
+    dino: wrap('#ffe3a3', `<path d="M33 32 l6 -12 l6 12 z M45 28 l6 -13 l6 13 z M57 32 l6 -12 l6 12 z" fill="#3f9a4f"/>${head('#6cc56c')}
+      <ellipse cx="50" cy="67" rx="17" ry="11" fill="#a8e3a0"/><circle cx="45" cy="63" r="1.8" fill="#2d5f33"/><circle cx="55" cy="63" r="1.8" fill="#2d5f33"/>
+      ${eyes(50)}${blush(60)}<path d="M42 70 q8 6 16 0" stroke="#2d5f33" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
+    robot: wrap('#cfe0ff', `<path d="M50 26 v-11" stroke="#8e9bb0" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="13" r="5" fill="#ff6b6b"/>
+      <rect x="15" y="46" width="8" height="16" rx="3" fill="#8e9bb0"/><rect x="77" y="46" width="8" height="16" rx="3" fill="#8e9bb0"/>
+      <rect x="21" y="26" width="58" height="54" rx="15" fill="#c3cddc"/><rect x="29" y="37" width="42" height="32" rx="9" fill="#2b335e"/>
+      <circle cx="40" cy="50" r="5" fill="#7ff0ff"/><circle cx="60" cy="50" r="5" fill="#7ff0ff"/><path d="M42 59 q8 6 16 0" stroke="#7ff0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <circle cx="32" cy="74" r="2" fill="#8e9bb0"/><circle cx="68" cy="74" r="2" fill="#8e9bb0"/>`),
+    alien: wrap('#d9ccff', `<path d="M40 32 L33 15 M60 32 L67 15" stroke="#7cc95a" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="14" r="4.5" fill="#ffd23f"/><circle cx="67" cy="14" r="4.5" fill="#ffd23f"/>
+      <ellipse cx="50" cy="56" rx="30" ry="29" fill="#a6e86b"/>
+      <ellipse cx="39" cy="52" rx="7.5" ry="9.5" fill="#1d1d1f" transform="rotate(-12 39 52)"/><ellipse cx="61" cy="52" rx="7.5" ry="9.5" fill="#1d1d1f" transform="rotate(12 61 52)"/>
+      <circle cx="41" cy="48" r="2.4" fill="#fff"/><circle cx="63" cy="48" r="2.4" fill="#fff"/>${blush(64)}<path d="M45 69 q5 4 10 0" stroke="#2d5f33" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
+    ghost: wrap('#b9a7ff', `<path d="M24 84 V52 a26 26 0 0 1 52 0 V84 l-8.7 -7 l-8.7 7 l-8.7 -7 l-8.7 7 l-8.7 -7 z" fill="#fbfbff"/>
+      ${eyes(50, 11)}${blush(59)}<ellipse cx="50" cy="63" rx="3.6" ry="4.6" fill="#1d1d1f"/>`),
+    unicorn: wrap('#ffd6f0', `<path d="M28 40 L26 20 L42 32 Z M72 40 L74 20 L58 32 Z" fill="#fff8fb"/>${head('#fff8fb')}
+      <circle cx="30" cy="40" r="9" fill="#c7a6ff"/><circle cx="37" cy="31" r="9" fill="#ff9ccf"/><circle cx="64" cy="30" r="8" fill="#a9d6ff"/>
+      <path d="M44 31 L50 6 L56 31 Z" fill="#ffd23f"/><path d="M46 24 l8 -2 M47.5 17 l5 -1.3" stroke="#f5a400" stroke-width="2" stroke-linecap="round"/>
+      ${eyes(52)}<ellipse cx="50" cy="68" rx="14" ry="9" fill="#ffd1e6"/><circle cx="45" cy="67" r="1.6" fill="#c45a8a"/><circle cx="55" cy="67" r="1.6" fill="#c45a8a"/>${blush(62)}`),
+    octopus: wrap('#c9f0ff', `<path d="M31 66 q-6 16 -15 13 M43 72 q-2 15 -9 17 M57 72 q2 15 9 17 M69 66 q6 16 15 13" stroke="#ff8fb1" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <ellipse cx="50" cy="50" rx="29" ry="28" fill="#ff8fb1"/><circle cx="36" cy="33" r="3" fill="#ff6f9c"/><circle cx="61" cy="30" r="2.4" fill="#ff6f9c"/><circle cx="68" cy="40" r="2" fill="#ff6f9c"/>
+      ${eyes(50)}${blush(58, '#ff5c8a')}${smile(60)}`),
+    hamster: wrap('#fff1c9', `<circle cx="29" cy="32" r="9" fill="#e9a86a"/><circle cx="71" cy="32" r="9" fill="#e9a86a"/><circle cx="29" cy="32" r="4.5" fill="#ffc7b3"/><circle cx="71" cy="32" r="4.5" fill="#ffc7b3"/>
+      ${head('#f1b77c')}<ellipse cx="50" cy="66" rx="23" ry="15" fill="#fff7ec"/><circle cx="29" cy="62" r="9" fill="#fff7ec"/><circle cx="71" cy="62" r="9" fill="#fff7ec"/>
+      ${eyes(50)}${blush(62)}<path d="M47.5 58 h5 l-2.5 3 z" fill="#ff7a8a" stroke="#ff7a8a" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M50 61 v3 M50 64 q-4 3 -7 0 M50 64 q4 3 7 0" stroke="#7a4a22" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="47.6" y="65.5" width="4.8" height="4.5" rx="1" fill="#fff" stroke="#c9b8a8" stroke-width=".8"/>`),
+    sloth: wrap('#d8f3c9', `${head('#b79a7d')}<ellipse cx="50" cy="58" rx="24" ry="18" fill="#efe1cf"/>
+      <ellipse cx="38" cy="54" rx="9" ry="6" fill="#6b4f3a" transform="rotate(-15 38 54)"/><ellipse cx="62" cy="54" rx="9" ry="6" fill="#6b4f3a" transform="rotate(15 62 54)"/>
+      <circle cx="38" cy="54" r="3" fill="#1d1d1f"/><circle cx="62" cy="54" r="3" fill="#1d1d1f"/><circle cx="39" cy="53" r="1" fill="#fff"/><circle cx="63" cy="53" r="1" fill="#fff"/>
+      <ellipse cx="50" cy="63" rx="5" ry="3.5" fill="#3b2316"/>${smile(68, '#3b2316')}`),
+    axolotl: wrap('#cfe9ff', `<path d="M25 46 l-13 -9 M23 55 h-15 M25 64 l-13 9 M75 46 l13 -9 M77 55 h15 M75 64 l13 9" stroke="#ff6f9c" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="50" cy="56" rx="30" ry="27" fill="#ffc2d6"/>${eyes(52, 15)}${blush(62)}<path d="M40 64 q10 7 20 0" stroke="#1d1d1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`),
+    whale: wrap('#ffe8b0', `<path d="M50 27 v-12 M50 27 q-4 -9 -11 -11 M50 27 q4 -9 11 -11" stroke="#5ec4ff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      ${head('#5aa9e6')}<ellipse cx="50" cy="72" rx="21" ry="10" fill="#d9efff"/><path d="M38 72 h24 M41 77 h18" stroke="#a9cfee" stroke-width="1.6" stroke-linecap="round"/>
+      ${eyes(52)}${blush(61)}${smile(62)}`),
+    monster: wrap('#ffd0c2', `<path d="M30 34 L26 18 L40 29 Z M70 34 L74 18 L60 29 Z" fill="#fff3c4"/>
+      <circle cx="33" cy="32" r="7" fill="#9b7bff"/><circle cx="44" cy="27" r="7" fill="#9b7bff"/><circle cx="56" cy="27" r="7" fill="#9b7bff"/><circle cx="67" cy="32" r="7" fill="#9b7bff"/>
+      ${head('#9b7bff')}<circle cx="50" cy="49" r="12" fill="#fff"/><circle cx="51.5" cy="50" r="6" fill="#1d1d1f"/><circle cx="53.5" cy="47.5" r="2" fill="#fff"/>
+      <path d="M37 66 q13 13 26 0 z" fill="#3a1d5c"/><path d="M44 66.5 l3 5 l3 -5 z M50 66.5 l3 5 l3 -5 z" fill="#fff"/>${blush(64, '#ff9ccf')}`),
+    mushroom: wrap('#c7ecd9', `<rect x="30" y="46" width="40" height="38" rx="15" fill="#fff4e0"/>
+      <path d="M16 54 a34 30 0 0 1 68 0 q-34 8 -68 0 z" fill="#ff5d5d"/><circle cx="34" cy="38" r="5.5" fill="#fff"/><circle cx="53" cy="31" r="6.5" fill="#fff"/><circle cx="70" cy="43" r="4.5" fill="#fff"/><circle cx="45" cy="46" r="3" fill="#fff"/>
+      ${eyes(66, 9, 3.6)}${blush(73)}${smile(73)}`),
+  };
   const STICKERS = ['🎧','🏀','☕','📚','🎮','🌙','🎸','🚀','🌸','⚡','🍕','🦋'];
   const COLOURS = ['#c7a6ff','#ffb38a','#a9d6ff','#b4f0c8','#ffd23f','#ffb3c8','#2b335e','#e8c39c'];
   const INITIAL_COLOURS = ['#ffd23f','#5fd6a8','#ff7a59','#a9c9ae','#c7a6ff','#7aa2ff','#ffb3c8','#f0c27a'];
-  return { ANIMALS: A, ANIMAL_NAMES: Object.keys(A), STICKERS, COLOURS, INITIAL_COLOURS };
+  return { ANIMALS: A, ANIMAL_NAMES: Object.keys(A), CARTOONS: C, CARTOON_NAMES: Object.keys(C), STICKERS, COLOURS, INITIAL_COLOURS };
 })();
 
 const fbAvEsc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -63,6 +108,8 @@ function avatarInner(code, name, id){
   const parts = String(code || '').split(':');
   if (parts[0] === 'fb' && parts[1] === 'a' && FB_AVATAR.ANIMALS[parts[2]])
     return { html: FB_AVATAR.ANIMALS[parts[2]], cls: 'is-art', bg: '' };
+  if (parts[0] === 'fb' && parts[1] === 'c' && FB_AVATAR.CARTOONS[parts[2]])
+    return { html: FB_AVATAR.CARTOONS[parts[2]], cls: 'is-art', bg: '' };
   if (parts[0] === 'fb' && parts[1] === 's' && FB_AVATAR.STICKERS[+parts[2]] !== undefined)
     return { html: `<span class="fbav-emo">${FB_AVATAR.STICKERS[+parts[2]]}</span>`, cls: 'is-sticker', bg: FB_AVATAR.COLOURS[+parts[3]] || FB_AVATAR.COLOURS[0] };
   return { html: fbAvEsc(fbInitials(name)), cls: 'is-initials', bg: FB_AVATAR.INITIAL_COLOURS[Math.abs(Number(id) || 0) % 8] };
@@ -95,7 +142,7 @@ function openEditProfile(){
       <div class="modal-head"><h3 id="epTitle">Edit profile</h3><button class="modal-close" type="button" aria-label="Close">✕</button></div>
       <div class="ep-prev" id="epPrev"></div>
       <div class="ep-seg" role="tablist">
-        <button type="button" data-ep="animals">Animals</button><button type="button" data-ep="stickers">Stickers</button><button type="button" data-ep="initials">Initials</button>
+        <button type="button" data-ep="animals">Animals</button><button type="button" data-ep="cartoons">Cartoons</button><button type="button" data-ep="stickers">Stickers</button><button type="button" data-ep="initials">Initials</button>
       </div>
       <div id="epBody"></div>
       <label class="ep-label" for="epName">Display name</label>
@@ -113,7 +160,7 @@ function openEditProfile(){
     bg.querySelector('#epSave').onclick = saveEditProfile;
   }
   epDraft = me.avatar_url && String(me.avatar_url).startsWith('fb:') ? me.avatar_url : '';
-  epTab = epDraft.startsWith('fb:s:') ? 'stickers' : epDraft ? 'animals' : 'animals';
+  epTab = epDraft.startsWith('fb:s:') ? 'stickers' : epDraft.startsWith('fb:c:') ? 'cartoons' : 'animals';
   document.getElementById('epName').value = me.display_name;
   document.getElementById('epUser').textContent = '@' + me.username;
   document.getElementById('epErr').textContent = '';
@@ -129,6 +176,9 @@ function drawEditProfile(){
   if (epTab === 'animals'){
     body.innerHTML = `<div class="ep-grid">${FB_AVATAR.ANIMAL_NAMES.map(k =>
       `<button type="button" class="ep-opt ${epDraft === 'fb:a:' + k ? 'on' : ''}" data-code="fb:a:${k}" aria-label="${k}">${FB_AVATAR.ANIMALS[k]}</button>`).join('')}</div>`;
+  } else if (epTab === 'cartoons'){
+    body.innerHTML = `<div class="ep-grid">${FB_AVATAR.CARTOON_NAMES.map(k =>
+      `<button type="button" class="ep-opt ${epDraft === 'fb:c:' + k ? 'on' : ''}" data-code="fb:c:${k}" aria-label="${k}">${FB_AVATAR.CARTOONS[k]}</button>`).join('')}</div>`;
   } else if (epTab === 'stickers'){
     const cur = epDraft.startsWith('fb:s:') ? epDraft.split(':') : null;
     const colour = cur ? +cur[3] : 0;
