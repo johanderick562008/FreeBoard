@@ -31,7 +31,6 @@
     finally { fetching = false; }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-  window.fbNotesRefresh = refresh;     // sync.js calls this the moment notes change
 
   // ---------------------------------------------------------------- the row
   function row(){
