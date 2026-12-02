@@ -31,6 +31,38 @@
     finally { fetching = false; }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.fbNotesRefresh = refresh;     // sync.js calls this the moment notes change
+  window.fbNoteFor = (uid) => (data && data.notes.find(x => x.user_id === uid) || {}).text || null;   // gestures.js peek
+
+  // Tapping the note bubble: once = open it (after a short wait), twice quickly = ❤️ (like Instagram).
+  // Tapping the circle itself opens the note straight away.
+  let tapTimer = null, lastTap = { uid: null, at: 0 };
+  function onStoryTap(e, uid, btn){
+    if (!e.target.closest('.fbn-nb')) return openNote(uid);
+    const now = Date.now();
+    if (lastTap.uid === uid && now - lastTap.at < 320){
+      clearTimeout(tapTimer); lastTap = { uid: null, at: 0 };
+      return doubleTapHeart(uid, btn);
+    }
+    lastTap = { uid, at: now };
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => openNote(uid), 300);
+  }
+  async function doubleTapHeart(uid, btn){
+    const n = data && data.notes.find(x => x.user_id === uid); if (!n) return;
+    const before = n.my_reaction, heart = '❤️';
+    n.my_reaction = before === heart ? null : heart;
+    if (n.my_reaction){
+      const h = document.createElement('span'); h.className = 'fbn-heart'; h.textContent = heart; h.setAttribute('aria-hidden', 'true');
+      btn.append(h); setTimeout(() => h.remove(), 800);
+      if (navigator.vibrate) try { navigator.vibrate(10); } catch(_){}
+    }
+    decorate();
+    try {
+      if (n.my_reaction){ await Api.reactNote(n.id, heart); toast(`You reacted ${heart} to ${first(nameOf(uid))}’s note`); }
+      else { await Api.unreactNote(n.id); toast('Reaction removed'); }
+    } catch (x) { n.my_reaction = before; decorate(); toast(x.message); }
+  }
 
   // ---------------------------------------------------------------- the row
   function row(){
@@ -65,7 +97,7 @@
     const r = row();
     if (!r || !data || typeof me === 'undefined' || !me) return;
     r.querySelectorAll('.fbn-me, .fbn-extra').forEach(n => n.remove());
-    r.querySelectorAll('.fbn-nb, .fbn-chip').forEach(n => n.remove());
+    r.querySelectorAll('.fbn-nb, .fbn-chip, .fbn-myr').forEach(n => n.remove());
     r.hidden = false;
     r.classList.add('fbn-on');
 
@@ -79,7 +111,10 @@
         b.innerHTML = `<span class="nl-ring">${avatarFor(n.user_id, 58, nameOf(n.user_id))}</span><small>${esc(first(nameOf(n.user_id)))}</small>`;
       }
       b.prepend(bubble(n.text));
-      b.onclick = () => openNote(n.user_id);
+      if (n.my_reaction){
+        const m = document.createElement('span'); m.className = 'fbn-myr'; m.textContent = n.my_reaction; b.append(m);
+      }
+      b.onclick = (e) => onStoryTap(e, n.user_id, b);
       r.prepend(b);
     });
 
