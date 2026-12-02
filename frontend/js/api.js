@@ -1,4 +1,7 @@
-const API_BASE = "https://free-board-ashen.vercel.app";
+// The website forwards /api/* to the backend (see vercel.json), so the login cookie belongs to
+// FreeBoard's own address. That's what lets login work inside the installed app and on iPhones.
+// To go back to calling the backend directly: "https://free-board-ashen.vercel.app"
+const API_BASE = "/api";
 
 async function api(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
