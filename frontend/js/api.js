@@ -64,4 +64,14 @@ const Api = {
   createGroup: (name, member_ids) => api("/groups", { method: "POST", body: JSON.stringify({ name, member_ids }) }),
   updateGroup: (id, name, member_ids) => api(`/groups/${id}`, { method: "PUT", body: JSON.stringify({ name, member_ids }) }),
   deleteGroup: (id) => api(`/groups/${id}`, { method: "DELETE" }),
+
+  // Notes: a short line above your avatar, gone at midnight
+  notes: () => api("/notes"),
+  postNote: (text, audience, user_ids) => api("/notes", { method: "POST", body: JSON.stringify({ text, audience, user_ids }) }),
+  deleteMyNote: () => api("/notes/me", { method: "DELETE" }),
+  seenNote: (id) => api(`/notes/${id}/seen`, { method: "POST" }),
+  reactNote: (id, emoji) => api(`/notes/${id}/reaction`, { method: "PUT", body: JSON.stringify({ emoji }) }),
+  unreactNote: (id) => api(`/notes/${id}/reaction`, { method: "DELETE" }),
+  closeFriends: () => api("/notes/close-friends"),
+  setCloseFriends: (user_ids) => api("/notes/close-friends", { method: "PUT", body: JSON.stringify({ user_ids }) }),
 };
