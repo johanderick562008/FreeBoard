@@ -6,6 +6,7 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'notes-2026-12',      target: '.fbn-me',               title: 'Leave a note',    text: 'A short line above your avatar, gone at midnight. You choose who sees it.' },
     { id: 'nl-you-2026-11',     target: 'nav.tabs .nl-you-tab',  title: 'Your profile',    text: 'Pick an avatar. Settings, themes and log out are here now.' },
     { id: 'nl-bell-2026-11',    target: '#nlBell',               title: 'Friend requests', text: 'New requests show up here.' },
     { id: 'network-2026-11',    target: '#netStats .net-stats', title: 'Your board counts', text: 'Tap to see who’s on your board and who can see yours. Only you see this.' },
@@ -32,7 +33,7 @@
   }
   function pageIsReady(){
     if (root.hasAttribute('data-splash')) return false;                 // Doomsday launch screen playing
-    if (document.querySelector('.modal-bg.show')) return false;          // a popup is open
+    if (document.querySelector('.modal-bg.show, .fbn-bg')) return false; // a popup or note sheet is open
     const tabs = document.querySelector('nav.tabs');
     if (!tabs || getComputedStyle(tabs).display === 'none') return false; // signup step / not logged in
     return true;
