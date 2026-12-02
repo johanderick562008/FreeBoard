@@ -65,6 +65,8 @@ const Api = {
   updateGroup: (id, name, member_ids) => api(`/groups/${id}`, { method: "PUT", body: JSON.stringify({ name, member_ids }) }),
   deleteGroup: (id) => api(`/groups/${id}`, { method: "DELETE" }),
 
+  sync: () => api("/sync"),   // fingerprints of what changed (sync.js)
+
   // Notes: a short line above your avatar, gone at midnight
   notes: () => api("/notes"),
   postNote: (text, audience, user_ids) => api("/notes", { method: "POST", body: JSON.stringify({ text, audience, user_ids }) }),

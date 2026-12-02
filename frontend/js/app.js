@@ -66,7 +66,7 @@ async function boot(){
   }
 
   tickClock(); setInterval(tickClock, 1000);
-  setInterval(loadLive, 20000);
+  setInterval(loadLive, 120000);   // backup only: sync.js updates Live within seconds when something changes
 
   wireTabs(); wirePeople(); wireBuilderToolbar(); wireUsernameModal();
   wireNameModal(); wireNicknameModal(); wireRemoveModal(); wireUnsendModal(); wireClearTimetableModal(); wireSaturdayModals();
@@ -426,6 +426,7 @@ async function loadLive(){
       badge.textContent='—'; badge.classList.add('off');
       slotLine.textContent='Waiting for today\'s schedule…'; heading.textContent='Is today a working Saturday?';
       boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent='';
+      if (typeof renderStories === 'function') renderStories({ free: [], busy: [] });
       return;
     }
 
@@ -445,7 +446,9 @@ async function loadLive(){
   if (!DAYS.includes(dayName)){
     badge.textContent='WEEKEND'; badge.classList.add('off');
     slotLine.textContent='No classes today'; heading.textContent="It's the weekend 🎉";
-    boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent=''; return;
+    boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent='';
+    if (typeof renderStories === 'function') renderStories({ free: [], busy: [] });   // circles stay, all grey
+    return;
   }
 
   await renderLiveForDay(now, dayName, dayName);
@@ -461,7 +464,9 @@ async function renderLiveForDay(now, scheduleDay, displayDay){
   if (idx === -1){
     badge.textContent='BREAK'; badge.classList.add('off');
     slotLine.textContent='Between periods'; heading.textContent='Break time ☕';
-    boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent=''; return;
+    boardEl.innerHTML=''; busyEl.innerHTML=''; countEl.textContent='';
+    if (typeof renderStories === 'function') renderStories({ free: [], busy: [] });   // circles stay, all grey
+    return;
   }
   badge.textContent='CLASSES ON'; badge.classList.remove('off');
   const followNote = scheduleDay !== displayDay

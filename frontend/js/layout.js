@@ -126,14 +126,32 @@
   stories.className = 'nl-stories';
   const live = document.getElementById('panel-live');
   live.insertBefore(stories, live.firstChild);
+  // Everyone on my board is always in the row (like Instagram's circles); only people who are
+  // free right now get the coloured ring. Everyone else has a plain grey ring.
+  let lastStories = { free: [], busy: [] };
+  // The board (my friends) and Live load at the same time: when the board arrives, draw the circles again.
+  const baseRefreshBoard = window.refreshBoard;
+  if (typeof baseRefreshBoard === 'function'){
+    window.refreshBoard = async function(){
+      const r = await baseRefreshBoard.apply(this, arguments);
+      if (typeof window.renderStories === 'function') window.renderStories(lastStories);
+      return r;
+    };
+  }
   window.renderStories = function(data){
-    const people = [...(data.free || []).map(p => ({ ...p, free: true })), ...(data.busy || []).map(p => ({ ...p, free: false }))]
-      .filter(p => !me || p.user_id !== me.id);
+    data = data || {};
+    lastStories = data;
+    const freeIds = new Set((data.free || []).map(p => p.user_id));
+    const inClass = new Set((data.busy || []).filter(p => p.label && p.label !== 'Not set').map(p => p.user_id));
+    const people = (typeof board !== 'undefined' ? board : [])
+      .filter(p => !me || p.id !== me.id)
+      .map(p => ({ user_id: p.id, display_name: p.realName || p.display_name, free: freeIds.has(p.id), inClass: inClass.has(p.id) }))
+      .sort((a, b) => (b.free - a.free) || a.display_name.localeCompare(b.display_name));
     if (!people.length){ stories.innerHTML = ''; stories.hidden = true; return; }
     stories.hidden = false;
     stories.innerHTML = people.map(p => {
       const first = (typeof shownName === 'function' ? shownName(p) : p.display_name).split(' ')[0];
-      return `<button type="button" class="nl-story ${p.free ? 'free' : 'busy'}" data-uid="${p.user_id}" title="${p.free ? 'Free now' : 'In class'}">
+      return `<button type="button" class="nl-story ${p.free ? 'free' : 'busy'}" data-uid="${p.user_id}" title="${p.free ? 'Free now' : p.inClass ? 'In class' : 'Not free right now'}">
         <span class="nl-ring">${typeof avatarFor === 'function' ? avatarFor(p.user_id, 58, p.display_name) : ''}</span><small>${first}</small></button>`;
     }).join('');
     stories.querySelectorAll('.nl-story').forEach(b => b.onclick = () => showPerson(parseInt(b.dataset.uid)));
