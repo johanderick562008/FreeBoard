@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-11-new-look';
+  const UPDATES_VERSION = '2026-12-notes';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Notes',
+      intro: 'Leave a short note above your avatar on Live, like “Library till 4”. It disappears at midnight.',
+      points: [
+        ['How', 'On <b>Live</b>, tap <b>Your note</b> at the start of the circles row and write up to 60 characters.'],
+        ['Who sees it', 'Everyone who can see your timetable, your <b>Close friends</b>, or people you pick for that note.'],
+        ['Private', 'Your Close friends list is secret. A note looks the same to everyone who gets it, and people you didn’t pick see nothing.'],
+        ['React', 'Tap a friend’s note to react 👍 ❤️ 😂 😮 😢 🔥. Only they see it. Tap your own note to see who saw it and who reacted.'],
+      ],
+    },
     {
       tag: 'New', title: 'A new look, and avatars',
       intro: 'FreeBoard now works like the apps you use every day. Everything you had is still here.',
