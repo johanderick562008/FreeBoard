@@ -143,6 +143,7 @@
     const btn = nav.querySelector(`button[data-tab="${name}"]`);
     if (btn) btn.click();
   }
+  window.fbShowPerson = (id) => showPerson(id);     // used by notes.js ("See timetable")
   async function showPerson(id){
     goTab('people');
     selectedPersonId = id;
