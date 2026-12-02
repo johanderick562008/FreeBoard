@@ -6,6 +6,8 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'gest-peek-2026-12',  target: '#nlStories .nl-story[data-uid]', title: 'Hold to peek',  text: 'Press and hold a friend’s circle to see their whole day. Double-tap a note to send ❤️.' },
+    { id: 'gest-swipe-2026-12', target: '.gs-ind',                        title: 'Swipe to switch', text: 'Swipe left or right anywhere to move between tabs.' },
     { id: 'notes-2026-12',      target: '.fbn-me',               title: 'Leave a note',    text: 'A short line above your avatar, gone at midnight. You choose who sees it.' },
     { id: 'nl-you-2026-11',     target: 'nav.tabs .nl-you-tab',  title: 'Your profile',    text: 'Pick an avatar. Settings, themes and log out are here now.' },
     { id: 'nl-bell-2026-11',    target: '#nlBell',               title: 'Friend requests', text: 'New requests show up here.' },

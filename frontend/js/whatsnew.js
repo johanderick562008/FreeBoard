@@ -6,11 +6,22 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-notes';
+  const UPDATES_VERSION = '2026-12-gestures';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Swipe, double-tap and peek',
+      intro: 'FreeBoard now works with the gestures you already know from Instagram.',
+      points: [
+        ['Swipe', 'On your phone, swipe left or right anywhere to move between <b>Live, Browse, Together, People</b> and <b>You</b>.'],
+        ['Double-tap', 'Tap a friend’s note twice quickly to send ❤️. Double-tap again to take it back.'],
+        ['Peek', 'Press and hold a friend’s circle on Live to see their whole day. Let go to close, or slide up to open their timetable.'],
+        ['Always there', 'Everyone on your board now stays in the circles row. The coloured ring means they’re free right now.'],
+        ['Live updates', 'New notes, timetable changes, names and avatars appear by themselves within seconds. No need to refresh.'],
+      ],
+    },
     {
       tag: 'New', title: 'Notes',
       intro: 'Leave a short note above your avatar on Live, like “Library till 4”. It disappears at midnight.',
@@ -268,7 +279,7 @@
 
   function updatesHtml(){
     return `
-      <p class="ab-lead">Latest updates — November 2026</p>
+      <p class="ab-lead">Latest updates — December 2026</p>
       ${UPDATES.map(u => `
         <section class="wn-item">
           <div class="wn-head"><span class="wn-tag">${u.tag}</span><h4>${u.title}</h4></div>
