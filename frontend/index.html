@@ -2,33 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>FreeBoard — Sign in</title>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="description" content="See which of your friends are free right now, between classes.">
 <link rel="icon" type="image/png" href="./logo.png?v=2">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/avatars.css">
+<link rel="stylesheet" href="css/signin.css">
 </head>
 <body>
-  <div class="login-shell">
-    <div class="login-card">
-      <div class="mark"><span class="dot"></span> FreeBoard</div>
-      <p>See who on your campus is free, right now.</p>
-      <a class="g-btn" id="googleBtn" href="#">
-        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.92c1.7-1.57 2.68-3.88 2.68-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.17l-2.92-2.27c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.34C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.97 10.72c-.18-.54-.28-1.11-.28-1.72s.1-1.18.28-1.72V4.94H.96A8.996 8.996 0 000 9c0 1.45.35 2.83.96 4.06l3.01-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.94l3.01 2.34C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
-        Continue with Google
-      </a>
-      <div class="login-footnote">No password to remember — you're identified only by your Google account.</div>
+  <main class="si">
+    <span class="si-mark"><span class="dot"></span>FreeBoard</span>
+
+    <!-- Example friends (made-up names), drawn like the app's Live row -->
+    <div class="si-cloud" id="siCloud" aria-hidden="true"></div>
+
+    <div class="si-txt">
+      <h1>Your friends, when they’re free.</h1>
+      <p class="si-lead">A yellow ring means they’re free right now. Leave a note, meet up between classes.</p>
+      <div class="si-cta">
+        <a class="g-btn" id="googleBtn" href="#">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.92c1.7-1.57 2.68-3.88 2.68-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.17l-2.92-2.27c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.34C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.97 10.72c-.18-.54-.28-1.11-.28-1.72s.1-1.18.28-1.72V4.94H.96A8.996 8.996 0 000 9c0 1.45.35 2.83.96 4.06l3.01-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.94l3.01 2.34C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+          Continue with Google
+        </a>
+        <p class="si-foot">No password. Only friends you accept can see your timetable.</p>
+      </div>
     </div>
-  </div>
+  </main>
+
+<script src="js/avatars.js"></script>
 <script>
-  // Points at your FastAPI backend
   const API_BASE = "/api";   // forwarded to the backend by vercel.json
   document.getElementById('googleBtn').href = `${API_BASE}/auth/google/login`;
+
+  // [avatar, name, free now?, note, x (%), y (px), size]
+  const PEOPLE = [
+    ['fb:a:cat',   'Natasha', 1, 'Library till 4',   15,  40, 58],
+    ['fb:a:tiger', 'Tony',    1, 'Canteen, come 🍵', 50,  30, 64],
+    ['fb:c:ghost', 'Wanda',   0, '',                 86,  50, 50],
+    ['fb:c:dino',  'Bruce',   0, '',                  9, 170, 46],
+    ['fb:a:bear',  'Steve',   0, '',                 33, 190, 50],
+    ['fb:c:robot', 'Shuri',   1, 'Free all day!',    62, 160, 60],
+    ['fb:a:fox',   'Peter',   1, '',                 90, 190, 48],
+    ['fb:a:owl',   'Sam',     0, '',                 46, 268, 44],
+  ];
+  const cloud = document.getElementById('siCloud');
+  if (typeof avatarHTML === 'function') {
+    cloud.innerHTML = PEOPLE.map(([av, name, free, note, x, y, s], i) =>
+      `<div class="si-p" style="left:calc(${x}% - ${s / 2 + 3}px);top:${y}px;animation-delay:${80 + i * 70}ms">
+        ${note ? `<span class="si-nb" style="animation-delay:${700 + i * 90}ms">${note}</span>` : ''}
+        <span class="si-ring ${free ? 'free' : ''}">${avatarHTML({ avatar_url: av, display_name: name }, s)}</span>
+        <small>${name}</small></div>`).join('');
+  }
 </script>
 </body>
 </html>
