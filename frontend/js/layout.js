@@ -199,6 +199,7 @@
       <div class="nl-menu">
         <button type="button" data-go="timetable">${svg('grid')}<span><b>My timetable</b><small>View and edit your week, or copy a friend’s</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="periods">${svg('clock')}<span><b>Period times</b><small>When each period starts and ends</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="privacy">${svg('lock')}<span><b>Timetable privacy</b><small>Who can see your subjects</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="appearance">${svg('palette')}<span><b>Appearance</b><small>Themes, Doomsday Edition, font, text size, layout</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="about">${svg('info')}<span><b>Guide &amp; what’s new</b><small>How to use FreeBoard</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="logout" class="nl-danger">${svg('logout')}<span><b>Log out</b></span></button>
@@ -211,6 +212,7 @@
       const g = b.dataset.go;
       if (g === 'timetable') showPerson(me.id);
       else if (g === 'periods') openPeriodSettingsModal();
+      else if (g === 'privacy') window.fbOpenPrivacy && window.fbOpenPrivacy();
       else if (g === 'appearance') document.getElementById('appearanceBtn')?.click();
       else if (g === 'about') document.getElementById('whatsNewBtn')?.click();
       else if (g === 'logout') openLogoutModal();

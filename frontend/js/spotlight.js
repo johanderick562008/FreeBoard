@@ -6,6 +6,7 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'free-today-2026-12', target: '#ftOpen', title: 'Class cancelled?', text: 'Tap here to show your friends you’re free. It resets at midnight.' },
     { id: 'quick-setup-2026-12', target: '#qsStart', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
     { id: 'gest-peek-2026-12',  target: '#nlStories .nl-story[data-uid]', title: 'Hold to peek',  text: 'Press and hold a friend’s circle to see their whole day. Double-tap a note to send ❤️.' },
     { id: 'gest-swipe-2026-12', target: '.gs-ind',                        title: 'Swipe to switch', text: 'Swipe left or right anywhere to move between tabs.' },

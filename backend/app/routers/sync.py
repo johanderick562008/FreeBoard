@@ -51,6 +51,16 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     except Exception:
         db.rollback(); periods = []
 
+    # "Free today" marks, who hides their subjects, and close-friend lists that include me
+    extra = []
+    for q in (f"SELECT user_id, slot_index, on_date FROM today_free WHERE user_id IN ({ids_sql}) ORDER BY user_id, on_date, slot_index",
+              f"SELECT user_id, show_subjects FROM privacy_settings WHERE user_id IN ({ids_sql}) ORDER BY user_id",
+              "SELECT owner_id, friend_id FROM close_friends WHERE friend_id = :u ORDER BY owner_id"):
+        try:
+            extra += db.execute(text(q), {"u": me}).fetchall()
+        except Exception:        # table not created yet
+            db.rollback()
+
     notes = []
     try:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -72,6 +82,6 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return {
         "board": _fp([(c.id, c.owner_user_id, c.other_user_id, c.status, c.nickname) for c in conns if c.status != "pending" or c.owner_user_id == me] + list(profiles)),
         "requests": _fp(requests),
-        "timetables": _fp(list(timetables) + list(periods)),
+        "timetables": _fp(list(timetables) + list(periods) + extra),
         "notes": _fp(notes),
     }

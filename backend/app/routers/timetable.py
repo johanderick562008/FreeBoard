@@ -6,11 +6,13 @@ from ..database import get_db
 from ..models import User, TimetableEntry, Connection
 from ..schemas import TimetableBulkUpdate
 from ..security import get_current_user
+from ..guard import limit
+from .privacy import hidden_owners
 
 router = APIRouter(prefix="/timetable", tags=["timetable"])
 
 
-@router.put("/bulk")
+@router.put("/bulk", dependencies=[Depends(limit("timetable_save", 40, 60))])
 def save_bulk(body: TimetableBulkUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     for cell in body.cells:
         is_free = cell.label.strip().lower() == "free"
@@ -57,7 +59,9 @@ def _visible_or_404(db: Session, viewer: User, target_id: int) -> User:
 def get_timetable(user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     target = _visible_or_404(db, user, user_id)
     rows = db.query(TimetableEntry).filter_by(user_id=target.id).all()
-    return [{"day": r.day, "slot_index": r.slot_index, "label": r.label, "is_free": r.is_free} for r in rows]
+    hide = target.id in hidden_owners(db, user.id, [target.id])
+    return [{"day": r.day, "slot_index": r.slot_index, "label": ("Busy" if hide and not r.is_free else r.label),
+             "is_free": r.is_free, **({"hidden": True} if hide else {})} for r in rows]
 
 
 # ---------------- Copy a classmate's timetable ----------------
@@ -80,7 +84,7 @@ def copy_candidates(db: Session = Depends(get_db), user: User = Depends(get_curr
     return [{"user_id": uid, "filled": int(counts.get(uid, 0))} for uid in ids]
 
 
-@router.post("/copy/{user_id}")
+@router.post("/copy/{user_id}", dependencies=[Depends(limit("timetable_copy", 10, 600))])
 def copy_timetable(user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Replaces MY timetable and period times with a copy of user_id's."""
     if user_id == user.id:
@@ -102,9 +106,10 @@ def copy_timetable(user_id: int, db: Session = Depends(get_db), user: User = Dep
     else:
         db.execute(text("DELETE FROM period_settings WHERE user_id = :uid"), {"uid": user.id})  # both on the defaults
 
+    hide = source.id in hidden_owners(db, user.id, [source.id])   # they hide subjects: copy as "Class"
     db.query(TimetableEntry).filter_by(user_id=user.id).delete()
     for r in rows:
         db.add(TimetableEntry(user_id=user.id, day=r.day, slot_index=r.slot_index,
-                              label=r.label, is_free=r.is_free, source="manual"))
+                              label=("Class" if hide and not r.is_free else r.label), is_free=r.is_free, source="manual"))
     db.commit()
     return {"status": "copied", "count": len(rows), "classes": sum(1 for r in rows if not r.is_free)}

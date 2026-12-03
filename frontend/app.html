@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/notes.css">
 <link rel="stylesheet" href="css/gestures.css">
 <link rel="stylesheet" href="css/semester.css">
+<link rel="stylesheet" href="css/extras.css">
 <script src="js/theme-boot.js"></script>
 </head>
 <body>
@@ -48,10 +49,10 @@
     <h2 class="section-title" id="liveHeading">Free right now</h2>
     <p class="section-sub" id="liveScopeText">Among you and the people you've added.</p>
     <div class="group-bar" data-group-bar hidden></div>
-    <div class="board" id="liveBoard"></div>
+    <div class="board" id="liveBoard" aria-busy="true"><div class="sk-row" aria-hidden="true"><i class="sk sk-av"></i><div class="sk-col"><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><div class="sk-row" aria-hidden="true"><i class="sk sk-av"></i><div class="sk-col"><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><div class="sk-row" aria-hidden="true"><i class="sk sk-av"></i><div class="sk-col"><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div></div>
     <div class="busy-strip">
       <div class="lbl">In class right now</div>
-      <div class="chip-row" id="liveBusy"></div>
+      <div class="chip-row" id="liveBusy"><i class="sk sk-chip"></i><i class="sk sk-chip"></i></div>
     </div>
   </section>
 
@@ -62,7 +63,7 @@
     <div class="pillrow" id="browseSlots"></div>
     <div class="group-bar" data-group-bar hidden></div>
     <div class="split">
-      <div class="col free"><h3>✓ Free</h3><div class="chip-row" id="browseFree"></div></div>
+      <div class="col free"><h3>✓ Free</h3><div class="chip-row" id="browseFree"><i class="sk sk-chip"></i><i class="sk sk-chip"></i></div></div>
       <div class="col busy"><h3>✕ In class</h3><div class="chip-row" id="browseBusy"></div></div>
     </div>
   </section>
@@ -82,7 +83,7 @@
     </div>
 
     <div class="group-bar" data-group-bar="edit"></div>
-    <div class="people-grid" id="peopleGrid"></div>
+    <div class="people-grid" id="peopleGrid"><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i></div>
 
     <div class="detail" id="personDetail">
       <div class="dhead"><h3 id="detailName">—</h3></div>
@@ -320,6 +321,9 @@
 <script src="js/sync.js"></script>
 <script src="js/gestures.js"></script>
 <script src="js/semester.js"></script>
+<script src="js/today.js"></script>
+<script src="js/privacy.js"></script>
+<script src="js/polish.js"></script>
 <script src="js/appearance.js"></script>
 <script src="js/spotlight.js"></script>
 </body>

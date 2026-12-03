@@ -6,11 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-quick-setup';
+  const UPDATES_VERSION = '2026-12-free-today';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Class cancelled? Show you’re free',
+      intro: 'Plus control over who sees your subjects.',
+      points: [
+        ['Free today', 'On <b>Live</b>, tap <b>I’m free</b> when a class is cancelled. Friends see “Free today · class cancelled”. Your timetable doesn’t change, and it resets at midnight.'],
+        ['Timetable privacy', '<b>You → Timetable privacy</b>: show subjects to everyone, close friends only, or nobody. Others then see just “Busy”. Your free periods always show.'],
+        ['Smoother', 'Grey shapes while things load, and clear next steps when your circle is empty.'],
+      ],
+    },
     {
       tag: 'New', title: 'Set up your timetable in a minute',
       intro: 'Tap only your free periods. FreeBoard fills in the rest as Class.',

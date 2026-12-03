@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User, TimetableEntry, Connection
 from ..security import get_current_user
+from .privacy import hidden_owners
+from .today import free_today_map, today_weekday
 
 router = APIRouter(prefix="/schedule", tags=["schedule"])
 
@@ -33,14 +35,23 @@ def live(day: str = Query(...), slot_index: int = Query(..., ge=0, le=MAX_SLOTS-
     if day not in DAYS:
         raise HTTPException(status_code=400, detail="Invalid day.")
     board = _my_board(db, user)
-    status = _status_map(db, [p.id for p in board])
+    ids = [p.id for p in board]
+    status = _status_map(db, ids)
+    hidden = hidden_owners(db, user.id, ids)
+    # "Free today" (class cancelled) only counts for today's weekday
+    today_free = free_today_map(db, ids) if day == today_weekday() else {}
 
     free, busy = [], []
     for p in board:
         entry = status.get(p.id, {}).get((day, slot_index))
         label, is_free = entry if entry else ("Not set", False)
-        target = free if is_free else busy
-        target.append({"user_id": p.id, "username": p.username, "display_name": p.display_name, "label": label})
+        item = {"user_id": p.id, "username": p.username, "display_name": p.display_name, "label": label}
+        if not is_free and slot_index in today_free.get(p.id, ()):
+            is_free = True
+            item.update(label="Free today", today_only=True)
+        if not is_free and p.id in hidden and label != "Not set":
+            item["label"] = "Busy"
+        (free if is_free else busy).append(item)
     return {"free": free, "busy": busy}
 
 
@@ -93,6 +104,7 @@ def together_week(user_ids: str = Query(..., description="comma-separated user i
         raise HTTPException(status_code=403, detail="You can only compare people on your own board.")
 
     status = _status_map(db, ids)
+    hidden = hidden_owners(db, user.id, ids)
     week = {}
     for d in DAYS:
         row = []
@@ -103,7 +115,7 @@ def together_week(user_ids: str = Query(..., description="comma-separated user i
                 if is_free:
                     free.append(uid)
                 else:
-                    busy.append({"user_id": uid, "label": label})
+                    busy.append({"user_id": uid, "label": "Busy" if uid in hidden and label != "Not set" else label})
             row.append({"free": free, "busy": busy})
         week[d] = row
     return week

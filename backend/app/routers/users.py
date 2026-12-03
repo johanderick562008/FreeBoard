@@ -5,6 +5,7 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from ..database import get_db
+from ..guard import limit
 from ..models import User, Connection
 from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut, AvatarUpdate
 from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup,
@@ -26,7 +27,7 @@ def _session_user(request: Request, db: Session):
         return None
 
 
-@router.post("/username", response_model=UserOut)
+@router.post("/username", dependencies=[Depends(limit("username", 20, 60))], response_model=UserOut)
 def set_username(request: Request, body: UsernameSetup, db: Session = Depends(get_db)):
     user = _session_user(request, db)
     if not user:
@@ -76,14 +77,14 @@ def _finish_signup(request: Request, body: UsernameSetup, db: Session):
     return resp
 
 
-@router.patch("/me", response_model=UserOut)
+@router.patch("/me", dependencies=[Depends(limit("profile", 20, 60))], response_model=UserOut)
 def update_my_name(body: DisplayNameUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     user.display_name = body.display_name.strip()
     db.commit()
     db.refresh(user)
     return user
 
-@router.patch("/me/avatar", response_model=UserOut)
+@router.patch("/me/avatar", dependencies=[Depends(limit("profile", 20, 60))], response_model=UserOut)
 def update_my_avatar(body: AvatarUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Pick one of FreeBoard's avatars (or "" to go back to initials)."""
     user.avatar_url = body.avatar or None
@@ -92,7 +93,7 @@ def update_my_avatar(body: AvatarUpdate, db: Session = Depends(get_db), user: Us
     return user
 
 
-@router.get("/search")
+@router.get("/search", dependencies=[Depends(limit("search", 60, 60))])
 @limiter.limit("20/minute")
 def search_users(request: Request,q: str,db: Session = Depends(get_db),user: User = Depends(get_current_user)):
     if len(q.strip()) < 2:
@@ -124,7 +125,7 @@ def search_users(request: Request,q: str,db: Session = Depends(get_db),user: Use
     ]
 
 
-@router.post("/connections/{other_user_id}")
+@router.post("/connections/{other_user_id}", dependencies=[Depends(limit("friend_request", 30, 600))])
 def send_connection_request(other_user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Sends a request to add other_user_id to my board — does NOT add them yet.
     They only appear on my board once they accept (see /connections/requests/{id}/accept)."""

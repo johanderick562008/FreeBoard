@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User
 from ..security import get_current_user
+from ..guard import limit
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -187,7 +188,7 @@ def list_notes(user: User = Depends(get_current_user), db: Session = Depends(get
     return {"mine": mine, "notes": notes, "reactions": list(REACTIONS)}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(limit("notes_post", 8, 60))])
 def post_note(body: NoteIn, user: User = Depends(get_current_user), db: Session = Depends(get_notes_db)):
     viewers = _viewers_of(db, user.id)
     audience_ids: set = set()
@@ -238,7 +239,7 @@ def mark_seen(note_id: int, user: User = Depends(get_current_user), db: Session 
     return {"status": "ok"}
 
 
-@router.put("/{note_id}/reaction")
+@router.put("/{note_id}/reaction", dependencies=[Depends(limit("notes_react", 40, 60))])
 def react(note_id: int, body: ReactionIn, user: User = Depends(get_current_user), db: Session = Depends(get_notes_db)):
     _visible_note(db, note_id, user.id)
     db.execute(text("DELETE FROM note_reactions WHERE note_id = :n AND user_id = :u"), {"n": note_id, "u": user.id})
@@ -267,7 +268,7 @@ def get_close_friends(user: User = Depends(get_current_user), db: Session = Depe
     return {"people": _briefs(db, viewers), "selected": sorted(close & viewers)}
 
 
-@router.put("/close-friends")
+@router.put("/close-friends", dependencies=[Depends(limit("close_friends", 30, 60))])
 def set_close_friends(body: CloseFriendsIn, user: User = Depends(get_current_user), db: Session = Depends(get_notes_db)):
     ids = set(body.user_ids)
     if not ids <= _viewers_of(db, user.id):

@@ -31,7 +31,8 @@
     finally { fetching = false; }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-  window.fbNotesRefresh = refresh;     // sync.js calls this the moment notes change
+  window.fbNotesRefresh = refresh;
+  window.fbOpenCloseFriends = async (after) => { try { openCloseFriends(await Api.closeFriends(), after); } catch (e) { toast(e.message); } };   // privacy.js     // sync.js calls this the moment notes change
   window.fbNoteFor = (uid) => (data && data.notes.find(x => x.user_id === uid) || {}).text || null;   // gestures.js peek
 
   // Tapping the note bubble: once = open it (after a short wait), twice quickly = ❤️ (like Instagram).

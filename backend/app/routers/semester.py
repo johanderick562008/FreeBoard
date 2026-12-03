@@ -19,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..guard import limit
 from ..models import User
 from ..security import get_current_user
 
@@ -88,7 +89,7 @@ def get_semester(user: User = Depends(get_current_user), db: Session = Depends(_
     return _state(db, user.id)
 
 
-@router.put("")
+@router.put("", dependencies=[Depends(limit("semester", 20, 60))])
 def set_end_date(body: EndDateIn, user: User = Depends(get_current_user), db: Session = Depends(_db)):
     if body.end_date is not None:
         t = _today()
@@ -123,7 +124,7 @@ def keep_timetable(user: User = Depends(get_current_user), db: Session = Depends
     return _state(db, user.id)
 
 
-@router.post("/clear")
+@router.post("/clear", dependencies=[Depends(limit("semester", 20, 60))])
 def clear_for_new_semester(user: User = Depends(get_current_user), db: Session = Depends(_db)):
     """'Yes, clear it': empties this person's timetable and forgets the old end date.
     Friends, groups, notes and period times are not touched."""

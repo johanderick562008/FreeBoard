@@ -22,6 +22,7 @@ async function api(path, options = {}) {
       403: "You don't have permission to do this.",
       404: "That action isn't available right now.",
       422: "Please enter a valid name.",
+      429: "You're doing that too fast. Try again in a minute.",
       500: "Something went wrong. Please try again.",
     };
     const err = await res.json().catch(() => ({}));
@@ -75,6 +76,13 @@ const Api = {
   setSemesterEnd: (end_date) => api("/semester", { method: "PUT", body: JSON.stringify({ end_date }) }),
   semesterKeep: () => api("/semester/keep", { method: "POST" }),
   semesterClear: () => api("/semester/clear", { method: "POST" }),   // fingerprints of what changed (sync.js)
+
+  // Free today only (today.js) and who sees my subjects (privacy.js)
+  freeToday: () => api("/today"),
+  setFreeToday: (slots) => api("/today", { method: "PUT", body: JSON.stringify({ slots }) }),
+  clearFreeToday: () => api("/today", { method: "DELETE" }),
+  privacy: () => api("/privacy"),
+  setPrivacy: (show_subjects) => api("/privacy", { method: "PUT", body: JSON.stringify({ show_subjects }) }),
 
   // Notes: a short line above your avatar, gone at midnight
   notes: () => api("/notes"),

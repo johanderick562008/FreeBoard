@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
+from ..guard import limit
 from ..models import User
 from ..security import (create_access_token, set_session_cookie, clear_session_cookie, get_current_user,
                         decode_token, COOKIE_NAME, create_signup_token, read_signup,
@@ -22,13 +23,13 @@ oauth.register(
 )
 
 
-@router.get("/google/login")
+@router.get("/google/login", dependencies=[Depends(limit("login_start", 30, 60))])
 async def google_login(request: Request):
     # Authlib handles the CSRF `state` param for us as part of the OAuth flow
     return await oauth.google.authorize_redirect(request, settings.GOOGLE_REDIRECT_URI)
 
 
-@router.get("/google/callback")
+@router.get("/google/callback", dependencies=[Depends(limit("login", 30, 60))])
 async def google_callback(request: Request, db: Session = Depends(get_db)):
     try:
         token = await oauth.google.authorize_access_token(request)

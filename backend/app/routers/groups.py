@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..guard import limit
 from ..models import User
 from ..security import get_current_user
 
@@ -113,7 +114,7 @@ def list_groups(db: Session = Depends(get_db), user: User = Depends(get_current_
     return _list_groups(db, user.id)
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(limit("groups", 30, 60))])
 def create_group(body: GroupIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     name, ids, count = _clean(db, user.id, body)
     if count >= MAX_GROUPS:
@@ -132,7 +133,7 @@ def create_group(body: GroupIn, db: Session = Depends(get_db), user: User = Depe
     return _result(group_id, name, ids)
 
 
-@router.put("/{group_id}")
+@router.put("/{group_id}", dependencies=[Depends(limit("groups", 30, 60))])
 def update_group(group_id: int, body: GroupIn, db: Session = Depends(get_db),
                  user: User = Depends(get_current_user)):
     """Rename and/or replace the member list (add + remove people in one save)."""
