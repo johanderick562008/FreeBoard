@@ -1,0 +1,40 @@
+/* Quick setup (tap your free periods) + semester end date */
+.qs-banner{display:flex;gap:12px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:4px 0 12px}
+.qs-ic{width:38px;height:38px;border-radius:12px;background:var(--free);display:grid;place-items:center;font-size:19px;flex:none}
+.qs-banner b{display:block;font:700 15px var(--font-body);color:var(--paper)}
+.qs-banner span{display:block;font-size:12.5px;color:var(--mint);margin-top:3px;line-height:1.45}
+.qs-start{display:block;width:100%;padding:12px;border-radius:12px;border:0;background:var(--free);color:#20260c;font:700 14.5px var(--font-body);cursor:pointer;margin:0 0 12px}
+.qs-row{margin:0 0 8px}
+.qs-link{background:none;border:0;padding:6px 0;color:var(--free);font:600 13.5px var(--font-body);cursor:pointer}
+.qs-sem{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mint);margin:0 0 12px}
+.qs-sem b{color:var(--paper)} .qs-sem span{color:var(--mint)} .qs-sem .qs-link{margin-left:auto;padding:0}
+.qs-steps{display:flex;gap:6px;margin:0 0 12px}.qs-steps i{flex:1;height:4px;border-radius:4px;background:var(--line)}.qs-steps i.on{background:var(--free)}
+#detailTable td.cell.qs-free{background:var(--free);color:#20260c;font-weight:700;cursor:pointer}
+#detailTable td.cell.qs-empty{color:var(--mint);background:transparent;cursor:pointer}
+#detailTable td.cell.qs-keep{background:var(--panel-2);color:var(--paper-dim);cursor:pointer;opacity:.8}
+.qs-bar{position:fixed;left:12px;right:12px;bottom:16px;max-width:560px;margin:0 auto;z-index:250;display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 8px;box-shadow:0 14px 30px rgba(0,0,0,.45);color:var(--paper)}
+.qs-bar b{font:700 15px var(--font-body)} .qs-bar small{display:block;color:var(--mint);font-size:12px}
+.qs-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--panel-2);color:var(--mint);font-size:14px;cursor:pointer;flex:none}
+.qs-done{margin-left:auto;background:var(--free);color:#20260c;border:0;border-radius:12px;padding:11px 16px;font:700 14px var(--font-body);cursor:pointer}
+.qs-done[disabled]{opacity:.45;cursor:default}
+@media (max-width:899px){ html[data-layout="new"] .qs-bar{bottom:calc(84px + env(safe-area-inset-bottom))} }
+.qs-sheet .qs-h{font:800 21px var(--font-display);margin:0 0 6px;letter-spacing:-.01em}
+.qs-sheet .qs-p{color:var(--paper-dim);font-size:14px;line-height:1.5;margin:0 0 14px}
+.qs-sum{display:flex;gap:8px;margin:0 0 14px}.qs-sum div{flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.qs-sum b{display:block;font:800 24px var(--font-display)} .qs-sum small{color:var(--mint);font-size:12px} .qs-sum .f b{color:var(--free)}
+.qs-btn{display:block;width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);font:600 14.5px var(--font-body);margin-top:8px;text-align:center;cursor:pointer}
+.qs-btn.p{background:var(--free);border-color:var(--free);color:#20260c;font-weight:700}
+.qs-btn.plain{border:0;background:none;color:var(--mint)}
+.qs-btn small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:2px}
+.qs-btn[disabled]{opacity:.6;cursor:default}
+.qs-date{display:flex;flex-direction:column;gap:4px;background:var(--panel-2);border:1.5px solid var(--free);border-radius:14px;padding:12px 14px;margin:4px 0 10px;cursor:pointer}
+.qs-date input{background:none;border:0;color:var(--paper);font:700 18px var(--font-body);color-scheme:dark;padding:0;width:100%}
+.qs-date input:focus{outline:none}
+.qs-date span{font-size:12px;color:var(--mint)}
+.qs-chips{display:flex;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.qs-chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:500 13px var(--font-body);color:var(--paper-dim);background:none;cursor:pointer}
+.qs-chip.on{background:rgba(255,210,63,.15);border-color:var(--free);color:var(--free)}
+.qs-emoji{font-size:46px;line-height:1;margin:4px 0 10px}
+.qs-over .qs-btn,.qs-over .fbn-lock{text-align:left}.qs-over .qs-btn{text-align:center}
+.qs-sheet button:focus-visible,.qs-bar button:focus-visible,#detailTable td.cell[role=button]:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+html[data-theme="daylight"] .qs-date input{color-scheme:light}

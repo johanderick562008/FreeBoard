@@ -68,7 +68,13 @@ const Api = {
   updateGroup: (id, name, member_ids) => api(`/groups/${id}`, { method: "PUT", body: JSON.stringify({ name, member_ids }) }),
   deleteGroup: (id) => api(`/groups/${id}`, { method: "DELETE" }),
 
-  sync: () => api("/sync"),   // fingerprints of what changed (sync.js)
+  sync: () => api("/sync"),
+
+  // Semester end date (semester.js)
+  semester: () => api("/semester"),
+  setSemesterEnd: (end_date) => api("/semester", { method: "PUT", body: JSON.stringify({ end_date }) }),
+  semesterKeep: () => api("/semester/keep", { method: "POST" }),
+  semesterClear: () => api("/semester/clear", { method: "POST" }),   // fingerprints of what changed (sync.js)
 
   // Notes: a short line above your avatar, gone at midnight
   notes: () => api("/notes"),

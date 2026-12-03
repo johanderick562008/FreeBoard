@@ -6,11 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-gestures';
+  const UPDATES_VERSION = '2026-12-quick-setup';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Set up your timetable in a minute',
+      intro: 'Tap only your free periods. FreeBoard fills in the rest as Class.',
+      points: [
+        ['Quick setup', 'People → <b>My timetable</b> → <b>Quick setup</b>. Tap the free periods, tap Done, then “Mark the rest as Class”.'],
+        ['Semester end', 'Tell FreeBoard your last working day. Not sure? It uses <b>31 Dec</b> (Jul–Dec) or <b>31 May</b> (Jan–May).'],
+        ['New semester', 'After that day, FreeBoard asks once whether to clear your timetable. <b>No</b> keeps it until you clear it yourself.'],
+      ],
+    },
     {
       tag: 'New', title: 'Swipe, double-tap and peek',
       intro: 'FreeBoard now works with the gestures you already know from Instagram.',
