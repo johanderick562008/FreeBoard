@@ -49,7 +49,11 @@ function currentSlotIndex(now){
 
 /* ---------------- boot ---------------- */
 async function boot(){
-  try{ me = await Api.me(); }catch(e){ window.location.href = '/'; return; }
+  try{ me = await Api.me(); }catch(e){
+    // offline: the "You're offline" screen is showing; start again when the internet is back
+    if (window.fbNet && (!navigator.onLine || /offline/i.test(e.message))){ window.fbNet.show(); window.addEventListener('fb-online', boot, { once: true }); return; }
+    window.location.replace('/error?from=/app'); return;
+  }
   if (!me) return;
 
   // New Google account that hasn't picked a username yet: nothing is saved in FreeBoard

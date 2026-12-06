@@ -78,7 +78,8 @@ def hit(db: Session, key: str, max_hits: int, seconds: int) -> None:
     db.commit()
     if n > max_hits:
         wait = max(1, (win + 1) * seconds - now)
-        raise HTTPException(status_code=429, detail=f"You're doing that too fast. Try again in {wait} second{'s' if wait != 1 else ''}.")
+        raise HTTPException(status_code=429, headers={"Retry-After": str(wait)},
+                            detail=f"You're doing that too fast. Try again in {wait} second{'s' if wait != 1 else ''}.")
 
 
 def limit(name: str, max_hits: int, seconds: int):
@@ -106,17 +107,30 @@ def _engine():
     return _log_engine
 
 
+def error_code(row_id: Optional[int]) -> str:
+    """Short code shown on the error page, e.g. FB-1A2B. The admin Errors page shows the same code."""
+    if not row_id:
+        return "FB-0000"
+    n, digits, s = int(row_id) + 36 ** 3, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", ""
+    while n:
+        n, r = divmod(n, 36)
+        s = digits[r] + s
+    return "FB-" + s
+
+
 def log_problem(kind: str, method: str, path: str, status: int, user_id: Optional[int],
-                message: str, detail: Optional[str] = None) -> None:
-    """Never raises: a broken error log must not break the app."""
+                message: str, detail: Optional[str] = None) -> Optional[int]:
+    """Saves one problem and returns its id. Never raises: a broken error log must not break the app."""
     try:
         with _engine().begin() as conn:
             _ensure(conn, commit=False)
-            conn.execute(text("""INSERT INTO app_errors (created_at, kind, method, path, status, user_id, message, detail)
+            res = conn.execute(text("""INSERT INTO app_errors (created_at, kind, method, path, status, user_id, message, detail)
                                  VALUES (UTC_TIMESTAMP(), :k, :m, :p, :s, :u, :msg, :d)"""),
                          {"k": kind, "m": method[:8], "p": path[:200], "s": status, "u": user_id,
                           "msg": (message or "")[:300], "d": (detail or "")[:8000] or None})
             if random.random() < 0.02:
                 conn.execute(text("DELETE FROM app_errors WHERE created_at < UTC_TIMESTAMP() - INTERVAL 30 DAY"))
+            return res.lastrowid
     except Exception:
         traceback.print_exc()
+        return None

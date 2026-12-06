@@ -1,0 +1,49 @@
+/* FreeBoard's own pages for problems: maintenance, 404, server error, signed out,
+   account paused, too many tries, and the in-app "You're offline" screen (Dec 2026). */
+.fbp{--bg:#101d17;--panel:#16261e;--panel2:#1c2f25;--line:#33493c;--paper:#f4efe1;--dim:#c9d6cc;--mint:#5fd6a8;--free:#ffd23f;--busy:#ff7a59;
+  --display:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,-apple-system,sans-serif}
+.fbp,.fbp *{box-sizing:border-box}
+body[data-page]{margin:0;background:#101d17}
+.fbp{min-height:100vh;min-height:100dvh;background:radial-gradient(120% 70% at 50% 0%,#1b3328 0%,var(--bg) 60%);color:var(--paper);font-family:var(--body);
+  display:flex;flex-direction:column;padding:22px 24px calc(18px + env(safe-area-inset-bottom))}
+.fbp-brand{display:flex;align-items:center;gap:10px;font:700 19px var(--display);letter-spacing:-.02em;color:var(--paper);text-decoration:none;align-self:flex-start}
+.fbp-brand b{color:var(--free);font-weight:700}
+.fbp-logo{display:grid;grid-template-columns:repeat(2,9px);gap:3px}.fbp-logo i{width:9px;height:9px;border-radius:2.5px;background:var(--line)}.fbp-logo i.f{background:var(--free)}
+.fbp-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
+.fbp-ill svg{width:240px;height:190px;display:block}
+.fbp-tag{font:600 12px var(--body);color:var(--mint);background:rgba(95,214,168,.1);border:1px solid rgba(95,214,168,.3);border-radius:999px;padding:4px 10px;margin:14px 0 12px;display:inline-block}
+.fbp h1{font:700 30px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
+.fbp p{color:var(--dim);font-size:15px;line-height:1.55;margin:0 auto;max-width:330px}
+.fbp-extra:empty{display:none}
+.fbp-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px;margin-top:24px}
+.fbp-b{border:0;border-radius:14px;padding:15px;font:700 15px var(--body);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.fbp-b.p{background:var(--free);color:#20260c}
+.fbp-b.g{background:var(--panel2);color:var(--paper);border:1px solid var(--line);font-weight:600}
+.fbp-b.plain{background:none;color:var(--mint);font-weight:600}
+.fbp-b.google{background:#fff;color:#1f1f1f}
+.fbp-b[disabled]{opacity:.55;cursor:default}
+.fbp-b:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.fbp-note{font-size:12.5px;color:#9fb5a8;margin-top:14px;max-width:320px;line-height:1.5;min-height:1em}
+.fbp-eta{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:18px;font-size:13px;color:var(--dim)}
+.fbp-eta b{font:700 18px var(--display);color:var(--paper)}
+.fbp-pill{background:rgba(255,210,63,.14);color:var(--free);border-radius:999px;padding:3px 9px;font-size:12px}
+.fbp-msg{margin-top:12px;font-size:14px;color:var(--paper);background:rgba(95,214,168,.08);border:1px solid rgba(95,214,168,.25);border-radius:12px;padding:9px 12px;max-width:340px}
+.fbp-code{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:18px}
+.fbp-code b{font-family:var(--display);color:var(--paper);letter-spacing:.04em;user-select:all}
+.fbp-dot{width:9px;height:9px;border-radius:50%;background:var(--free);box-shadow:0 0 0 4px rgba(255,210,63,.2);animation:fbpPulse 1.6s ease-in-out infinite}
+@keyframes fbpPulse{50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}
+.fbp-count{display:flex;align-items:baseline;gap:6px;margin-top:16px}.fbp-count b{font:700 46px var(--display);color:var(--free);font-variant-numeric:tabular-nums}.fbp-count span{color:var(--dim)}
+.fbp-foot{text-align:center;font-size:11.5px;color:#7f998a}
+.fbp-foot a{color:inherit}
+@media (min-width:900px){
+  .fbp{padding:26px 40px}
+  .fbp-main{flex-direction:row;gap:60px;text-align:left}
+  .fbp-ill svg{width:420px;height:330px}
+  .fbp-txt{max-width:460px}
+  .fbp h1{font-size:44px} .fbp p{font-size:17px;margin:0;max-width:440px}
+  .fbp-btns{flex-direction:row;width:auto;max-width:none} .fbp-b{padding:14px 22px}
+  .fbp-tag{margin-top:0} .fbp-note{max-width:440px}
+}
+@media (prefers-reduced-motion:reduce){ .fbp-dot{animation:none} }
+/* the offline screen inside the app sits on top of everything */
+.fbp-overlay{position:fixed;inset:0;z-index:10000}

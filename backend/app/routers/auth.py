@@ -7,7 +7,7 @@ from ..config import settings
 from ..database import get_db
 from ..guard import limit
 from ..models import User
-from ..security import (create_access_token, set_session_cookie, clear_session_cookie, get_current_user,
+from ..security import (create_access_token, set_session_cookie, clear_session_cookie, get_current_user, check_not_paused,
                         decode_token, COOKIE_NAME, create_signup_token, read_signup,
                         set_signup_cookie, clear_signup_cookie)
 
@@ -89,6 +89,7 @@ def me(request: Request, response: Response, db: Session = Depends(get_db)):
             return {"pending": True, "display_name": pending.get("name"),
                     "email": pending.get("email"), "avatar_url": pending.get("pic")}
         raise HTTPException(status_code=401, detail="Not logged in.")
+    check_not_paused(db, user.id)
     # Sliding session: the app calls /auth/me every time it opens, so renew the login
     # here. Someone who keeps using FreeBoard is never logged out; the session only ends
     # when they log out themselves, or after JWT_EXPIRE_MINUTES without opening the app.

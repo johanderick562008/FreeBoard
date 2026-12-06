@@ -3,19 +3,47 @@
 // To go back to calling the backend directly: "https://free-board-ashen.vercel.app"
 const API_BASE = "/api";
 
-async function api(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    credentials: "include", // sends the httpOnly session cookie
-    headers: {
-      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers || {}),
-    },
-  });
+// FreeBoard's own pages for problems (maintenance.html, signed-out.html, paused.html, error.html,
+// slow-down.html). Going there never resolves the call, so the code that asked stops quietly.
+let fbLeaving = false;
+function fbGo(url) {
+  if (!fbLeaving) { fbLeaving = true; window.location.replace(url); }
+  return new Promise(() => {});
+}
+const fbHere = () => encodeURIComponent(location.pathname + location.search);
+const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-in", "1") : localStorage.removeItem("freeboard-signed-in"); } catch (_) {} };
 
+async function api(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      credentials: "include", // sends the httpOnly session cookie
+      headers: {
+        ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (e) {
+    window.fbNet && window.fbNet.suspect();          // shows "You're offline" if the server is unreachable
+    throw new Error("You're offline. Check your internet and try again.");
+  }
+  window.fbNet && window.fbNet.up();
+
+  if (res.status === 503) {
+    const j = await res.clone().json().catch(() => ({}));
+    if (j.maintenance) return fbGo(`/maintenance?from=${fbHere()}`);
+  }
   if (res.status === 401) {
-    window.location.href = "/";
-    return null;
+    // someone who was signed in sees "You've been signed out"; a new visitor just gets the sign-in page
+    let was = false; try { was = !!localStorage.getItem("freeboard-signed-in"); } catch (_) {}
+    return fbGo(was ? `/signed-out` : "/");
+  }
+  if (res.status === 403 && res.headers.get("X-FB-Paused")) return fbGo("/paused");
+  if (path === "/auth/me" && res.status === 429) return fbGo(`/slow-down?wait=${res.headers.get("Retry-After") || 30}&from=${fbHere()}`);
+  if (path === "/auth/me" && res.status >= 500) {
+    const j = await res.clone().json().catch(() => ({}));
+    return fbGo(`/error?code=${encodeURIComponent(j.code || "")}&from=${fbHere()}`);
   }
   if (!res.ok) {
     const FRIENDLY_STATUS = {
@@ -33,12 +61,14 @@ async function api(path, options = {}) {
     throw new Error(detail || FRIENDLY_STATUS[res.status] || "Something went wrong. Please try again.");
   }
   if (res.status === 204) return null;
-  return res.json();
+  const data = await res.json();
+  if (path === "/auth/me" && data && !data.pending) fbSignedIn(true);
+  return data;
 }
 
 const Api = {
   me: () => api("/auth/me"),
-  logout: () => fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }),
+  logout: () => { fbSignedIn(false); return fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }); },
   setUsername: (username, display_name) => api("/users/username", { method: "POST", body: JSON.stringify(display_name ? { username, display_name } : { username }) }),
   updateMyName: (display_name) => api("/users/me", { method: "PATCH", body: JSON.stringify({ display_name }) }),
   setAvatar: (avatar) => api("/users/me/avatar", { method: "PATCH", body: JSON.stringify({ avatar }) }),   // "" = initials

@@ -2,7 +2,7 @@ import traceback
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -11,7 +11,8 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from .config import settings
-from .guard import log_problem, user_id_of
+from .guard import error_code, log_problem, user_id_of
+from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
@@ -52,25 +53,49 @@ app.include_router(sync.router)
 app.include_router(semester.router)
 app.include_router(today.router)
 app.include_router(privacy.router)
+app.include_router(status_router.router)
 
 
-# Error log: crashes (500) and spam blocks (429) are saved for the admin site's Errors page.
+# Maintenance switch, error log, and friendly pages for the sign-in links.
+#   • Maintenance on (admin site): every request except /status and sign-in answers 503, and the
+#     app shows its maintenance page. People on the bypass list can still use FreeBoard to test.
+#   • Crashes (500) and spam blocks (429) are saved for the admin site's Errors page; a crash
+#     answers with a short code (FB-1A2B) that the error page shows and the admin page lists.
+#   • The Google sign-in links are opened by the browser itself (not by the app), so for those
+#     the user is sent to a proper page instead of seeing raw JSON.
+OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/docs", "/openapi.json")
+
+
+def _page(name: str, **params):
+    from urllib.parse import urlencode
+    q = ("?" + urlencode(params)) if params else ""
+    return RedirectResponse(f"{settings.FRONTEND_ORIGIN}/{name}{q}", status_code=302)
+
+
 @app.middleware("http")
-async def log_errors(request: Request, call_next):
+async def guard_requests(request: Request, call_next):
+    path = request.url.path
+    browser_link = request.method == "GET" and path.startswith("/auth/google/")
+    if request.method != "OPTIONS" and path != "/" and not path.startswith(OPEN_PATHS):
+        st = await run_in_threadpool(status_router.state)
+        if st["maintenance"] and user_id_of(request) not in st["bypass"]:
+            return JSONResponse({"detail": "FreeBoard is under maintenance. Back soon!", "maintenance": True,
+                                 **status_router.public(st)}, status_code=503, headers={"Retry-After": "30"})
     try:
         response = await call_next(request)
     except Exception as exc:
         tb = traceback.format_exc()
         print(tb)                                   # still shows in Vercel's logs
-        await run_in_threadpool(log_problem, "error", request.method, request.url.path, 500,
-                                user_id_of(request), f"{type(exc).__name__}: {exc}", tb)
-        return JSONResponse({"detail": "Something went wrong. Please try again."}, status_code=500)
+        row = await run_in_threadpool(log_problem, "error", request.method, path, 500,
+                                      user_id_of(request), f"{type(exc).__name__}: {exc}", tb)
+        code = error_code(row)
+        if browser_link:
+            return _page("error", code=code)
+        return JSONResponse({"detail": f"Something went wrong on our side (code {code}). Please try again.", "code": code},
+                            status_code=500)
     if response.status_code == 429:
-        await run_in_threadpool(log_problem, "limit", request.method, request.url.path, 429,
+        await run_in_threadpool(log_problem, "limit", request.method, path, 429,
                                 user_id_of(request), "Too many tries (rate limited)")
+        if browser_link:
+            return _page("slow-down", wait=response.headers.get("retry-after", "30"))
     return response
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}

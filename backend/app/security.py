@@ -42,7 +42,30 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists.")
+    check_not_paused(db, user.id)
     return user
+
+
+_has_disabled_col = None
+
+
+def check_not_paused(db: Session, user_id: int) -> None:
+    """Accounts paused from the admin site (users.is_disabled) can't use FreeBoard.
+    The column is added by the admin site's schema.sql; without it nobody is paused."""
+    global _has_disabled_col
+    from sqlalchemy import text
+    if _has_disabled_col is False:
+        return
+    try:
+        off = db.execute(text("SELECT is_disabled FROM users WHERE id = :u"), {"u": user_id}).scalar()
+        _has_disabled_col = True
+    except Exception:
+        db.rollback()
+        _has_disabled_col = False
+        return
+    if off:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, headers={"X-FB-Paused": "1"},
+                            detail="Your account is paused. Contact the developer if you think this is a mistake.")
 
 
 def set_session_cookie(response, token: str):
