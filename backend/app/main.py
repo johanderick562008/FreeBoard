@@ -1,4 +1,4 @@
-import tracebac
+import traceback
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
