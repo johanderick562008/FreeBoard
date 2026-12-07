@@ -113,6 +113,7 @@ const Api = {
   clearFreeToday: () => api("/today", { method: "DELETE" }),
   privacy: () => api("/privacy"),
   setPrivacy: (show_subjects) => api("/privacy", { method: "PUT", body: JSON.stringify({ show_subjects }) }),
+  sendSuggestion: (category, message, reply_ok) => api("/suggestions", { method: "POST", body: JSON.stringify({ category, message, reply_ok }) }),
 
   // Notes: a short line above your avatar, gone at midnight
   notes: () => api("/notes"),

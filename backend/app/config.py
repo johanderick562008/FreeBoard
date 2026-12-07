@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 259200   # 180 days; renewed every time the app is opened (see /auth/me)
     FRONTEND_ORIGIN: str = "http://localhost:5500"
     ENV: str = "development"
+    # Suggestions are emailed through Gmail. SMTP_PASSWORD is a Gmail App Password (16 letters),
+    # never the normal Gmail password. Leave empty to only save suggestions (admin still shows them).
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SUGGEST_TO: str = ""                 # where suggestions go; empty = SMTP_USER
 
     model_config = SettingsConfigDict(env_file=".env")
 

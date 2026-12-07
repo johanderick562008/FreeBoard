@@ -1,0 +1,15 @@
+/* You > Send a suggestion (Dec 2026). Uses the notes sheet shell. */
+.sg-cats{display:flex;gap:8px;margin:0 0 14px}
+.sg-cat{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:12px;padding:10px 6px;font:600 13.5px var(--font-body);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.sg-cat i{font-style:normal;font-size:19px;line-height:1}
+.sg-cat[aria-pressed="true"]{border-color:var(--free);box-shadow:inset 0 0 0 1px var(--free)}
+.sg-cat:focus-visible,.sg-check input:focus-visible+.sg-box{outline:2px solid var(--free);outline-offset:2px}
+.sg-check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--paper-dim);margin:0 0 14px;line-height:1.4;cursor:pointer}
+.sg-check input{position:absolute;opacity:0;width:1px;height:1px}
+.sg-box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:1px;color:transparent}
+.sg-check input:checked+.sg-box{background:var(--free);border-color:var(--free);color:#20260c}
+.sg-check small{display:block;color:var(--mint);font-size:12px;word-break:break-all}
+.sg-done{text-align:center;padding:18px 6px 4px}
+.sg-tick{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--free) 18%,transparent);color:var(--free);display:grid;place-items:center;font-size:32px;margin:0 auto 14px}
+.sg-done h3{font:700 21px var(--font-display);margin:0 0 6px}
+.sg-done p{color:var(--paper-dim);margin:0 0 20px;font-size:14px;line-height:1.45}
