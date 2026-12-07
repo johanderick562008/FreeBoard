@@ -1,0 +1,13 @@
+/* You > Delete account (Dec 2026). Uses the notes sheet shell. */
+.nl-menu .nl-danger small{color:var(--busy);opacity:.8}
+.dl-warn{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--busy) 12%,transparent);border:1px solid color-mix(in srgb,var(--busy) 45%,var(--line));border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;color:var(--paper);margin:0 0 12px}
+.dl-list{list-style:none;padding:0;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dl-list li{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}
+.dl-list li:first-child{border-top:0}
+.dl-list i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--busy) 22%,transparent);color:var(--busy);margin-top:1px}
+.dl-in{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--paper);font:600 15px var(--font-body);margin:4px 0 12px}
+.dl-in:focus{outline:none;border-color:var(--busy)}
+.dl-btn{width:100%;border:0;border-radius:14px;padding:14px;background:var(--busy);color:#fff;font:700 15px var(--font-body);cursor:pointer}
+.dl-btn[disabled]{opacity:.4;cursor:default}
+.dl-ghost{width:100%;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:14px;padding:13px;font:600 14.5px var(--font-body);margin-top:8px;cursor:pointer}
+.dl-btn:focus-visible,.dl-ghost:focus-visible{outline:2px solid var(--free);outline-offset:2px}

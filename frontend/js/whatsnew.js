@@ -291,6 +291,7 @@
         'Nicknames and groups are private — only you see them.',
         '<b>log out</b> is under your name at the top right.',
         'Ideas or problems? <b>You → Send a suggestion</b> goes straight to the developer.',
+        'Want to leave? <b>You → Delete account</b> erases everything for good. It asks you to type your username first.',
       ],
     },
     {
