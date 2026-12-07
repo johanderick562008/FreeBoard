@@ -55,7 +55,7 @@
 
   function html(key){
     const pg = PAGES[key];
-    return `<div class="fbp"><a class="fbp-brand" href="/app" aria-label="FreeBoard"><span class="fbp-logo" aria-hidden="true"><i></i><i></i><i class="f"></i><i></i></span><span>free<b>board</b></span></a>
+    return `<div class="fbp"><a class="fbp-brand" href="/app" aria-label="FreeBoard"><img class="fbp-logo" src="/icons/logo-96.png" width="38" height="38" alt=""><span>Free<b>Board</b></span></a>
       <main class="fbp-main"><div class="fbp-ill" aria-hidden="true"><svg viewBox="0 0 240 190">${ILL[key]}</svg></div>
       <div class="fbp-txt"><div class="fbp-tag">${pg.tag}</div><h1>${pg.h}</h1><p>${pg.p}</p><div class="fbp-extra">${pg.extra || ''}</div>
       <div class="fbp-btns">${pg.btns.map(([k, label, act]) => `<button type="button" class="fbp-b ${k}" data-act="${act}">${label}</button>`).join('')}</div>

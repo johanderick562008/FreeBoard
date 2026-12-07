@@ -898,7 +898,7 @@ function wireUsernameModal(){
     btn.disabled = true;
     try{
       me = await Api.setUsername(val, signup ? name : undefined);
-      if (signup){ window.location.replace('/app'); return; }   // account just created
+      if (signup){ try { localStorage.setItem('freeboard-install-tip', 'pending'); } catch(_) {} window.location.replace('/app'); return; }   // account just created
       document.getElementById('usernameModalBg').classList.remove('show');
       renderMeBox();
     }catch(e){ errEl.textContent = e.message; }

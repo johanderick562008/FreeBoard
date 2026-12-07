@@ -8,7 +8,7 @@ body[data-page]{margin:0;background:#101d17}
   display:flex;flex-direction:column;padding:22px 24px calc(18px + env(safe-area-inset-bottom))}
 .fbp-brand{display:flex;align-items:center;gap:10px;font:700 19px var(--display);letter-spacing:-.02em;color:var(--paper);text-decoration:none;align-self:flex-start}
 .fbp-brand b{color:var(--free);font-weight:700}
-.fbp-logo{display:grid;grid-template-columns:repeat(2,9px);gap:3px}.fbp-logo i{width:9px;height:9px;border-radius:2.5px;background:var(--line)}.fbp-logo i.f{background:var(--free)}
+.fbp-logo{width:38px;height:38px;border-radius:50%;display:block;flex:none}
 .fbp-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
 .fbp-ill svg{width:240px;height:190px;display:block}
 .fbp-tag{font:600 12px var(--body);color:var(--mint);background:rgba(95,214,168,.1);border:1px solid rgba(95,214,168,.3);border-radius:999px;padding:4px 10px;margin:14px 0 12px;display:inline-block}

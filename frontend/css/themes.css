@@ -103,7 +103,7 @@ html[data-theme="doomsday"] .dd-warden{display:block;position:fixed;z-index:0;po
 @keyframes ddEyes{0%,100%{opacity:1}45%{opacity:.55}50%{opacity:.15}55%{opacity:.6}}
 
 /* wordmark + edition label */
-html[data-theme="doomsday"] .brand .mark{font-family:'Cinzel',serif;letter-spacing:3px;font-size:27px;color:#dfe7da;
+html[data-theme="doomsday"] .brand .mark{font-family:'Space Grotesk',sans-serif;letter-spacing:.5px;font-size:27px;color:#dfe7da;
   text-shadow:0 1px 0 #000,0 -1px 0 rgba(255,255,255,.06),0 0 22px rgba(143,240,164,.12)}
 html[data-theme="doomsday"] .brand .mark .dot{background:#8ff0a4;box-shadow:0 0 0 3px rgba(143,240,164,.12),0 0 14px #8ff0a4}
 .dd-edition{display:none}
@@ -174,7 +174,7 @@ html[data-splash] .wrap,html[data-splash] .made-by-wrap{visibility:hidden}
 .dd-splash .sig .hand{transform-origin:100px 100px;animation:ddHand .75s .3s cubic-bezier(.4,0,.2,1) both}
 .dd-splash .sig .core{opacity:0;animation:ddFade .4s 1s forwards}
 .dd-splash .wm{position:relative;margin-top:34px;text-align:center;animation:ddFade .5s 1.1s both}
-.dd-splash h1{font-family:'Cinzel',serif;font-weight:700;font-size:34px;letter-spacing:9px;padding-left:9px;margin:0;color:#e4eadf;text-shadow:0 1px 0 #000,0 0 30px rgba(143,240,164,.25)}
+.dd-splash h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:36px;letter-spacing:1px;margin:0;color:#e4eadf;text-shadow:0 1px 0 #000,0 0 30px rgba(143,240,164,.25)}
 .dd-splash p{font-family:'Cinzel',serif;font-weight:600;font-size:11.5px;letter-spacing:5px;color:#9fb09c;margin:12px 0 0;text-transform:uppercase;display:flex;align-items:center;gap:12px;justify-content:center}
 .dd-splash p::before,.dd-splash p::after{content:"";width:28px;height:1px;background:#4b5a4e}
 .dd-splash .bar{position:absolute;bottom:74px;left:50%;width:120px;margin-left:-60px;height:2px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}

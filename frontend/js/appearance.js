@@ -178,7 +178,7 @@
     s.setAttribute('role', 'img');
     s.setAttribute('aria-label', 'FreeBoard, Doomsday edition');
     s.innerHTML = `<div class="halo"></div><div class="sig">${sigil(true)}</div>
-      <div class="wm"><h1>FREEBOARD</h1><p>Doomsday edition</p></div><div class="bar"><i></i></div>`;
+      <div class="wm"><h1>FreeBoard</h1><p>Doomsday edition</p></div><div class="bar"><i></i></div>`;
     document.body.appendChild(s);
     let done = false;
     const finish = () => {
