@@ -113,6 +113,11 @@ const Api = {
   clearFreeToday: () => api("/today", { method: "DELETE" }),
   privacy: () => api("/privacy"),
   setPrivacy: (show_subjects) => api("/privacy", { method: "PUT", body: JSON.stringify({ show_subjects }) }),
+  myShare: () => api("/shares/mine"),
+  makeShare: (name) => api("/shares/mine", { method: "POST", body: JSON.stringify({ name }) }),
+  stopShare: () => api("/shares/mine", { method: "DELETE" }),
+  openShare: (code) => api("/shares/" + encodeURIComponent(code)),
+  copyShare: (code, mode) => api("/shares/" + encodeURIComponent(code) + "/copy", { method: "POST", body: JSON.stringify({ mode }) }),
   sendSuggestion: (category, message, reply_ok) => api("/suggestions", { method: "POST", body: JSON.stringify({ category, message, reply_ok }) }),
 
   // Notes: a short line above your avatar, gone at midnight

@@ -1,0 +1,19 @@
+/* Share timetable by link, in the app (Dec 2026). Uses the notes sheet shell. */
+.sh-p{color:var(--paper-dim);font-size:13px;line-height:1.45;margin:0 0 14px}
+.sh-in{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--paper);font:600 15px var(--font-body);margin:0 0 6px}
+.sh-in:focus{outline:none;border-color:var(--free)}
+.sh-link{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:11px 12px;font:600 13px var(--font-mono);color:var(--mint);margin:0 0 12px;overflow-wrap:anywhere}
+.sh-row{display:flex;gap:8px}
+.sh-row .fbn-btn{flex:1;margin:0}
+.sh-btn2{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:14px;padding:13px;font:600 14.5px var(--font-body);cursor:pointer}
+.sh-plain{display:block;width:100%;border:0;background:none;color:var(--mint);font:600 14px var(--font-body);padding:12px;margin-top:4px;cursor:pointer}
+.sh-plain.bad{color:#ff9a80}
+.sh-stats{font-size:13px;color:var(--paper-dim);margin:14px 0 0}.sh-stats b{color:var(--paper)}
+.sh-meta{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13px;color:var(--paper-dim);line-height:1.4}.sh-meta b{color:var(--paper)}
+.sh-wrap{overflow-x:auto;margin:0 0 14px}
+.sh-grid{display:grid;gap:3px;font:600 9.5px var(--font-body);min-width:300px}
+.sh-grid div{background:var(--panel-2);border-radius:5px;padding:5px 2px;text-align:center;color:var(--paper-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-grid .h{background:none;font-size:9px}
+.sh-grid .f{background:color-mix(in srgb,var(--free) 22%,transparent);color:var(--free)}
+.sh-grid .e{background:transparent;border:1px dashed var(--line)}
+.sh-btn-sub{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:2px}

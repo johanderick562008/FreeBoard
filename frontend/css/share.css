@@ -1,0 +1,25 @@
+/* Shared class timetable page: /t/<code> (Dec 2026). Builds on the .fbp page look. */
+.fbs-brand{gap:9px}
+.fbs-dot{width:11px;height:11px;border-radius:50%;background:var(--free);animation:fbsPulse 2.4s ease-in-out infinite;flex:none}
+@keyframes fbsPulse{0%,100%{box-shadow:0 0 0 4px rgba(255,210,63,.15)}50%{box-shadow:0 0 0 8px rgba(255,210,63,.06)}}
+@media (prefers-reduced-motion:reduce){.fbs-dot{animation:none}}
+.fbs-main{width:100%;max-width:560px;margin:0 auto;padding:26px 0 10px}
+.fbs-loading{color:var(--dim);padding:60px 0;text-align:center}
+.fbs-kicker{font:600 12.5px var(--body);color:var(--mint);margin:0 0 6px}
+.fbs h1{font:700 28px/1.15 var(--display);letter-spacing:-.02em;margin:0 0 6px;overflow-wrap:anywhere}
+.fbs-by{color:var(--dim);font-size:14px;margin:0 0 18px}
+.fbs-wrap{overflow-x:auto;margin:0 -4px 18px;padding:0 4px}
+.fbs-grid{display:grid;gap:3px;font:600 10px var(--body);min-width:340px}
+.fbs-grid div{background:var(--panel2);border-radius:6px;padding:6px 2px;text-align:center;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbs-grid .h{background:none;font-size:9.5px;padding:4px 1px;color:#9fb5a8}
+.fbs-grid .h small{display:block;font-weight:500;font-size:8.5px;opacity:.85}
+.fbs-grid .f{background:rgba(255,210,63,.18);color:var(--free)}
+.fbs-grid .e{background:transparent;border:1px dashed var(--line)}
+.fbs-btns{display:flex;flex-direction:column;gap:10px}
+.fbs-note{font-size:12.5px;color:#9fb5a8;line-height:1.5;margin:12px 0 0;text-align:center}
+.fbs-err{color:#ff9a80;font-size:13.5px;margin:10px 0 0;text-align:center;min-height:1em}
+.fbs-done{text-align:center;padding:30px 0}
+.fbs-done .tick{width:66px;height:66px;border-radius:50%;background:rgba(255,210,63,.16);color:var(--free);display:grid;place-items:center;font-size:32px;margin:0 auto 14px}
+.fbs-done p,.fbs-gone p{color:var(--dim);font-size:15px;line-height:1.55;margin:0 auto 22px;max-width:340px}
+.fbs-gone{text-align:center;padding:40px 0}
+.fbs-gone .ic{font-size:44px;margin-bottom:10px}

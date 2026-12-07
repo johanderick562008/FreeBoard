@@ -71,11 +71,14 @@
       h.innerHTML = `<div class="qs-banner"><div class="qs-ic">${fresh ? '🌱' : '👆'}</div><div>
           <b>${fresh ? 'New semester, fresh start' : 'Fastest way: tap only your free periods'}</b>
           <span>${fresh ? 'Your old timetable was cleared. Tap your free periods to set up the new one. It takes a minute.' : 'Everything else becomes “Class” automatically. You can add subject names later.'}</span></div></div>
-        <button type="button" class="qs-start" id="qsStart">${fresh ? 'Start: tap my free periods' : 'Quick setup'}</button>${semLine}`;
+        <button type="button" class="qs-start" id="qsStart">${fresh ? 'Start: tap my free periods' : 'Quick setup'}</button>
+        <div class="qs-row"><button type="button" class="qs-link" id="qsPaste">🔗 Got a class timetable link? Use it</button></div>${semLine}`;
     } else {
-      h.innerHTML = `<div class="qs-row"><button type="button" class="qs-link" id="qsStart">👆 Quick setup: tap your free periods</button></div>${semLine}`;
+      h.innerHTML = `<div class="qs-row"><button type="button" class="qs-link" id="qsStart">👆 Quick setup: tap your free periods</button><button type="button" class="qs-link" id="qsShare">🔗 Share as link</button></div>${semLine}`;
     }
     document.getElementById('qsStart').onclick = startQuick;
+    const sh = document.getElementById('qsShare'); if (sh) sh.onclick = () => window.fbOpenShare && window.fbOpenShare();
+    const pa = document.getElementById('qsPaste'); if (pa) pa.onclick = () => window.fbOpenPasteShare && window.fbOpenPasteShare();
     const ch = document.getElementById('qsSemChange'); if (ch) ch.onclick = () => askEndDate(false);
   }
 
