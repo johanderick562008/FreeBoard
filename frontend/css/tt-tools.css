@@ -1,0 +1,21 @@
+/* My timetable: tools panel (Dec 2026). The old link rows stay in the page but are hidden. */
+.tt-tools-on #copyBanner,.tt-tools-on #pvLine,.tt-tools-on #qsHost{display:none!important}
+.tt-tools{margin:2px 0 14px}
+.tt-hint{margin:0 0 10px;font-size:13.5px;color:var(--paper-dim);line-height:1.45}
+.tt-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.tt-tile{border:1px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:14px;padding:12px 6px 10px;
+  font:600 12.5px/1.25 var(--font-body);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;min-height:70px}
+.tt-tile i{font-style:normal;font-size:20px;line-height:1}
+.tt-tile.p{border-color:color-mix(in srgb,var(--free) 55%,var(--line));background:color-mix(in srgb,var(--free) 10%,var(--panel-2))}
+.tt-tile:hover{border-color:color-mix(in srgb,var(--free) 45%,var(--line))}
+.tt-rows{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tt-rows button{width:100%;display:flex;align-items:center;gap:10px;background:var(--panel-2);border:0;border-top:1px solid var(--line);
+  color:var(--paper);padding:12px;font:500 13.5px var(--font-body);text-align:left;cursor:pointer}
+.tt-rows button:first-child{border-top:0}
+.tt-rows i{font-style:normal;width:22px;text-align:center;flex:none}
+.tt-rows span{flex:1;min-width:0;color:var(--paper-dim)}
+.tt-rows span small{font-size:11.5px;opacity:.8;margin-left:4px}
+.tt-rows b{font-weight:700;color:var(--paper);white-space:nowrap}
+.tt-rows em{font-style:normal;color:var(--paper-dim);font-size:18px;line-height:1}
+.tt-tile:focus-visible,.tt-rows button:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+@media (min-width:700px){.tt-tools{max-width:560px}}

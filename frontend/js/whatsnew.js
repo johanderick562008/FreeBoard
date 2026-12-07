@@ -6,11 +6,22 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-free-today';
+  const UPDATES_VERSION = '2026-12-share-link';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Share your class timetable with a link',
+      intro: 'New semester? One person sets it up, the whole class copies it.',
+      points: [
+        ['Share as link', 'People → <b>My timetable</b> → <b>Share as link</b> (or You → Share my timetable). Name it, like “Section E · Semester 2”, and send it to your class group.'],
+        ['Use a class link', 'Open the link and tap <b>Copy into my timetable</b>, or only fill your empty periods. No account yet? Sign in and it’s waiting for you.'],
+        ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Semester end and privacy are one tap below.'],
+        ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas or problems go straight to the developer.'],
+        ['Add to home screen', '<b>You → Install app</b> shows the steps for your phone, so FreeBoard opens like an app.'],
+      ],
+    },
     {
       tag: 'New', title: 'Class cancelled? Show you’re free',
       intro: 'Plus control over who sees your subjects.',
@@ -151,6 +162,7 @@
         'Type the subject (or professor) and tap <b>Apply to selected</b>. Subjects you used before are suggested as you type.',
         'Tap <b>Mark Free</b> for free periods, lunch or anything you skip. Empty cells count as <i>in class</i>, so mark your free ones.',
         '<b>Clear</b> un-selects cells. <b>Clear All</b> wipes your whole timetable (it asks first).',
+        'Faster: the buttons above your timetable. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s</b>, or <b>Use a class link</b> someone shared.',
       ],
       pic: shot(`
         <table class="tt ab-tt">
@@ -262,12 +274,23 @@
       ],
     },
     {
+      id: 'share', icon: '🔗', title: 'Share your timetable with your class',
+      text: 'Same section, same timetable. Set it up once and send everyone a link.',
+      steps: [
+        'Open <b>People</b> → your card → <b>Share as link</b>, or <b>You → Share my timetable</b>.',
+        'Give it a name, like “Section E · Semester 2”, and tap <b>Share to WhatsApp</b> or <b>Copy link</b>.',
+        'Classmates open it, see the timetable, and tap <b>Copy into my timetable</b>. It works for people new to FreeBoard too.',
+        'They only see your subjects and period times, never your friends or notes. Fix a mistake and the link shows the fix. <b>Stop sharing</b> turns the link off.',
+      ],
+    },
+    {
       id: 'privacy', icon: '🔒', title: 'Privacy & account',
       text: '',
       steps: [
         'Only people you have <b>accepted</b> can see your timetable.',
         'Nicknames and groups are private — only you see them.',
         '<b>log out</b> is under your name at the top right.',
+        'Ideas or problems? <b>You → Send a suggestion</b> goes straight to the developer.',
       ],
     },
     {

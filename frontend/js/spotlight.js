@@ -6,8 +6,11 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
+    { id: 'class-link-2026-12', target: '#ttTools [data-t=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
+    { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send suggestions or problems straight to the developer.' },
     { id: 'free-today-2026-12', target: '#ftOpen', title: 'Class cancelled?', text: 'Tap here to show your friends you’re free. It resets at midnight.' },
-    { id: 'quick-setup-2026-12', target: '#qsStart', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
+    { id: 'quick-setup-2026-12', target: '#ttTools [data-t=quick]', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
     { id: 'gest-peek-2026-12',  target: '#nlStories .nl-story[data-uid]', title: 'Hold to peek',  text: 'Press and hold a friend’s circle to see their whole day. Double-tap a note to send ❤️.' },
     { id: 'gest-swipe-2026-12', target: '.gs-ind',                        title: 'Swipe to switch', text: 'Swipe left or right anywhere to move between tabs.' },
     { id: 'notes-2026-12',      target: '.fbn-me',               title: 'Leave a note',    text: 'A short line above your avatar, gone at midnight. You choose who sees it.' },
@@ -112,7 +115,9 @@
   // Hide while any popup is open; it comes back when the popup closes.
   new MutationObserver((muts) => {
     if (muts.every(m => bubble && bubble.contains(m.target))) return;
-    if (bubble && !pageIsReady()){
+    if (bubble && pageIsReady() && !visible(targetEl)){              // its button went away (another tab): try the next tip
+      finish(false); clearTimeout(timer); timer = setTimeout(tryShow, 700);
+    } else if (bubble && !pageIsReady()){
       if (targetEl) targetEl.classList.remove('spot-target');
       bubble.remove(); bubble = null; current = null; targetEl = null;
     } else if (!bubble){
