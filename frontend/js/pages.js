@@ -27,6 +27,7 @@
     offline: `<circle cx="62" cy="95" r="34" fill="none" stroke="${C.mint}" stroke-width="8"/><circle cx="178" cy="95" r="34" fill="none" stroke="${C.paper}" stroke-width="8"/><path d="M100 95 h18 M128 95 h12" stroke="${C.dim}" stroke-width="5" stroke-linecap="round"/><path d="M117 80 l10 30" stroke="${C.busy}" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="88" r="10" fill="${C.mint}"/><path d="M44 116 q18 -20 36 0" fill="${C.mint}"/><circle cx="178" cy="88" r="10" fill="${C.paper}"/><path d="M160 116 q18 -20 36 0" fill="${C.paper}"/>`,
     signedout: `<circle cx="120" cy="92" r="58" fill="${C.panel}" stroke="${C.line}" stroke-width="3"/><circle cx="98" cy="92" r="20" fill="none" stroke="${C.free}" stroke-width="9"/><path d="M118 92 h48 M152 92 v16 M140 92 v12" stroke="${C.free}" stroke-width="9" stroke-linecap="round"/><circle cx="120" cy="92" r="72" fill="none" stroke="${C.mint}" stroke-width="4" stroke-dasharray="6 10" opacity=".6"/>`,
     paused: `<path d="M90 84 v-18 a30 30 0 0 1 60 0 v18" fill="none" stroke="${C.dim}" stroke-width="10"/><rect x="72" y="80" width="96" height="80" rx="18" fill="${C.busy}"/><rect x="104" y="102" width="10" height="36" rx="4" fill="${C.bg}"/><rect x="126" y="102" width="10" height="36" rx="4" fill="${C.bg}"/>`,
+    signinfail: `<circle cx="120" cy="95" r="50" fill="${C.panel}" stroke="${C.line}" stroke-width="3"/><circle cx="98" cy="95" r="17" fill="none" stroke="${C.free}" stroke-width="8"/><path d="M115 95 h38 M142 95 v14 M130 95 v10" stroke="${C.free}" stroke-width="8" stroke-linecap="round"/><path d="M178 58 A70 70 0 1 0 189 112" fill="none" stroke="${C.mint}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/><path d="M166 50 l13 8 l-9 13" fill="none" stroke="${C.mint}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
     slowdown: `<circle cx="120" cy="102" r="58" fill="${C.panel}" stroke="${C.free}" stroke-width="8"/><path d="M120 102 L120 62 A40 40 0 0 1 154 82 Z" fill="${C.free}" opacity=".9"/><rect x="108" y="26" width="24" height="12" rx="4" fill="${C.free}"/><path d="M162 54 l10 -10" stroke="${C.free}" stroke-width="8" stroke-linecap="round"/><circle cx="120" cy="102" r="7" fill="${C.paper}"/>`,
   };
   const GOOGLE = '<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.5 1.4l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.2 6.6 3.6 9 3.6z"/></svg>';
@@ -46,6 +47,8 @@
       btns: [['google', GOOGLE + 'Sign in with Google', 'google']], note: 'Your timetable and friends are all still there.' },
     paused: { title: 'Account paused', tag: 'Account paused', h: 'Your account is paused', p: "An admin has paused this account, so you can't use FreeBoard right now.",
       btns: [['g', 'Contact the developer', 'contact'], ['plain', 'Sign out', 'signout']], note: 'If you think this is a mistake, contact the developer and mention your FreeBoard username.' },
+    signinfail: { title: "Sign-in didn't finish", tag: 'Sign-in', h: "Sign-in didn't finish", p: 'This sign-in link was already used or has expired. It often happens after pressing Back during sign-in. Just sign in again.',
+      btns: [['google', GOOGLE + 'Sign in with Google', 'google'], ['g', 'Go to FreeBoard', 'home']], note: 'Nothing was lost. Your timetable and friends are safe.' },
     slowdown: { title: 'Too many tries', tag: 'Too many tries', h: 'Slow down a little', p: 'You did that too many times too fast. Wait a moment and try again.',
       extra: '<div class="fbp-count" aria-live="polite"><b id="fbpSec">30</b><span>seconds</span></div>', btns: [['p', 'Try again', 'retry']] },
   };
@@ -118,6 +121,10 @@
     signedout(root){
       root.querySelector('[data-act=google]').onclick = () => location.assign('/api/auth/google/login');
       try { localStorage.removeItem('freeboard-signed-in'); } catch (_) {}
+    },
+    signinfail(root){
+      root.querySelector('[data-act=google]').onclick = () => location.replace('/api/auth/google/login');
+      root.querySelector('[data-act=home]').onclick = () => location.replace('/');
     },
     paused(root){
       root.querySelector('[data-act=contact]').onclick = () => window.open(DEV, '_blank', 'noopener');

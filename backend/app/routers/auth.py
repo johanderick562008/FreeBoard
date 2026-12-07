@@ -29,16 +29,37 @@ async def google_login(request: Request):
     return await oauth.google.authorize_redirect(request, settings.GOOGLE_REDIRECT_URI)
 
 
+def _signed_in_user_id(request: Request):
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return None
+    try:
+        return decode_token(token)
+    except HTTPException:
+        return None
+
+
+def _after_failed_callback(request: Request, db: Session):
+    """Already signed in → straight into the app. A sign-up still waiting → back to it.
+    Otherwise → the "Sign-in didn't finish" page. 303 so the browser never repeats it."""
+    uid = _signed_in_user_id(request)
+    if uid is not None and db.query(User.id).filter(User.id == uid).first():
+        return RedirectResponse(f"{settings.FRONTEND_ORIGIN}/app", status_code=303)
+    if read_signup(request):
+        return RedirectResponse(f"{settings.FRONTEND_ORIGIN}/app?setup=1", status_code=303)
+    return RedirectResponse(f"{settings.FRONTEND_ORIGIN}/sign-in-failed", status_code=303)
+
+
 @router.get("/google/callback", dependencies=[Depends(limit("login", 30, 60))])
 async def google_callback(request: Request, db: Session = Depends(get_db)):
     try:
         token = await oauth.google.authorize_access_token(request)
         info = token["userinfo"]
     except Exception as e:
+        # Usually the browser's Back button reopening this link: Google's one-time code
+        # was already used. Never show raw JSON here; send the person somewhere useful.
         print("GOOGLE OAUTH ERROR:", repr(e))
-        raise HTTPException(
-            status_code=400,
-            detail="Google sign-in failed. Please try again.")
+        return _after_failed_callback(request, db)
 
     google_sub = info["sub"]
     email = info["email"]
