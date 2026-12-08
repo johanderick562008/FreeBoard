@@ -9,6 +9,7 @@
   const startOf = (i) => SLOTS[i] ? SLOTS[i].label.split('–')[0].trim() : '';
   const endOf = (i) => SLOTS[i] ? (SLOTS[i].label.split('–')[1] || '').trim() : '';
   let mine = null, mineAt = 0, marked = { slots: [], busy: [] };
+  let slideIdx = 0, slideSig = '';   // which swipe card is showing, kept across redraws
 
   async function myWeek(force){
     if (!force && mine && Date.now() - mineAt < 60000) return mine;
@@ -61,16 +62,38 @@
       top = `<div class="td-sum">${freed.map(i => line('free', i, `Free · ${t.cells[i].label} cancelled`)).join('')}
         ${busyNow.map(i => line('busy', i, `Busy · ${t.busy.get(i) || 'Extra class'}`)).join('')}
         <div class="td-foot"><span>Today only · back to normal tomorrow</span><button type="button" class="ft-link" id="tdUndo">Undo all</button></div></div>`;
-    } else if (inClass){
-      top = `<div class="ft-card"><div class="ft-ic" aria-hidden="true">📚</div><div class="ft-txt"><b>You're in ${esc(t.cells[t.nowIdx].label)} right now</b>
-        <span>Class cancelled? Show your friends you're free.</span></div><button type="button" class="ft-go" data-open="free">I'm free</button></div>`;
-    } else if (freeNow){
-      top = `<div class="ft-card"><div class="ft-ic" aria-hidden="true">☕</div><div class="ft-txt"><b>You're free right now</b>
-        <span>Extra class just got added? Show you're busy.</span></div><button type="button" class="ft-go td-busy" data-open="busy">I'm busy</button></div>`;
+    } else {
+      // one card you swipe between: "I'm free" (class cancelled) and "I'm busy" (extra class)
+      const slides = [];
+      if (open.length) slides.push(['free', `<div class="ft-ic" aria-hidden="true">📚</div><div class="ft-txt"><b>Class cancelled?</b>
+        <span>${inClass ? `You're in ${esc(t.cells[t.nowIdx].label)} now. Show friends you're free.` : "A class today got cancelled? Show friends you're free."}</span></div>
+        <button type="button" class="ft-go" data-open="free">I'm free</button>`]);
+      if (freeOpen.length) slides.push(['busy', `<div class="ft-ic" aria-hidden="true">📝</div><div class="ft-txt"><b>Extra class?</b>
+        <span>${freeNow ? "You're free right now. Extra class just got added? Show you're busy." : "A free period got a class today. Show you're busy."}</span></div>
+        <button type="button" class="ft-go td-busy" data-open="busy">I'm busy</button>`]);
+      if (freeNow && slides.length === 2) slides.reverse();          // free right now: "I'm busy" comes first
+      const sig = slides.map(x => x[0]).join(',');
+      if (sig !== slideSig){ slideSig = sig; slideIdx = 0; }
+      if (slides.length) top = `<div class="tdc"><div class="tdc-track" id="tdcTrack" aria-roledescription="carousel">${slides.map(([k, html], i) =>
+          `<div class="tdc-slide" data-k="${k}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}">${html}</div>`).join('')}</div>
+        ${slides.length > 1 ? `<div class="tdc-dots" role="tablist">${slides.map(([k], i) => `<button type="button" role="tab" class="${i === slideIdx ? 'on' : ''}" data-i="${i}" aria-label="${k === 'free' ? "I'm free" : "I'm busy"}" aria-selected="${i === slideIdx}"></button>`).join('')}</div>` : ''}</div>`;
     }
     const pills = (open.length ? `<button type="button" class="td-pill" data-open="free"><span aria-hidden="true">✅</span>Class cancelled</button>` : '')
       + (freeOpen.length ? `<button type="button" class="td-pill" data-open="busy"><span aria-hidden="true">📚</span>Extra class</button>` : '');
     h.innerHTML = top + (pills ? `<div class="td-later"><span>${top ? 'Later today:' : 'Today changed?'}</span>${pills}</div>` : '');
+    const track = h.querySelector('#tdcTrack');
+    if (track){
+      const dots = [...h.querySelectorAll('.tdc-dots button')];
+      const go = (i, smooth) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+      if (slideIdx) go(slideIdx, false);
+      track.addEventListener('scroll', () => {
+        const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (i === slideIdx) return;
+        slideIdx = i;
+        dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-selected', String(j === i)); });
+      }, { passive: true });
+      dots.forEach(d => d.onclick = () => go(+d.dataset.i, true));
+    }
     h.querySelectorAll('[data-open]').forEach(b => b.onclick = () => (b.dataset.open === 'busy' ? openBusy(t) : openSheet(t)));
     const u = h.querySelector('#tdUndo');
     if (u) u.onclick = async () => {

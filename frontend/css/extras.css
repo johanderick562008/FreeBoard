@@ -59,3 +59,14 @@
 .td-opt{font-weight:400;color:var(--paper-dim)}
 .chip-today{font-style:normal;font:700 9.5px var(--font-mono);color:#ffb199;border:1px solid #7a4636;border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
 .td-pill:focus-visible,.td-ln:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+
+/* Live: swipe card, "I'm free" ⇄ "I'm busy" (Dec 2026) */
+.tdc{margin:0 0 12px}
+.tdc-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:16px}
+.tdc-track::-webkit-scrollbar{display:none}
+.tdc-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;box-sizing:border-box;min-width:0}
+.tdc-dots{display:flex;justify-content:center;gap:6px;margin-top:9px}
+.tdc-dots button{width:6px;height:6px;padding:0;border:0;border-radius:3px;background:var(--line);cursor:pointer;transition:width .2s,background .2s}
+.tdc-dots button.on{background:var(--paper);width:16px}
+.tdc-dots button:focus-visible{outline:2px solid var(--free);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.tdc-dots button{transition:none}}

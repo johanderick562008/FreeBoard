@@ -7,7 +7,7 @@
 (function(){
   const FEATURES = [
     { id: 'your-subjects-2026-12', target: '#subjBar .sp-chip[data-s]', title: 'Tap, don’t type', text: 'Tap your periods, then tap a subject to fill them. ✎ Edit adds your subjects.' },
-    { id: 'extra-class-2026-12', target: '#ftCard [data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
+    { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
     { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
     { id: 'class-link-2026-12', target: '#ttTools [data-t=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
     { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send suggestions or problems straight to the developer.' },
