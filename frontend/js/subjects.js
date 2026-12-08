@@ -16,6 +16,26 @@
   const timetableSubjects = () => [...new Set(cells().map(td => td.dataset.label).filter(l => l && !/^(free|not set)$/i.test(l)))];
   const picked = () => (typeof selectedCells !== 'undefined' ? selectedCells.size : 0);
 
+  // Layout: the subjects card sits UNDER the timetable, chips in one sideways-scrolling line,
+  // so you tap periods and then the subject without scrolling up. (Styles live here so only this file changes.)
+  const css = document.createElement('style');
+  css.textContent = `
+    #builderToolbar:not(:has(#subjBar)){display:none!important}
+    #subjBar .sp{margin:14px 0 0}
+    #subjBar .sp-chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;margin:0 -2px;
+      scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+    #subjBar .sp-chip{flex:none;scroll-snap-align:start;max-width:none}
+    #subjBar .sp-hint{margin:6px 0 4px}`;
+  document.head.appendChild(css);
+
+  function placeBar(){
+    const bar = document.getElementById('subjBar'), grid = document.querySelector('#personDetail .weekgrid');
+    if (!bar || !grid) return;
+    if (bar.previousElementSibling !== grid) grid.after(bar);
+    bar.style.display = document.querySelector('.qs-bar') ? 'none' : '';   // hidden during Quick setup, like before
+  }
+  new MutationObserver(placeBar).observe(document.body, { childList: true });
+
   async function load(){
     try {
       const r = await api('/subjects');
@@ -43,6 +63,7 @@
     const host = document.getElementById('subjBar');
     if (!host) return;
     if (!isMine()){ host.innerHTML = ''; return; }
+    placeBar();
     const chip = (name) => {
       const c = name === 'Free' ? 'var(--free)' : colorOf(name);
       return `<button type="button" class="sp-chip${name === 'Free' ? ' fr' : ''}" data-s="${esc(name)}" style="--c:${c}"><i aria-hidden="true"></i>${esc(name)}</button>`;
