@@ -70,7 +70,7 @@
     };
     host.innerHTML = `<div class="sp">
       <div class="sp-top"><b>Your subjects</b><button type="button" class="sp-edit" id="spEdit">✎ ${list.length ? 'Edit' : 'Add subjects'}</button></div>
-      <div class="sp-chips" role="group" aria-label="Fill the selected periods with">${list.map(chip).join('')}${chip('Free')}${list.length ? '' : '<button type="button" class="sp-chip add" id="spAdd">+ Add your subjects</button>'}</div>
+      <div class="sp-chips" role="group" aria-label="Fill the selected periods with">${chip('Free')}${list.map(chip).join('')}${list.length ? '' : '<button type="button" class="sp-chip add" id="spAdd">+ Add your subjects</button>'}</div>
       ${hintHTML()}
       <div class="sp-acts"><button type="button" id="spAll">Select all</button><button type="button" id="spNone">Clear selection</button><button type="button" class="d" id="spClearAll">Clear All</button></div></div>`;
     host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => fill(b.dataset.s, b));
