@@ -746,7 +746,8 @@ async function renderDetail(){
   if (isMine){
     // subject suggestions from what's already on the timetable, for the "or select" part
     const subjects = [...new Set(entries.map(e=>e.label).filter(l=>l && l!=='Free' && l!=='Not set'))];
-    document.getElementById('subjectSuggestions').innerHTML = subjects.map(s=>`<option value="${s}">`).join('');
+    const dl = document.getElementById('subjectSuggestions');
+    if (dl) dl.innerHTML = subjects.map(s=>`<option value="${escName(s)}">`).join('');
   }
 
   let thead = '<tr><th>Day</th>' + viewSlots.map(s=>`<th>${s.label}</th>`).join('') + '</tr>';
@@ -759,9 +760,9 @@ async function renderDetail(){
       const key = `${day}|${i}`;
       if (isMine){
         const sel = selectedCells.has(key) ? ' sel-cell' : '';
-        return `<td class="cell ${cls}${sel}" data-day="${day}" data-idx="${i}" data-label="${label==='Not set'?'':label}">${label}</td>`;
+        return `<td class="cell ${cls}${sel}" data-day="${day}" data-idx="${i}" data-label="${label==='Not set'?'':escName(label)}">${escName(label)}</td>`;
       }
-      return `<td class="cell ${cls}">${label}</td>`;
+      return `<td class="cell ${cls}">${escName(label)}</td>`;
     }).join('');
     return `<tr><td class="day">${day}</td>${cells}</tr>`;
   }).join('');
@@ -774,6 +775,7 @@ async function renderDetail(){
 function wireBuilderCells(){
   document.querySelectorAll('#detailTable td.cell[data-day]').forEach(td=>{
     td.onclick = ()=>{
+      if (typeof window.fbCellTap === 'function' && window.fbCellTap(td)) return;   // subjects.js: tap a subject, then periods
       const key = `${td.dataset.day}|${td.dataset.idx}`;
       const turningOn = !selectedCells.has(key);
       if (turningOn){

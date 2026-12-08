@@ -20,7 +20,12 @@
     const r = await baseSave.apply(this, arguments);
     if (!quickSaving){
       let asked = false; try { asked = !!localStorage.getItem(askedKey()); } catch (_) {}
-      if (!asked) loadSem().then(st => { if (st && !st.has_set_date && st.has_timetable) setTimeout(() => askEndDate(false), 700); });
+      if (!asked) loadSem().then(st => {
+        if (!(st && !st.has_set_date && st.has_timetable)) return;
+        // still tapping subjects onto periods (subjects.js)? ask when they tap Done
+        if (window.fbIsPainting && window.fbIsPainting()) window.fbAfterPaint = () => askEndDate(false);
+        else setTimeout(() => askEndDate(false), 700);
+      });
     }
     return r;
   };
@@ -154,7 +159,7 @@
         await loadSem();
         await renderDetail();
         try { loadLive(); loadBrowse(); renderTogetherResults(); } catch (_) {}
-        if (b.dataset.a === 'self'){ document.getElementById('subjectInput')?.focus(); }
+        if (b.dataset.a === 'self'){ window.fbOpenSubjects ? window.fbOpenSubjects() : document.getElementById('subjectInput')?.focus(); }
         askEndDate(true);
       } catch (e) { console.error(e); }
     });

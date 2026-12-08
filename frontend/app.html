@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="css/shares.css">
 <link rel="stylesheet" href="css/tt-tools.css">
 <link rel="stylesheet" href="css/account.css">
+<link rel="stylesheet" href="css/subjects.css">
 <script src="js/theme-boot.js"></script>
 </head>
 <body>
@@ -101,15 +102,17 @@
       <div class="dhead"><h3 id="detailName">—</h3></div>
 
       <div class="builder-toolbar" id="builderToolbar" style="display:none;">
-        <input class="search-box" id="subjectInput" placeholder="Subject or professor — or type Free" list="subjectSuggestions">
-        <datalist id="subjectSuggestions"></datalist>
-        <div class="builder-actions">
+        <div id="subjBar"></div>
+        <!-- the older typing toolbar: kept (hidden) because other parts still read these ids -->
+        <div class="legacy-tb" hidden>
+          <input class="search-box" id="subjectInput" list="subjectSuggestions">
+          <datalist id="subjectSuggestions"></datalist>
           <button class="btn primary" id="applyBtn">Apply to selected</button>
           <button class="btn ghost" id="markFreeBtn">Mark Free</button>
           <button class="btn ghost" id="clearSelectionBtn">Clear</button>
-          <button class="btn danger" id="clearAllTimetableBtn" style="margin-left:auto;">Clear All</button>
+          <div class="builder-hint" id="selectionCount"></div>
         </div>
-        <div class="builder-hint" id="selectionCount">Tap cells to select</div>
+        <button class="btn danger" id="clearAllTimetableBtn" hidden>Clear All</button>
       </div>
 
       <div class="weekgrid"><table class="tt" id="detailTable"></table></div>
@@ -345,5 +348,6 @@
 <script src="js/shares.js"></script>
 <script src="js/tt-tools.js"></script>
 <script src="js/account.js"></script>
+<script src="js/subjects.js"></script>
 </body>
 </html>

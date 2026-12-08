@@ -6,11 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-busy-today';
+  const UPDATES_VERSION = '2026-12-subjects';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Fill your timetable by tapping, not typing',
+      intro: 'Type your subjects once. Then paint them onto your periods.',
+      points: [
+        ['Your subjects', 'People → <b>My timetable</b> → <b>✎ Edit</b>. Add each subject once and tap <b>OK</b>.'],
+        ['Tap a subject, tap periods', 'Tap <b>Physics</b>, then tap every Physics period. Each one fills and saves straight away. Tap one again to undo it. Tap <b>Done</b> when finished.'],
+        ['Free is always there', 'Tap <b>Free</b> and tap your free periods the same way.'],
+      ],
+    },
     {
       tag: 'New', title: 'Extra class? Show you’re busy today',
       intro: 'The opposite of “Free today”: for when a free period suddenly gets a class.',
@@ -167,10 +176,10 @@
       text: 'Your timetable tells FreeBoard when you’re free. Fill it once a semester.',
       steps: [
         'Open <b>People</b> and tap <b>your own card</b> (it says “(you)”).',
-        'Tap the cells you want to fill — you can select many at once.',
-        'Type the subject (or professor) and tap <b>Apply to selected</b>. Subjects you used before are suggested as you type.',
-        'Tap <b>Mark Free</b> for free periods, lunch or anything you skip. Empty cells count as <i>in class</i>, so mark your free ones.',
-        '<b>Clear</b> un-selects cells. <b>Clear All</b> wipes your whole timetable (it asks first).',
+        'Under <b>Your subjects</b>, tap <b>✎ Edit</b>, type each subject once and tap <b>OK</b>.',
+        'Tap a subject (like <b>Physics</b>), then tap every period it’s in. Each one fills and saves straight away. Tap a period again to undo it.',
+        'Tap <b>Free</b> and tap your free periods, lunch or anything you skip. Empty periods count as <i>in class</i>, so mark your free ones.',
+        'Tap <b>Done</b> when finished. <b>Clear All</b> wipes your whole timetable (it asks first).',
         'Faster: the buttons above your timetable. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s</b>, or <b>Use a class link</b> someone shared.',
       ],
       pic: shot(`
@@ -179,7 +188,7 @@
           <tr><td class="day">Monday</td><td class="cell busy">Physics</td><td class="cell free">Free</td><td class="cell busy sel-cell">Maths</td></tr>
           <tr><td class="day">Tuesday</td><td class="cell busy">C Lab</td><td class="cell busy">C Lab</td><td class="cell busy sel-cell">Maths</td></tr>
         </table>
-        <div class="ab-btns"><span class="ab-input ab-wide">Maths</span><span class="btn primary">Apply to selected</span><span class="btn ghost">Mark Free</span></div>`),
+        <div class="ab-btns"><span class="sp-chip" style="--c:#7fb3ff"><i></i>Physics</span><span class="sp-chip on" style="--c:#c59bff"><i></i>Maths</span><span class="sp-chip fr" style="--c:var(--free)"><i></i>Free</span></div>`),
     },
     {
       id: 'friends', icon: '🤝', title: 'Add friends',

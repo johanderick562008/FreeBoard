@@ -1,0 +1,37 @@
+/* My timetable: Your subjects (Dec 2026). */
+#builderToolbar:has(#subjBar .sp){background:none;border:0;padding:0;box-shadow:none}
+.sp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 12px 8px;margin:0 0 14px}
+.sp-top{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.sp-top b{font:700 14px var(--font-body)}
+.sp-edit{background:none;border:0;color:var(--mint);font:600 13px var(--font-body);cursor:pointer;padding:4px 2px}
+.sp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sp-chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:999px;padding:7px 13px;font:600 13.5px var(--font-body);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-chip i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c)}
+.sp-chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--panel-2));box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
+.sp-chip.fr{border-style:dashed;color:var(--free)}
+.sp-chip.fr.on{border-style:solid}
+.sp-chip.add{border-style:dashed;color:var(--mint)}
+.sp-hint{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:12px 0 4px;font-size:13px;color:var(--paper-dim);line-height:1.4}
+.sp-hint.on{color:var(--paper);background:var(--bg)}
+.sp-hint span{flex:1}
+.sp-hint.nudge{animation:spNudge .4s ease}
+@keyframes spNudge{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.sp-hint.nudge{animation:none;border-color:var(--free)}}
+.sp-done{border:0;border-radius:10px;background:var(--free);color:#20260c;font:700 13px var(--font-body);padding:7px 14px;cursor:pointer}
+.sp-acts{display:flex;justify-content:flex-end;margin:2px 2px 0}
+.sp-acts button{background:none;border:0;font:600 13px var(--font-body);padding:6px 0;cursor:pointer}
+.sp-acts .d{color:var(--busy)}
+.sp-chip:focus-visible,.sp-edit:focus-visible,.sp-done:focus-visible,.sp-acts button:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+table.tt.sp-painting td.cell[data-day]{cursor:crosshair}
+table.tt.sp-painting td.cell[data-day]:hover{outline:2px solid var(--free)}
+/* sheet */
+.sj-p{color:var(--paper-dim);font-size:13.5px;margin:0 0 12px;line-height:1.45}
+.sj-in{display:flex;gap:8px;margin:0 0 12px}
+.sj-in input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--paper);font:600 15px var(--font-body)}
+.sj-in input:focus{outline:none;border-color:var(--free)}
+.sj-in button{border:1px solid var(--line);border-radius:12px;background:var(--panel-2);color:var(--paper);font:700 14px var(--font-body);padding:0 16px;cursor:pointer}
+.sj-list{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;max-height:40vh;overflow:auto}
+.sj-tag{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 6px 6px 12px;font:600 13.5px var(--font-body);background:var(--panel-2);border:1px solid var(--line)}
+.sj-tag i{width:9px;height:9px;border-radius:50%;flex:none}
+.sj-tag button{border:0;background:var(--bg);color:var(--paper-dim);width:22px;height:22px;border-radius:50%;font-size:11px;cursor:pointer;display:grid;place-items:center}
+.sj-empty{color:var(--paper-dim);font-size:13px;margin:0}
