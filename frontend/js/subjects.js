@@ -16,15 +16,14 @@
   const timetableSubjects = () => [...new Set(cells().map(td => td.dataset.label).filter(l => l && !/^(free|not set)$/i.test(l)))];
   const picked = () => (typeof selectedCells !== 'undefined' ? selectedCells.size : 0);
 
-  // Layout: the subjects card sits UNDER the timetable, chips in one sideways-scrolling line,
+  // Layout: the subjects card sits UNDER the timetable, chips wrap onto as many rows as needed,
   // so you tap periods and then the subject without scrolling up. (Styles live here so only this file changes.)
   const css = document.createElement('style');
   css.textContent = `
     #builderToolbar:not(:has(#subjBar)){display:none!important}
     #subjBar .sp{margin:14px 0 0}
-    #subjBar .sp-chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;margin:0 -2px;
-      scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-    #subjBar .sp-chip{flex:none;scroll-snap-align:start;max-width:none}
+    #subjBar .sp-chips{flex-wrap:wrap;overflow:visible;padding:2px 0 4px;margin:0;gap:8px 6px}
+    #subjBar .sp-chip{flex:0 0 auto;max-width:100%}
     #subjBar .sp-hint{margin:6px 0 4px}`;
   document.head.appendChild(css);
 
