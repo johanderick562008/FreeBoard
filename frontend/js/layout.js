@@ -206,6 +206,11 @@
         <button type="button" data-go="periods">${svg('clock')}<span><b>Period times</b><small>When each period starts and ends</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="privacy">${svg('lock')}<span><b>Timetable privacy</b><small>Who can see your subjects</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="appearance">${svg('palette')}<span><b>Appearance</b><small>Themes, Doomsday Edition, font, text size, layout</small></span>${svg('chev', 'nl-ico sm')}</button>
+        ${innerWidth < 900 && window.fbGestures ? `<button type="button" data-go="gestures" role="switch" aria-checked="${window.fbGestures.get()}">
+          <svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+          <span><b>Gestures</b><small>Swipe sideways to change tab</small></span>
+          <span class="nl-sw" style="flex:none;width:42px;height:24px;border-radius:999px;position:relative;transition:background .15s;background:${window.fbGestures.get() ? 'var(--free)' : 'var(--line-soft)'}"><i style="position:absolute;top:3px;left:${window.fbGestures.get() ? 21 : 3}px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.4)"></i></span>
+        </button>` : ''}
         <button type="button" data-go="install">${svg('phone')}<span><b>Install app</b><small>Add FreeBoard to your home screen</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="suggest">${svg('bulb')}<span><b>Send a suggestion</b><small>Ideas, problems, anything. Goes to the developer</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="about">${svg('info')}<span><b>Guide &amp; what’s new</b><small>How to use FreeBoard</small></span>${svg('chev', 'nl-ico sm')}</button>
@@ -222,6 +227,13 @@
       else if (g === 'periods') openPeriodSettingsModal();
       else if (g === 'privacy') window.fbOpenPrivacy && window.fbOpenPrivacy();
       else if (g === 'appearance') document.getElementById('appearanceBtn')?.click();
+      else if (g === 'gestures'){
+        const on = !window.fbGestures.get(); window.fbGestures.set(on);
+        b.setAttribute('aria-checked', on);
+        const sw = b.querySelector('.nl-sw'), knob = sw && sw.firstElementChild;
+        if (sw) sw.style.background = on ? 'var(--free)' : 'var(--line-soft)';
+        if (knob) knob.style.left = (on ? 21 : 3) + 'px';
+      }
       else if (g === 'install') window.fbOpenInstall && window.fbOpenInstall();
       else if (g === 'delete') window.fbOpenDeleteAccount && window.fbOpenDeleteAccount();
       else if (g === 'share') window.fbOpenShare && window.fbOpenShare();
