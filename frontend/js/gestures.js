@@ -1,5 +1,7 @@
 // Gestures (Dec 2026)
-//  1. (Swipe between tabs was removed.) The yellow line on the bottom bar still marks the active tab.
+//  1. Swipe between tabs (phones, new layout): drag sideways, the page follows your finger,
+//     the yellow line on the bottom bar slides along. Scrolling up/down works as normal.
+//     It is OFF unless the person turns it on: You tab → Gestures (saved on that device).
 //  2. Double-tap a note to ❤️ lives in notes.js (it owns the notes).
 //  3. Long-press a friend's circle to peek at their whole day. Let go to close,
 //     slide up to open their timetable.
@@ -7,10 +9,23 @@
   const root = document.documentElement;
   const isNew = () => root.dataset.layout === 'new';
   const isPhone = () => window.innerWidth < 900;
+  // On/off switch for swiping between tabs (You tab → Gestures). Default: off.
+  const GKEY = 'freeboard-gestures';
+  const swipeOn = () => { try { return localStorage.getItem(GKEY) === 'on'; } catch (_) { return false; } };
+  window.fbGestures = {
+    get: swipeOn,
+    set(on){ try { localStorage.setItem(GKEY, on ? 'on' : 'off'); } catch (_) {} }
+  };
   const anyPopup = () => document.querySelector('.modal-bg.show, .fbn-bg, .gs-peek, .ep-bg, #editProfileModalBg.show');
 
-  /* ============================================================ 1. active-tab indicator */
+  /* ============================================================ 1. swipe between tabs */
   const nav = document.querySelector('nav.tabs');
+  const wrap = document.querySelector('.wrap');
+  const tabsInOrder = () => [...nav.querySelectorAll('button[data-tab]')]
+    .filter(b => b.offsetParent !== null)
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  const panelOf = (btn) => document.getElementById('panel-' + btn.dataset.tab);
+
   // the yellow line on the bottom bar
   let ind = null;
   function placeIndicator(fromBtn, toBtn, t){
@@ -29,11 +44,127 @@
     ind.className = 'gs-ind'; ind.setAttribute('aria-hidden', 'true');
     nav.append(ind);
     new MutationObserver(syncIndicator).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    nav.addEventListener('click', () => { if (settling) settling.finish(); }, true);   // tapping a tab mid-slide: finish the slide first
     addEventListener('resize', syncIndicator);
     setTimeout(syncIndicator, 300);
   }
 
-  // (Swiping sideways to change tab was removed on purpose: tabs change only by tapping the bottom bar.)
+  // Fields, the circles row and the bar never swipe tabs.
+  const never = (el) => !!(el.closest && el.closest('input, textarea, select, [contenteditable], .nl-stories, nav.tabs'));
+  // A wide table that scrolls sideways scrolls first; once it's at its edge, the swipe changes tab.
+  function sideScroller(el){
+    for (let n = el; n && n !== document.body; n = n.parentElement){
+      const ox = getComputedStyle(n).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 2) return n;
+    }
+    return null;
+  }
+
+  let drag = null;
+  let settling = null;                                       // the last swipe's slide-into-place, still running
+  document.addEventListener('touchstart', (e) => {
+    if (settling) settling.finish();                         // a fast second swipe: snap the first one home now, then start fresh
+    if (!swipeOn() || !isNew() || !isPhone() || e.touches.length !== 1 || anyPopup()) return;
+    const t = e.touches[0];
+    if (t.clientX < 16 || t.clientX > innerWidth - 16) return;      // leave the phone's own edge-swipe (back) alone
+    if (never(e.target)) return;
+    const tabs = tabsInOrder();
+    const cur = tabs.findIndex(b => b.classList.contains('active'));
+    if (cur < 0) return;
+    drag = { x0: t.clientX, y0: t.clientY, t0: Date.now(), dx: 0, axis: null, tabs, cur, next: null, nextIdx: -1, sc: sideScroller(e.target) };
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const t = e.touches[0];
+    const dx = t.clientX - drag.x0, dy = t.clientY - drag.y0;
+    if (!drag.axis){
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+      if (drag.axis === 'y'){ drag = null; return; }
+      const sc = drag.sc;
+      if (sc && (dx < 0 ? sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2 : sc.scrollLeft > 2)){ drag = null; return; }   // let the table scroll
+      startDrag();
+    }
+    e.preventDefault();                                     // we're swiping, not scrolling
+    moveDrag(dx);
+  }, { passive: false });
+
+  document.addEventListener('touchend', endDrag);
+  document.addEventListener('touchcancel', () => endDrag(null, true));
+
+  function startDrag(){
+    drag.curPanel = panelOf(drag.tabs[drag.cur]);
+    wrap.classList.add('gs-dragging');
+    drag.curPanel.classList.add('gs-moving');
+  }
+  function neighbour(dir){                                   // dir: +1 = next tab (swipe left), -1 = previous
+    const i = drag.cur + dir;
+    if (i < 0 || i >= drag.tabs.length) return null;
+    if (drag.nextIdx === i) return drag.next;
+    if (drag.next) clearNeighbour();
+    const p = panelOf(drag.tabs[i]);
+    if (drag.tabs[i].dataset.tab === 'you' && typeof window.renderYou === 'function') try { window.renderYou(); } catch (_){}
+    const wr = wrap.getBoundingClientRect(), cr = drag.curPanel.getBoundingClientRect();
+    const barBottom = (document.getElementById('nlBar')?.getBoundingClientRect().bottom) || 0;
+    p.classList.add('gs-neighbour');
+    p.style.top = (Math.max(cr.top, barBottom) - wr.top) + 'px';
+    drag.next = p; drag.nextIdx = i; drag.dir = dir;
+    return p;
+  }
+  function clearNeighbour(){
+    if (!drag.next) return;
+    drag.next.classList.remove('gs-neighbour');
+    drag.next.style.transform = drag.next.style.top = drag.next.style.transition = '';
+    drag.next = null; drag.nextIdx = -1;
+  }
+  function moveDrag(dx){
+    const W = wrap.clientWidth;
+    const dir = dx < 0 ? 1 : -1;
+    const n = neighbour(dir);
+    if (!n) dx = dx * 0.25;                                  // first / last tab: a little stretch, nothing behind
+    drag.dx = dx;
+    drag.curPanel.style.transform = `translateX(${dx}px)`;
+    if (n) n.style.transform = `translateX(${dx + dir * W}px)`;
+    placeIndicator(drag.tabs[drag.cur], n ? drag.tabs[drag.nextIdx] : null, n ? Math.min(Math.abs(dx) / W, 1) : 0);
+  }
+  function endDrag(e, cancel){
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.axis) return;
+    const W = wrap.clientWidth, v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t0);
+    const go = !cancel && d.next && (Math.abs(d.dx) > W * 0.28 || (v > 0.45 && Math.abs(d.dx) > 40));
+    const ease = 'transform .2s cubic-bezier(.2,.8,.2,1)';
+    d.curPanel.style.transition = ease;
+    if (d.next) d.next.style.transition = ease;
+    if (go){
+      d.curPanel.style.transform = `translateX(${-d.dir * W}px)`;
+      d.next.style.transform = 'translateX(0)';
+      placeIndicator(d.tabs[d.cur], d.tabs[d.nextIdx], 1);
+    } else {
+      d.curPanel.style.transform = 'translateX(0)';
+      if (d.next) d.next.style.transform = `translateX(${d.dir * W}px)`;
+      placeIndicator(d.tabs[d.cur]);
+    }
+    const finish = () => {
+      if (settling !== st) return;
+      settling = null; clearTimeout(st.timer);
+      d.curPanel.classList.remove('gs-moving');
+      d.curPanel.style.transform = d.curPanel.style.transition = '';
+      if (d.next){ d.next.classList.remove('gs-neighbour'); d.next.style.transform = d.next.style.top = d.next.style.transition = ''; }
+      wrap.classList.remove('gs-dragging');
+      if (go){
+        // it's already on screen: switch without the usual fade-in, which made it flash
+        const p = d.next;
+        p.classList.add('gs-arrived');
+        d.tabs[d.nextIdx].click();                           // the normal tab switch (also scrolls to top)
+        setTimeout(() => p.classList.remove('gs-arrived'), 400);
+      }
+      syncIndicator();
+    };
+    const st = { finish, timer: setTimeout(finish, 210) };
+    settling = st;
+  }
 
   /* ============================================================ 3. long-press to peek */
   const cache = new Map();                                   // userId -> {at, entries, slots}
