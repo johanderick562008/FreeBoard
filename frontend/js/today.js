@@ -1,4 +1,6 @@
-// Free today only (Dec 2026): a class got cancelled → show friends you're free.
+// Today-only changes (Dec 2026), on the Live tab:
+//  • Free today: a class got cancelled → show friends you're free.
+//  • Busy today: an extra class was put in a free period → show friends you're busy.
 // Your saved timetable never changes, and it all goes back to normal at midnight.
 (function(){
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,7 +8,7 @@
   const mins = (hm) => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + m; };
   const startOf = (i) => SLOTS[i] ? SLOTS[i].label.split('–')[0].trim() : '';
   const endOf = (i) => SLOTS[i] ? (SLOTS[i].label.split('–')[1] || '').trim() : '';
-  let mine = null, mineAt = 0, marked = { slots: [] };
+  let mine = null, mineAt = 0, marked = { slots: [], busy: [] };
 
   async function myWeek(force){
     if (!force && mine && Date.now() - mineAt < 60000) return mine;
@@ -32,33 +34,92 @@
     const now = new Date(), day = now.toLocaleDateString('en-US', { weekday: 'long' });
     if (!DAYS.includes(day)) return null;
     const [week, m] = await Promise.all([myWeek(), Api.freeToday().catch(() => ({ slots: [] }))]);
-    marked = m || { slots: [] };
+    marked = m || { slots: [], busy: [] };
     const nowIdx = currentSlotIndex(now), nowMin = now.getHours() * 60 + now.getMinutes();
     const cells = {}; (week || []).filter(e => e.day === day).forEach(e => cells[e.slot_index] = e);
     const left = SLOTS.map((s, i) => i).filter(i => i === nowIdx || mins(SLOTS[i].start) > nowMin);
     const classes = left.filter(i => cells[i] && !cells[i].is_free);
-    return { day, nowIdx, cells, left, classes, marked: new Set(marked.slots || []) };
+    const frees = left.filter(i => cells[i] && cells[i].is_free);
+    const busy = new Map((marked.busy || []).map(b => [b.slot_index, b.label || '']));
+    return { day, nowIdx, cells, left, classes, frees, busy, marked: new Set(marked.slots || []) };
   }
 
   async function draw(){
     const h = host(); if (!h) return;
     if (typeof me === 'undefined' || !me || me.pending){ h.innerHTML = ''; return; }
     const t = await today().catch(() => null);
-    if (!t || !t.classes.length){ h.innerHTML = ''; return; }
+    if (!t || (!t.classes.length && !t.frees.length && !t.busy.size)){ h.innerHTML = ''; return; }
     const freed = t.classes.filter(i => t.marked.has(i)), open = t.classes.filter(i => !t.marked.has(i));
+    const busyNow = [...t.busy.keys()].filter(i => t.left.includes(i)).sort((a, b) => a - b);
+    const freeOpen = t.frees.filter(i => !t.busy.has(i));
     const inClass = t.nowIdx >= 0 && open.includes(t.nowIdx);
-    if (inClass){
-      h.innerHTML = `<div class="ft-card"><div class="ft-ic" aria-hidden="true">📚</div><div class="ft-txt"><b>You're in ${esc(t.cells[t.nowIdx].label)} right now</b>
-        <span>Class cancelled? Show your friends you're free.</span></div><button type="button" class="ft-go" id="ftOpen">I'm free</button></div>`;
-    } else if (freed.length){
-      const times = freed.map(i => SLOTS[i].label).join(', ');
-      h.innerHTML = `<div class="ft-card on"><div class="ft-ic" aria-hidden="true">✅</div><div class="ft-txt"><b>Free today · class cancelled</b>
-        <span>${esc(times)}</span></div><button type="button" class="ft-link" id="ftOpen">Edit</button><button type="button" class="ft-link" id="ftUndo">Undo</button></div>`;
-    } else {
-      h.innerHTML = `<div class="ft-row"><span>A class cancelled later today?</span><button type="button" class="ft-link" id="ftOpen">Mark it free</button></div>`;
+    const freeNow = t.nowIdx >= 0 && freeOpen.includes(t.nowIdx);
+    let top = '';
+    if (freed.length || busyNow.length){
+      const line = (kind, i, title) => `<button type="button" class="td-ln" data-open="${kind}">
+          <span class="td-dot ${kind}" aria-hidden="true"></span><span class="td-tx"><b>${esc(title)}</b><small>${esc(SLOTS[i] ? SLOTS[i].label : '')}</small></span></button>`;
+      top = `<div class="td-sum">${freed.map(i => line('free', i, `Free · ${t.cells[i].label} cancelled`)).join('')}
+        ${busyNow.map(i => line('busy', i, `Busy · ${t.busy.get(i) || 'Extra class'}`)).join('')}
+        <div class="td-foot"><span>Today only · back to normal tomorrow</span><button type="button" class="ft-link" id="tdUndo">Undo all</button></div></div>`;
+    } else if (inClass){
+      top = `<div class="ft-card"><div class="ft-ic" aria-hidden="true">📚</div><div class="ft-txt"><b>You're in ${esc(t.cells[t.nowIdx].label)} right now</b>
+        <span>Class cancelled? Show your friends you're free.</span></div><button type="button" class="ft-go" data-open="free">I'm free</button></div>`;
+    } else if (freeNow){
+      top = `<div class="ft-card"><div class="ft-ic" aria-hidden="true">☕</div><div class="ft-txt"><b>You're free right now</b>
+        <span>Extra class just got added? Show you're busy.</span></div><button type="button" class="ft-go td-busy" data-open="busy">I'm busy</button></div>`;
     }
-    h.querySelector('#ftOpen').onclick = () => openSheet(t);
-    const u = h.querySelector('#ftUndo'); if (u) u.onclick = () => save([], 'Back to your usual timetable');
+    const pills = (open.length ? `<button type="button" class="td-pill" data-open="free"><span aria-hidden="true">✅</span>Class cancelled</button>` : '')
+      + (freeOpen.length ? `<button type="button" class="td-pill" data-open="busy"><span aria-hidden="true">📚</span>Extra class</button>` : '');
+    h.innerHTML = top + (pills ? `<div class="td-later"><span>${top ? 'Later today:' : 'Today changed?'}</span>${pills}</div>` : '');
+    h.querySelectorAll('[data-open]').forEach(b => b.onclick = () => (b.dataset.open === 'busy' ? openBusy(t) : openSheet(t)));
+    const u = h.querySelector('#tdUndo');
+    if (u) u.onclick = async () => {
+      u.disabled = true;
+      try { await Promise.all([Api.clearFreeToday(), Api.clearBusyToday()]); toast('Back to your usual timetable'); try { await loadLive(); loadBrowse(); } catch (_) {} }
+      catch (e) { toast(e.message); u.disabled = false; }
+    };
+  }
+
+  function openBusy(t){
+    const options = t.frees;                       // free periods still to come today (and now)
+    const picked = new Set(t.busy.size ? [...t.busy.keys()].filter(i => options.includes(i))
+      : (t.nowIdx >= 0 && options.includes(t.nowIdx) ? [t.nowIdx] : options.length === 1 ? [options[0]] : []));
+    const firstLabel = [...t.busy.values()].find(Boolean) || '';
+    const bg = document.createElement('div'); bg.className = 'fbn-bg';
+    bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-labelledby="tdBusyT"><div class="fbn-grab"></div>
+      <h3 class="ft-h" id="tdBusyT">Busy today only</h3>
+      <p class="ft-p">For when an extra class is put in a free period. Your saved timetable doesn't change, and it goes back to normal tomorrow.</p>
+      <p class="fbn-label" id="tdBusyL">Which free periods?</p>
+      <div class="ft-chips" role="group" aria-labelledby="tdBusyL">${options.map(i => `<button type="button" class="ft-chip td-b ${picked.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${picked.has(i)}"><b>${i === t.nowIdx ? 'Now' : 'Free'}</b><small>${esc(SLOTS[i].label)}</small></button>`).join('')}</div>
+      <p class="fbn-label"><label for="tdBusyIn">What class? <span class="td-opt">(optional)</span></label></p>
+      <input class="td-in" id="tdBusyIn" maxlength="40" placeholder="Extra class" value="${esc(firstLabel)}" autocomplete="off">
+      <p class="fbn-err" role="alert"></p>
+      <button type="button" class="fbn-btn td-busy" id="tdBusySave">Show me as busy</button>
+      <div class="fbn-lock"><i aria-hidden="true">👀</i><span>Your people see you in class for those periods, with the name you type (or just “Busy” if they can't see your subjects).</span></div></div>`;
+    document.body.append(bg);
+    const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+    const btn = bg.querySelector('#tdBusySave'), err = bg.querySelector('.fbn-err'), input = bg.querySelector('#tdBusyIn');
+    const render = () => {
+      bg.querySelectorAll('[data-i]').forEach(b => { const on = picked.has(+b.dataset.i); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      btn.textContent = !picked.size && t.busy.size ? 'Remove extra classes' : picked.size > 1 ? `Show me as busy for ${picked.size} periods` : 'Show me as busy';
+    };
+    bg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; picked.has(i) ? picked.delete(i) : picked.add(i); err.textContent = ''; render(); });
+    render();
+    btn.onclick = async () => {
+      if (!picked.size && !t.busy.size){ err.textContent = 'Pick at least one period.'; return; }
+      btn.disabled = true;
+      const label = input.value.trim();
+      try {
+        if (picked.size) await Api.setBusyToday([...picked].sort((a, b) => a - b).map(i => ({ slot_index: i, label })));
+        else await Api.clearBusyToday();
+        toast(picked.size ? `Busy today: ${picked.size} period${picked.size > 1 ? 's' : ''}` : 'Extra classes removed');
+        close();
+        try { await loadLive(); loadBrowse(); } catch (_) {}
+      } catch (e){ err.textContent = e.message; btn.disabled = false; }
+    };
   }
 
   async function save(slots, msg){
@@ -130,4 +191,5 @@
     return r;
   };
   window.fbFreeTodayRefresh = () => { mine = null; draw(); };
+  window.fbOpenBusyToday = async () => { const t = await today().catch(() => null); if (t) openBusy(t); };
 })();

@@ -40,3 +40,21 @@
 .es-btn{background:var(--free);color:#20260c;border:0;border-radius:12px;padding:11px 16px;font:700 14px var(--font-body);cursor:pointer}
 #esPeople{margin-top:12px}
 .pv-line > span:nth-child(2){flex:1;min-width:0}
+
+/* Busy today / extra class (Dec 2026) */
+.td-later{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 2px 14px;font-size:12.5px;color:var(--paper-dim)}
+.td-later>span{margin-right:auto}
+.td-pill{border:1px solid var(--line);background:var(--panel-2);color:var(--paper);border-radius:999px;padding:6px 11px;font:600 12.5px var(--font-body);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.td-pill:hover{border-color:var(--free)}
+.ft-go.td-busy,.fbn-btn.td-busy{background:var(--busy);color:#fff}
+.td-sum{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 12px;margin:0 0 14px}
+.td-ln{width:100%;display:flex;align-items:center;gap:10px;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--paper);text-align:left;cursor:pointer;font:inherit}
+.td-dot{width:10px;height:10px;border-radius:50%;flex:none}.td-dot.free{background:var(--free)}.td-dot.busy{background:var(--busy)}
+.td-tx{flex:1;min-width:0}.td-tx b{display:block;font:700 13.5px var(--font-body);overflow-wrap:anywhere}.td-tx small{display:block;font-size:12px;color:var(--paper-dim)}
+.td-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 4px;font-size:12px;color:var(--paper-dim)}
+.ft-chip.td-b.on{border-color:var(--busy);background:color-mix(in srgb,var(--busy) 14%,transparent)}
+.td-in{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--paper);font:600 15px var(--font-body);margin:0 0 12px}
+.td-in:focus{outline:none;border-color:var(--busy)}
+.td-opt{font-weight:400;color:var(--paper-dim)}
+.chip-today{font-style:normal;font:700 9.5px var(--font-mono);color:#ffb199;border:1px solid #7a4636;border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.td-pill:focus-visible,.td-ln:focus-visible{outline:2px solid var(--free);outline-offset:2px}

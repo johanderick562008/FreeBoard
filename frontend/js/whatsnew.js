@@ -6,11 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-share-link';
+  const UPDATES_VERSION = '2026-12-busy-today';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Extra class? Show you’re busy today',
+      intro: 'The opposite of “Free today”: for when a free period suddenly gets a class.',
+      points: [
+        ['I’m busy', 'On <b>Live</b>, during a free period, tap <b>I’m busy</b>. Or tap <b>Extra class</b> next to “Later today”.'],
+        ['Name it if you like', 'Type the class, like “Physics extra class”. Friends see it, or just “Busy” if they can’t see your subjects.'],
+        ['Today only', 'Your saved timetable doesn’t change. Everything goes back to normal tomorrow, or tap <b>Undo all</b>.'],
+      ],
+    },
     {
       tag: 'New', title: 'Share your class timetable with a link',
       intro: 'New semester? One person sets it up, the whole class copies it.',

@@ -5,7 +5,7 @@ from ..database import get_db
 from ..models import User, TimetableEntry, Connection
 from ..security import get_current_user
 from .privacy import hidden_owners
-from .today import free_today_map, today_weekday
+from .today import busy_today_map, free_today_map, today_weekday
 
 router = APIRouter(prefix="/schedule", tags=["schedule"])
 
@@ -40,6 +40,7 @@ def live(day: str = Query(...), slot_index: int = Query(..., ge=0, le=MAX_SLOTS-
     hidden = hidden_owners(db, user.id, ids)
     # "Free today" (class cancelled) only counts for today's weekday
     today_free = free_today_map(db, ids) if day == today_weekday() else {}
+    today_busy = busy_today_map(db, ids) if day == today_weekday() else {}
 
     free, busy = [], []
     for p in board:
@@ -49,6 +50,10 @@ def live(day: str = Query(...), slot_index: int = Query(..., ge=0, le=MAX_SLOTS-
         if not is_free and slot_index in today_free.get(p.id, ()):
             is_free = True
             item.update(label="Free today", today_only=True)
+        elif is_free and slot_index in today_busy.get(p.id, {}):        # extra class in a free period
+            is_free = False
+            label = today_busy[p.id][slot_index] or "Extra class"
+            item.update(label=label, today_only=True, extra_class=True)
         if not is_free and p.id in hidden and label != "Not set":
             item["label"] = "Busy"
         (free if is_free else busy).append(item)

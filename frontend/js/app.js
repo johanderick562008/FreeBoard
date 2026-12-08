@@ -484,7 +484,7 @@ async function renderLiveForDay(now, scheduleDay, displayDay){
     ? data.free.map((p,i)=>`<div class="flip" data-uid="${p.user_id}" style="animation-delay:${i*45}ms">${avSmall(p.user_id, 40, p.display_name)}<div class="flip-txt"><div class="name">${shownName(p)}</div><div class="tag${p.today_only ? ' today' : ''}">${p.today_only ? 'Free today · class cancelled' : 'Free now'}</div></div></div>`).join('')
     : `<div class="empty-note">No one ${groupScopeText()} is free this period.</div>`;
   busyEl.innerHTML = data.busy.length
-    ? data.busy.map(p=>`<span class="chip has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${p.label}</span>`).join('')
+    ? data.busy.map(p=>`<span class="chip has-av${p.extra_class ? ' extra' : ''}">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${escName(p.label)}${p.extra_class ? ' <em class="chip-today">today</em>' : ''}</span>`).join('')
     : '<span class="chip free">Nobody — everyone free!</span>';
   if (typeof renderStories === 'function') renderStories(data);   // layout.js: free friends as stories
 }
@@ -545,7 +545,7 @@ async function loadBrowse(){
     ? data.free.map(p=>`<span class="chip free has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)}</span>`).join('')
     : '<span class="chip">Nobody free</span>';
   document.getElementById('browseBusy').innerHTML = data.busy.length
-    ? data.busy.map(p=>`<span class="chip has-av">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${p.label}</span>`).join('')
+    ? data.busy.map(p=>`<span class="chip has-av${p.extra_class ? ' extra' : ''}">${avSmall(p.user_id, 20, p.display_name)}${shownName(p)} — ${escName(p.label)}${p.extra_class ? ' <em class="chip-today">today</em>' : ''}</span>`).join('')
     : '<span class="chip free">Nobody busy</span>';
 }
 

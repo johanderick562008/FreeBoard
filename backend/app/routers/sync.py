@@ -54,6 +54,7 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # "Free today" marks, who hides their subjects, and close-friend lists that include me
     extra = []
     for q in (f"SELECT user_id, slot_index, on_date FROM today_free WHERE user_id IN ({ids_sql}) ORDER BY user_id, on_date, slot_index",
+              f"SELECT user_id, slot_index, on_date, label FROM today_busy WHERE user_id IN ({ids_sql}) ORDER BY user_id, on_date, slot_index",
               f"SELECT user_id, show_subjects FROM privacy_settings WHERE user_id IN ({ids_sql}) ORDER BY user_id",
               "SELECT owner_id, friend_id FROM close_friends WHERE friend_id = :u ORDER BY owner_id"):
         try:

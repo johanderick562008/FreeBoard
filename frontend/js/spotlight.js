@@ -6,6 +6,7 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'extra-class-2026-12', target: '#ftCard [data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
     { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
     { id: 'class-link-2026-12', target: '#ttTools [data-t=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
     { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send suggestions or problems straight to the developer.' },
