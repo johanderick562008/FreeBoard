@@ -2,6 +2,7 @@
 /* --- swipe (phones, new layout) --- */
 .wrap.gs-dragging{position:relative;overflow-x:clip}
 .panel.gs-moving{will-change:transform}
+.panel.gs-arrived,.panel.gs-moving,.panel.gs-neighbour{animation:none !important}
 .panel.gs-neighbour{display:block !important;position:absolute;left:0;right:0;width:100%;will-change:transform;pointer-events:none}
 .gs-ind{display:none}
 @media (max-width:899px){

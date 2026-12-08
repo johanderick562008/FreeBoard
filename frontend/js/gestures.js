@@ -36,6 +36,7 @@
     ind.className = 'gs-ind'; ind.setAttribute('aria-hidden', 'true');
     nav.append(ind);
     new MutationObserver(syncIndicator).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    nav.addEventListener('click', () => { if (settling) settling.finish(); }, true);   // tapping a tab mid-slide: finish the slide first
     addEventListener('resize', syncIndicator);
     setTimeout(syncIndicator, 300);
   }
@@ -52,7 +53,9 @@
   }
 
   let drag = null;
+  let settling = null;                                       // the last swipe's slide-into-place, still running
   document.addEventListener('touchstart', (e) => {
+    if (settling) settling.finish();                         // a fast second swipe: snap the first one home now, then start fresh
     if (!isNew() || !isPhone() || e.touches.length !== 1 || anyPopup()) return;
     const t = e.touches[0];
     if (t.clientX < 16 || t.clientX > innerWidth - 16) return;      // leave the phone's own edge-swipe (back) alone
@@ -135,14 +138,24 @@
       if (d.next) d.next.style.transform = `translateX(${d.dir * W}px)`;
       placeIndicator(d.tabs[d.cur]);
     }
-    setTimeout(() => {
+    const finish = () => {
+      if (settling !== st) return;
+      settling = null; clearTimeout(st.timer);
       d.curPanel.classList.remove('gs-moving');
       d.curPanel.style.transform = d.curPanel.style.transition = '';
       if (d.next){ d.next.classList.remove('gs-neighbour'); d.next.style.transform = d.next.style.top = d.next.style.transition = ''; }
       wrap.classList.remove('gs-dragging');
-      if (go) d.tabs[d.nextIdx].click();                     // the normal tab switch (also scrolls to top)
+      if (go){
+        // it's already on screen: switch without the usual fade-in, which made it flash
+        const p = d.next;
+        p.classList.add('gs-arrived');
+        d.tabs[d.nextIdx].click();                           // the normal tab switch (also scrolls to top)
+        setTimeout(() => p.classList.remove('gs-arrived'), 400);
+      }
       syncIndicator();
-    }, 210);
+    };
+    const st = { finish, timer: setTimeout(finish, 210) };
+    settling = st;
   }
 
   /* ============================================================ 3. long-press to peek */
