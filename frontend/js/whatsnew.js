@@ -13,11 +13,11 @@
   const UPDATES = [
     {
       tag: 'New', title: 'Fill your timetable by tapping, not typing',
-      intro: 'Type your subjects once. Then paint them onto your periods.',
+      intro: 'Type your subjects once. Then tap periods and pick a subject.',
       points: [
         ['Your subjects', 'People → <b>My timetable</b> → <b>✎ Edit</b>. Add each subject once and tap <b>OK</b>.'],
-        ['Tap a subject, tap periods', 'Tap <b>Physics</b>, then tap every Physics period. Each one fills and saves straight away. Tap one again to undo it. Tap <b>Done</b> when finished.'],
-        ['Free is always there', 'Tap <b>Free</b> and tap your free periods the same way.'],
+        ['Tap periods, then a subject', 'Tap every Physics period, then tap <b>Physics</b>. They all fill and save at once. <b>Select all</b> and <b>Clear selection</b> are right below.'],
+        ['Free is always there', 'Tap your free periods, then tap <b>Free</b>.'],
       ],
     },
     {
@@ -177,9 +177,9 @@
       steps: [
         'Open <b>People</b> and tap <b>your own card</b> (it says “(you)”).',
         'Under <b>Your subjects</b>, tap <b>✎ Edit</b>, type each subject once and tap <b>OK</b>.',
-        'Tap a subject (like <b>Physics</b>), then tap every period it’s in. Each one fills and saves straight away. Tap a period again to undo it.',
-        'Tap <b>Free</b> and tap your free periods, lunch or anything you skip. Empty periods count as <i>in class</i>, so mark your free ones.',
-        'Tap <b>Done</b> when finished. <b>Clear All</b> wipes your whole timetable (it asks first).',
+        'Tap every period of one subject (tap again to un-select), then tap that subject, like <b>Physics</b>. They all fill and save at once.',
+        'Tap your free periods, lunch or anything you skip, then tap <b>Free</b>. Empty periods count as <i>in class</i>, so mark your free ones.',
+        '<b>Select all</b> picks every period, <b>Clear selection</b> un-picks them. <b>Clear All</b> wipes your whole timetable (it asks first).',
         'Faster: the buttons above your timetable. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s</b>, or <b>Use a class link</b> someone shared.',
       ],
       pic: shot(`

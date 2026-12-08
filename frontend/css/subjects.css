@@ -18,12 +18,10 @@
 @keyframes spNudge{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 @media (prefers-reduced-motion:reduce){.sp-hint.nudge{animation:none;border-color:var(--free)}}
 .sp-done{border:0;border-radius:10px;background:var(--free);color:#20260c;font:700 13px var(--font-body);padding:7px 14px;cursor:pointer}
-.sp-acts{display:flex;justify-content:flex-end;margin:2px 2px 0}
+.sp-acts{display:flex;gap:16px;align-items:center;margin:2px 2px 0}
 .sp-acts button{background:none;border:0;font:600 13px var(--font-body);padding:6px 0;cursor:pointer}
-.sp-acts .d{color:var(--busy)}
+.sp-acts button{color:var(--mint)}.sp-acts .d{color:var(--busy);margin-left:auto}
 .sp-chip:focus-visible,.sp-edit:focus-visible,.sp-done:focus-visible,.sp-acts button:focus-visible{outline:2px solid var(--free);outline-offset:2px}
-table.tt.sp-painting td.cell[data-day]{cursor:crosshair}
-table.tt.sp-painting td.cell[data-day]:hover{outline:2px solid var(--free)}
 /* sheet */
 .sj-p{color:var(--paper-dim);font-size:13.5px;margin:0 0 12px;line-height:1.45}
 .sj-in{display:flex;gap:8px;margin:0 0 12px}
@@ -35,3 +33,4 @@ table.tt.sp-painting td.cell[data-day]:hover{outline:2px solid var(--free)}
 .sj-tag i{width:9px;height:9px;border-radius:50%;flex:none}
 .sj-tag button{border:0;background:var(--bg);color:var(--paper-dim);width:22px;height:22px;border-radius:50%;font-size:11px;cursor:pointer;display:grid;place-items:center}
 .sj-empty{color:var(--paper-dim);font-size:13px;margin:0}
+#spClearSel{background:none;color:var(--mint);padding:6px 4px}

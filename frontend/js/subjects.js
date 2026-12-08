@@ -1,6 +1,6 @@
 // My timetable: "Your subjects" (Dec 2026).
-// Type your subjects once (✎ Edit), then tap a subject and tap periods: each one fills
-// straight away. Free is always there as its own chip. Changes save in small batches.
+// Type your subjects once (✎ Edit). Then tap the periods you want, and tap a subject
+// (or Free) to fill them all at once. Free is always there as its own chip.
 (function(){
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = (m) => (typeof showToast === 'function' ? showToast(m) : null);
@@ -8,16 +8,13 @@
   const MAX = 20, NAME_MAX = 40;
   let list = [];            // my subjects, in my order
   let loaded = false;
-  let active = null;        // subject being painted, or 'Free'
-  let before = new Map();   // cell key -> label before this painting session (tap again to undo)
-  let pending = new Map();  // cell key -> label waiting to be saved
-  let timer = null, saving = false;
+  let busy = false;
 
   const isMine = () => typeof me !== 'undefined' && me && typeof selectedPersonId !== 'undefined' && selectedPersonId === me.id;
   const cells = () => [...document.querySelectorAll('#detailTable td.cell[data-day]')];
-  const keyOf = (td) => `${td.dataset.day}|${td.dataset.idx}`;
   const colorOf = (name) => { const i = list.findIndex(s => s.toLowerCase() === String(name).toLowerCase()); return i < 0 ? null : COLORS[i % COLORS.length]; };
   const timetableSubjects = () => [...new Set(cells().map(td => td.dataset.label).filter(l => l && !/^(free|not set)$/i.test(l)))];
+  const picked = () => (typeof selectedCells !== 'undefined' ? selectedCells.size : 0);
 
   async function load(){
     try {
@@ -29,28 +26,39 @@
   }
   const saveList = (subjects) => api('/subjects', { method: 'PUT', body: JSON.stringify({ subjects }) });
 
-  /* ------------------------------------------------------------ the bar above the grid */
+  /* ------------------------------------------------------------ the card above the grid */
+  function hintHTML(){
+    const n = picked();
+    if (n) return `<div class="sp-hint on" role="status"><span><b>${n} period${n === 1 ? '' : 's'} selected</b> · tap a subject to fill ${n === 1 ? 'it' : 'them'}</span><button type="button" class="sp-done" id="spClearSel">Clear</button></div>`;
+    return `<div class="sp-hint" role="status"><span>${list.length ? 'Tap your periods, then tap a subject.' : 'Add your subjects once. Then tap periods and pick a subject.'}</span></div>`;
+  }
+  function drawHint(){
+    const h = document.querySelector('#subjBar .sp-hint');
+    if (!h) return;
+    h.outerHTML = hintHTML();
+    const c = document.getElementById('spClearSel'); if (c) c.onclick = clearSel;
+  }
+
   function draw(){
     const host = document.getElementById('subjBar');
     if (!host) return;
-    if (!isMine()){ host.innerHTML = ''; stop(true); return; }
-    const chip = (name, extra = '') => {
+    if (!isMine()){ host.innerHTML = ''; return; }
+    const chip = (name) => {
       const c = name === 'Free' ? 'var(--free)' : colorOf(name);
-      return `<button type="button" class="sp-chip${name === 'Free' ? ' fr' : ''}${active === name ? ' on' : ''}" data-s="${esc(name)}" aria-pressed="${active === name}" style="--c:${c}"${extra}><i aria-hidden="true"></i>${esc(name)}</button>`;
+      return `<button type="button" class="sp-chip${name === 'Free' ? ' fr' : ''}" data-s="${esc(name)}" style="--c:${c}"><i aria-hidden="true"></i>${esc(name)}</button>`;
     };
-    const hint = active
-      ? `<div class="sp-hint on" role="status"><span>🖌️ Tap periods to make them <b>${esc(active)}</b></span><button type="button" class="sp-done" id="spDone">Done</button></div>`
-      : `<div class="sp-hint" role="status"><span>${list.length ? 'Tap a subject, then tap your periods.' : 'Add your subjects once. Then just tap them onto your periods.'}</span></div>`;
     host.innerHTML = `<div class="sp">
       <div class="sp-top"><b>Your subjects</b><button type="button" class="sp-edit" id="spEdit">✎ ${list.length ? 'Edit' : 'Add subjects'}</button></div>
-      <div class="sp-chips" role="group" aria-label="Pick a subject">${list.map(n => chip(n)).join('')}${chip('Free')}${list.length ? '' : '<button type="button" class="sp-chip add" id="spAdd">+ Add your subjects</button>'}</div>
-      ${hint}
-      <div class="sp-acts"><button type="button" class="d" id="spClearAll">Clear All</button></div></div>`;
-    host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => pick(b.dataset.s));
+      <div class="sp-chips" role="group" aria-label="Fill the selected periods with">${list.map(chip).join('')}${chip('Free')}${list.length ? '' : '<button type="button" class="sp-chip add" id="spAdd">+ Add your subjects</button>'}</div>
+      ${hintHTML()}
+      <div class="sp-acts"><button type="button" id="spAll">Select all</button><button type="button" id="spNone">Clear selection</button><button type="button" class="d" id="spClearAll">Clear All</button></div></div>`;
+    host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => fill(b.dataset.s, b));
     host.querySelector('#spEdit').onclick = openSheet;
     const add = host.querySelector('#spAdd'); if (add) add.onclick = openSheet;
-    const done = host.querySelector('#spDone'); if (done) done.onclick = () => stop();
-    host.querySelector('#spClearAll').onclick = () => { stop(true); if (typeof openClearTimetableModal === 'function') openClearTimetableModal(); };
+    host.querySelector('#spAll').onclick = selectAll;
+    host.querySelector('#spNone').onclick = clearSel;
+    host.querySelector('#spClearAll').onclick = () => { if (typeof openClearTimetableModal === 'function') openClearTimetableModal(); };
+    const c = document.getElementById('spClearSel'); if (c) c.onclick = clearSel;
     paintEdges();
   }
 
@@ -59,81 +67,50 @@
       const c = td.dataset.label && !/^free$/i.test(td.dataset.label) ? colorOf(td.dataset.label) : null;
       td.style.boxShadow = c ? `inset 3px 0 0 ${c}` : '';
     });
-    document.getElementById('detailTable')?.classList.toggle('sp-painting', !!active);
   }
 
-  function pick(name){
-    if (active === name){ stop(); return; }
-    active = name;
-    if (typeof selectedCells !== 'undefined' && selectedCells.size){
-      selectedCells.clear();
-      cells().forEach(td => td.classList.remove('sel-cell'));
-    }
-    draw();
+  /* ------------------------------------------------------------ select periods, then a subject */
+  function selectAll(){
+    if (typeof selectedCells === 'undefined') return;
+    cells().forEach(td => { selectedCells.add(`${td.dataset.day}|${td.dataset.idx}`); td.classList.add('sel-cell'); });
+    drawHint();
+  }
+  function clearSel(){
+    if (typeof selectedCells === 'undefined') return;
+    selectedCells.clear();
+    cells().forEach(td => td.classList.remove('sel-cell'));
+    drawHint();
+  }
+  function nudge(msg){
+    const h = document.querySelector('#subjBar .sp-hint');
+    if (h){ h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); }
+    toast(msg);
   }
 
-  async function stop(quiet){
-    const was = active;
-    active = null; before = new Map();
-    await flush();
-    if (!quiet){ draw(); if (was) refreshOthers(); }
-    if (window.fbAfterPaint){ const f = window.fbAfterPaint; window.fbAfterPaint = null; setTimeout(f, 500); }
-  }
-  window.fbIsPainting = () => !!active;
-
-  /* ------------------------------------------------------------ tapping a period */
-  function setCell(td, label){
-    const free = /^free$/i.test(label);
-    td.dataset.label = label;
-    td.textContent = label;
-    td.classList.toggle('free', free); td.classList.toggle('busy', !free);
-    td.classList.remove('sel-cell');
-    const c = !free ? colorOf(label) : null;
-    td.style.boxShadow = c ? `inset 3px 0 0 ${c}` : '';
-  }
-
-  window.fbCellTap = function(td){
-    if (!isMine() || document.querySelector('.qs-bar')) return false;    // quick setup handles its own taps
-    if (!active){
-      const h = document.querySelector('#subjBar .sp-hint');
-      if (h){ h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); }
-      if (!list.length) toast('Add your subjects first'); else toast('Tap a subject first');
-      return true;
-    }
-    const k = keyOf(td), cur = td.dataset.label || '';
-    let next = active;
-    if (cur.toLowerCase() === active.toLowerCase()){             // tapped again: put back what it was
-      if (!before.get(k)) return true;                           // (an empty period can't go back to empty)
-      next = before.get(k);
-    } else if (!before.has(k)) before.set(k, cur);
-    setCell(td, next); pending.set(k, next);
-    clearTimeout(timer); timer = setTimeout(flush, 700);
-    return true;
-  };
-
-  async function flush(){
-    clearTimeout(timer);
-    if (saving || !pending.size) return;
-    const batch = [...pending]; pending = new Map(); saving = true;
-    const toSave = batch.map(([k, label]) => { const [day, i] = k.split('|'); return { day, slot_index: +i, label }; });
+  async function fill(name, btn){
+    if (busy) return;
+    if (!picked()) return nudge('Tap your periods first');
+    const payload = [...selectedCells].map(k => { const [day, i] = k.split('|'); return { day, slot_index: +i, label: name }; });
+    busy = true; btn.classList.add('on');
     try {
-      await Api.saveTimetable(toSave);
-    } catch (e){
-      toast(e.message || "Couldn't save. Check your internet.");
-      saving = false;
-      if (typeof renderDetail === 'function') await renderDetail();   // show what's really saved
-      return;
-    }
-    saving = false;
-    if (pending.size) flush();
+      await Api.saveTimetable(payload);
+      selectedCells.clear();
+      toast(`${payload.length} period${payload.length === 1 ? '' : 's'} → ${name}`);
+      if (typeof renderDetail === 'function') await renderDetail();
+      try { loadLive(); loadBrowse(); renderTogetherResults(); } catch (_) {}
+    } catch (e){ toast(e.message || "Couldn't save. Check your internet."); btn.classList.remove('on'); }
+    busy = false;
   }
 
-  function refreshOthers(){ try { loadLive(); loadBrowse(); renderTogetherResults(); } catch (_) {} }
+  // the period taps themselves stay as they were (they select); we just keep the hint in step
+  if (typeof window.updateSelectionCount === 'function'){
+    const baseCount = window.updateSelectionCount;
+    window.updateSelectionCount = function(){ const r = baseCount.apply(this, arguments); drawHint(); return r; };
+  }
 
   /* ------------------------------------------------------------ ✎ your subjects sheet */
   function openSheet(){
     if (document.querySelector('.sj-bg')) return;
-    stop(true);
     let draft = list.length ? list.slice() : timetableSubjects().slice(0, MAX);
     const bg = document.createElement('div'); bg.className = 'fbn-bg sj-bg';
     bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-labelledby="sjT"><div class="fbn-grab"></div>
@@ -170,7 +147,7 @@
     ok.onclick = async () => {
       if (input.value.trim()) add();
       ok.disabled = true;
-      try { list = (await saveList(draft)).subjects; close(); draw(); toast(list.length ? 'Subjects saved. Tap one, then tap periods' : 'Subjects cleared'); }
+      try { list = (await saveList(draft)).subjects; close(); draw(); toast(list.length ? 'Subjects saved. Tap periods, then a subject' : 'Subjects cleared'); }
       catch (e){ err.textContent = e.message; ok.disabled = false; }
     };
     render(); setTimeout(() => input.focus(), 60);
@@ -182,8 +159,7 @@
   window.renderDetail = async function(){
     const r = await base.apply(this, arguments);
     if (isMine()){ if (!loaded) await load(); draw(); }
-    else { const h = document.getElementById('subjBar'); if (h) h.innerHTML = ''; active = null; }
+    else { const h = document.getElementById('subjBar'); if (h) h.innerHTML = ''; }
     return r;
   };
-  window.addEventListener('beforeunload', () => { if (pending.size) flush(); });
 })();

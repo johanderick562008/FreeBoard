@@ -21,10 +21,7 @@
     if (!quickSaving){
       let asked = false; try { asked = !!localStorage.getItem(askedKey()); } catch (_) {}
       if (!asked) loadSem().then(st => {
-        if (!(st && !st.has_set_date && st.has_timetable)) return;
-        // still tapping subjects onto periods (subjects.js)? ask when they tap Done
-        if (window.fbIsPainting && window.fbIsPainting()) window.fbAfterPaint = () => askEndDate(false);
-        else setTimeout(() => askEndDate(false), 700);
+        if (st && !st.has_set_date && st.has_timetable) setTimeout(() => askEndDate(false), 700);
       });
     }
     return r;
