@@ -65,8 +65,17 @@
 .tdc-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:16px}
 .tdc-track::-webkit-scrollbar{display:none}
 .tdc-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px;box-sizing:border-box;min-width:0}
-.tdc-dots{display:flex;justify-content:center;gap:6px;margin-top:9px}
-.tdc-dots button{width:6px;height:6px;padding:0;border:0;border-radius:3px;background:var(--line);cursor:pointer;transition:width .2s,background .2s}
-.tdc-dots button.on{background:var(--paper);width:16px}
+.tdc-dots{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:9px}
+.tdc-pips{display:flex;gap:6px;align-items:center}
+.tdc-pips button{width:6px;height:6px;padding:0;border:0;border-radius:3px;background:var(--line);cursor:pointer;transition:width .2s,background .2s}
+.tdc-pips button.on{background:var(--paper);width:16px}
 .tdc-dots button:focus-visible{outline:2px solid var(--free);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.tdc-dots button{transition:none}}
+@media (prefers-reduced-motion:reduce){.tdc-pips button{transition:none}}
+
+/* ‹ › arrows: only on devices with a mouse or trackpad (laptops, PCs). Phones swipe. */
+.tdc-arw{display:none}
+@media (hover:hover) and (pointer:fine){
+  .tdc-arw{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);font:700 18px/1 var(--font-body);cursor:pointer}
+  .tdc-arw:hover:not([disabled]){border-color:var(--free)}
+  .tdc-arw[disabled]{opacity:.3;cursor:default}
+}

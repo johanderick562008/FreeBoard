@@ -76,23 +76,29 @@
       if (sig !== slideSig){ slideSig = sig; slideIdx = 0; }
       if (slides.length) top = `<div class="tdc"><div class="tdc-track" id="tdcTrack" aria-roledescription="carousel">${slides.map(([k, html], i) =>
           `<div class="tdc-slide" data-k="${k}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}">${html}</div>`).join('')}</div>
-        ${slides.length > 1 ? `<div class="tdc-dots" role="tablist">${slides.map(([k], i) => `<button type="button" role="tab" class="${i === slideIdx ? 'on' : ''}" data-i="${i}" aria-label="${k === 'free' ? "I'm free" : "I'm busy"}" aria-selected="${i === slideIdx}"></button>`).join('')}</div>` : ''}</div>`;
+        ${slides.length > 1 ? `<div class="tdc-dots"><button type="button" class="tdc-arw" data-step="-1" aria-label="Previous card">‹</button><span class="tdc-pips" role="tablist">${slides.map(([k], i) => `<button type="button" role="tab" class="${i === slideIdx ? 'on' : ''}" data-i="${i}" aria-label="${k === 'free' ? "I'm free" : "I'm busy"}" aria-selected="${i === slideIdx}"></button>`).join('')}</span><button type="button" class="tdc-arw" data-step="1" aria-label="Next card">›</button></div>` : ''}</div>`;
     }
     const pills = (open.length ? `<button type="button" class="td-pill" data-open="free"><span aria-hidden="true">✅</span>Class cancelled</button>` : '')
       + (freeOpen.length ? `<button type="button" class="td-pill" data-open="busy"><span aria-hidden="true">📚</span>Extra class</button>` : '');
     h.innerHTML = top + (pills ? `<div class="td-later"><span>${top ? 'Later today:' : 'Today changed?'}</span>${pills}</div>` : '');
     const track = h.querySelector('#tdcTrack');
     if (track){
-      const dots = [...h.querySelectorAll('.tdc-dots button')];
+      const dots = [...h.querySelectorAll('.tdc-pips button')];
+      const arrows = [...h.querySelectorAll('.tdc-arw')];          // shown on laptops/PCs only (CSS)
       const go = (i, smooth) => track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+      const mark = () => {
+        dots.forEach((d, j) => { d.classList.toggle('on', j === slideIdx); d.setAttribute('aria-selected', String(j === slideIdx)); });
+        arrows.forEach(a => { a.disabled = (+a.dataset.step < 0 && slideIdx === 0) || (+a.dataset.step > 0 && slideIdx === dots.length - 1); });
+      };
       if (slideIdx) go(slideIdx, false);
+      mark();
       track.addEventListener('scroll', () => {
         const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
         if (i === slideIdx) return;
-        slideIdx = i;
-        dots.forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-selected', String(j === i)); });
+        slideIdx = i; mark();
       }, { passive: true });
       dots.forEach(d => d.onclick = () => go(+d.dataset.i, true));
+      arrows.forEach(a => a.onclick = () => go(Math.max(0, Math.min(dots.length - 1, slideIdx + +a.dataset.step)), true));
     }
     h.querySelectorAll('[data-open]').forEach(b => b.onclick = () => (b.dataset.open === 'busy' ? openBusy(t) : openSheet(t)));
     const u = h.querySelector('#tdUndo');
