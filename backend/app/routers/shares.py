@@ -5,19 +5,24 @@ subjects grid, the period times and the sharer's name (nothing else: no friends,
 username), even without an account. Signed-in people can copy it into their own timetable,
 replacing theirs or only filling their empty periods.
 
+Class links (Dec 2026): the owner can also make a link for a class section on the admin site (table
+class_links). Here it is just another link: same page, same Copy / Fill buttons, same rules, and the
+period times come along. It isn't tied to any student, so only the admin can change what it gives.
+
 The link always shows the sharer's *current* timetable, so fixing a mistake fixes it for
 everyone who opens the link later. One live link per person; "Stop sharing" turns it off and
 the next share makes a new code, so old links stop working.
 """
 
 import json
+from types import SimpleNamespace
 import secrets
 from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -77,6 +82,33 @@ def _active(db: Session, code: str):
     return row
 
 
+# ---- class links (made on the admin site; this app only reads them) -------------------
+_class_ready = False
+
+
+def _class_link(db: Session, code: str):
+    """The active class link with this code, or None (also None if the admin has never made one)."""
+    global _class_ready
+    if not _class_ready:
+        try:
+            _class_ready = inspect(db.get_bind()).has_table("class_links")
+        except Exception:
+            _class_ready = False
+        if not _class_ready:
+            return None
+    return db.execute(text("SELECT id, name, slots_json, cells_json FROM class_links WHERE code = :c AND active = TRUE"),
+                      {"c": code.lower()[:12]}).first()
+
+
+def _class_copies(db: Session, link_id: int) -> int:
+    try:
+        return int(db.execute(text("""SELECT COUNT(*) FROM class_link_copies c JOIN users u ON u.id = c.user_id
+                                      WHERE c.link_id = :i"""), {"i": link_id}).scalar() or 0)
+    except Exception:
+        db.rollback()
+        return 0
+
+
 def _mine_out(db: Session, row):
     if not row:
         return {"share": None}
@@ -132,6 +164,13 @@ def stop_sharing(db: Session = Depends(get_db), me: User = Depends(get_current_u
 def open_share(code: str, request: Request, db: Session = Depends(get_db)):
     """Public: works without signing in."""
     hit(db, f"share_open:{client_ip(request)}", 120, 3600)
+    cl = _class_link(db, code)
+    if cl:
+        db.execute(text("UPDATE class_links SET opens = opens + 1 WHERE id = :i"), {"i": cl.id})
+        db.commit()
+        return {"code": code.lower(), "name": cl.name, "shared_by": "FreeBoard",
+                "copies": _class_copies(db, cl.id), "is_mine": False,
+                "slots": json.loads(cl.slots_json), "cells": json.loads(cl.cells_json)}
     s = _active(db, code)
     rows = db.query(TimetableEntry).filter_by(user_id=s.owner_id).all()
     slots, _ = _slots_of(db, s.owner_id)
@@ -151,14 +190,20 @@ class CopyIn(BaseModel):
 
 @router.post("/{code}/copy", dependencies=[Depends(limit("timetable_copy", 10, 600))])
 def copy_share(code: str, body: CopyIn, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
-    s = _active(db, code)
-    if s.owner_id == me.id:
-        raise HTTPException(400, "That's your own timetable.")
-    rows = db.query(TimetableEntry).filter_by(user_id=s.owner_id).all()
+    cl = _class_link(db, code)
+    if cl:                                                    # made on the admin site: same copy rules as any link
+        rows = [SimpleNamespace(**c) for c in json.loads(cl.cells_json)]
+        slots, custom, name = json.loads(cl.slots_json), True, cl.name
+    else:
+        s = _active(db, code)
+        if s.owner_id == me.id:
+            raise HTTPException(400, "That's your own timetable.")
+        rows = db.query(TimetableEntry).filter_by(user_id=s.owner_id).all()
+        slots, custom = _slots_of(db, s.owner_id)
+        name = s.name
     if not rows:
         raise HTTPException(400, "This timetable is empty right now, so there's nothing to copy.")
     mine = {(r.day, r.slot_index): r for r in db.query(TimetableEntry).filter_by(user_id=me.id).all()}
-    slots, custom = _slots_of(db, s.owner_id)
     _, i_have_custom = _slots_of(db, me.id)
 
     # Period times travel with the timetable (a class is stored against a period number).
@@ -180,8 +225,13 @@ def copy_share(code: str, body: CopyIn, db: Session = Depends(get_db), me: User 
         db.add(TimetableEntry(user_id=me.id, day=r.day, slot_index=r.slot_index,
                               label=r.label, is_free=r.is_free, source="manual"))
         added += 1
-    db.execute(text("""INSERT INTO timetable_share_copies (share_id, user_id, copied_at) VALUES (:s, :u, :t)
-                       ON DUPLICATE KEY UPDATE copied_at = :t"""), {"s": s.id, "u": me.id, "t": _now()})
+    if cl:
+        db.execute(text("DELETE FROM class_link_copies WHERE link_id = :l AND user_id = :u"), {"l": cl.id, "u": me.id})
+        db.execute(text("INSERT INTO class_link_copies (link_id, user_id, copied_at) VALUES (:l, :u, :t)"),
+                   {"l": cl.id, "u": me.id, "t": _now()})
+    else:
+        db.execute(text("""INSERT INTO timetable_share_copies (share_id, user_id, copied_at) VALUES (:s, :u, :t)
+                           ON DUPLICATE KEY UPDATE copied_at = :t"""), {"s": s.id, "u": me.id, "t": _now()})
     db.commit()
     return {"status": "copied", "mode": body.mode, "added": added, "kept": len(mine),
-            "name": s.name}
+            "name": name}
