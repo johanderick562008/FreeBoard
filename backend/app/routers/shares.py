@@ -91,7 +91,9 @@ def _class_link(db: Session, code: str):
     global _class_ready
     if not _class_ready:
         try:
-            _class_ready = inspect(db.get_bind()).has_table("class_links")
+            # this session's own connection: the pool allows only one per request on Vercel,
+            # so asking the engine for a second one waited 30 s and then failed
+            _class_ready = inspect(db.connection()).has_table("class_links")
         except Exception:
             _class_ready = False
         if not _class_ready:
