@@ -7,7 +7,7 @@ You mark some of today's periods as free. Your saved timetable doesn't change. L
 (India time). Tables today_free and today_busy are created on first use.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,7 +19,6 @@ from ..database import get_db
 from ..guard import limit
 from ..models import User
 from ..security import get_current_user
-from . import semester
 
 router = APIRouter(prefix="/today", tags=["today"])
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
@@ -46,8 +45,11 @@ def _db(db: Session = Depends(get_db)) -> Session:
     return db
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
 def today() -> date:
-    return semester._today()
+    return datetime.now(IST).date()
 
 
 def today_weekday() -> str | None:

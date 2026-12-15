@@ -45,6 +45,16 @@
   }
   const saveList = (subjects) => api('/subjects', { method: 'PUT', body: JSON.stringify({ subjects }) });
 
+  // Clear All (the whole timetable) also empties Your subjects.
+  const baseClear = Api.clearTimetable;
+  Api.clearTimetable = async function(){
+    const r = await baseClear.apply(this, arguments);
+    try { await saveList([]); } catch (_) {}
+    list = []; loaded = true;
+    try { draw(); } catch (_) {}
+    return r;
+  };
+
   /* ------------------------------------------------------------ the card above the grid */
   function hintHTML(){
     const n = picked();
@@ -131,7 +141,7 @@
   /* ------------------------------------------------------------ ✎ your subjects sheet */
   function openSheet(){
     if (document.querySelector('.sj-bg')) return;
-    let draft = list.length ? list.slice() : timetableSubjects().slice(0, MAX);
+    let draft = list.slice();     // empty stays empty: cleared subjects don't come back
     const bg = document.createElement('div'); bg.className = 'fbn-bg sj-bg';
     bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-labelledby="sjT"><div class="fbn-grab"></div>
       <div class="fbn-head"><h3 id="sjT">Your subjects</h3><button type="button" class="fbn-x" data-close aria-label="Close">✕</button></div>

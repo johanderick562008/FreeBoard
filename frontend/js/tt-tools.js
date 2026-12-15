@@ -1,7 +1,7 @@
 // My timetable: one tidy tools panel (Dec 2026).
 // Replaces the stacked text links above your own timetable with 3 buttons
 // (Quick setup · Copy a friend's · Share as link / Use a class link) and a small card with
-// two rows (Semester ends ›, Subjects visible to ›). The old pieces still do the work:
+// one row (Subjects visible to ›). The old pieces still do the work:
 // this panel reads them and presses their buttons, so their behaviour is unchanged.
 (function(){
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,22 +20,18 @@
       if (box) box.remove(); return;
     }
     const filled = filledCount();
-    const fresh = !!document.querySelector('#qsHost .qs-banner .qs-ic') && /fresh start/i.test(document.querySelector('#qsHost .qs-banner')?.textContent || '');
-    const semB = document.querySelector('#qsHost .qs-sem b');
-    const semUsual = !!document.querySelector('#qsHost .qs-sem span');
     const pvB = document.querySelector('#pvLine b');
     const pvWord = pvB ? pvB.textContent.trim() : '';
     const pvShort = /close/i.test(pvWord) ? 'Close friends' : /nobody|no one|only free/i.test(pvWord) ? 'Nobody' : pvWord ? 'Everyone' : '';
 
-    const hint = filled ? '' : `<p class="tt-hint">${fresh ? '🌱 New semester, fresh start. Pick a way to set up your timetable.' : 'Pick the fastest way to set up your timetable.'}</p>`;
+    const hint = filled ? '' : `<p class="tt-hint">Pick the fastest way to set up your timetable.</p>`;
     const html = `${hint}<div class="tt-tiles">
         <button type="button" class="tt-tile${filled ? '' : ' p'}" data-t="quick"><i aria-hidden="true">👆</i>Quick setup</button>
         <button type="button" class="tt-tile" data-t="copy"><i aria-hidden="true">⚡</i>Copy a friend's</button>
         ${filled ? `<button type="button" class="tt-tile" data-t="share"><i aria-hidden="true">🔗</i>Share as link</button>`
                  : `<button type="button" class="tt-tile" data-t="paste"><i aria-hidden="true">🔗</i>Use a class link</button>`}
       </div>
-      ${(semB || pvShort) ? `<div class="tt-rows">
-        ${semB ? `<button type="button" data-t="sem"><i aria-hidden="true">🎓</i><span>Semester ends${semUsual ? ' <small>usual date</small>' : ''}</span><b>${esc(semB.textContent.trim())}</b><em aria-hidden="true">›</em></button>` : ''}
+      ${pvShort ? `<div class="tt-rows">
         ${pvShort ? `<button type="button" data-t="privacy"><i aria-hidden="true">🔒</i><span>Subjects visible to</span><b>${esc(pvShort)}</b><em aria-hidden="true">›</em></button>` : ''}
       </div>` : ''}`;
     if (!box){
@@ -47,7 +43,6 @@
         else if (t === 'copy'){ if (typeof openCopyPicker === 'function') openCopyPicker(filledCount()); else press('#copyOpenBtn'); }
         else if (t === 'share') window.fbOpenShare && window.fbOpenShare();
         else if (t === 'paste') window.fbOpenPasteShare && window.fbOpenPasteShare();
-        else if (t === 'sem') press('#qsSemChange');
         else if (t === 'privacy') window.fbOpenPrivacy ? window.fbOpenPrivacy() : press('#pvChange');
       });
     }

@@ -11,7 +11,7 @@
       <div class="fbn-head"><h3 id="dlTitle">Delete your account?</h3><button type="button" class="fbn-x" data-close aria-label="Close">✕</button></div>
       <div class="dl-warn" id="dlWarn"><span aria-hidden="true">⚠️</span><span><b>This can't be undone.</b> Everything below is erased right away.</span></div>
       <ul class="dl-list">
-        <li><i aria-hidden="true">✕</i><span>Your timetable, period times and semester date</span></li>
+        <li><i aria-hidden="true">✕</i><span>Your timetable, subjects and period times</span></li>
         <li><i aria-hidden="true">✕</i><span>Your friends, Circles and nicknames. You disappear from their boards</span></li>
         <li><i aria-hidden="true">✕</i><span>Your notes, reactions and close friends list</span></li>
         <li><i aria-hidden="true">✕</i><span>Your shared timetable link. It stops working</span></li>

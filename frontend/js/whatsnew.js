@@ -35,7 +35,7 @@
       points: [
         ['Share as link', 'People → <b>My timetable</b> → <b>Share as link</b> (or You → Share my timetable). Name it, like “Section E · Semester 2”, and send it to your class group.'],
         ['Use a class link', 'Open the link and tap <b>Copy into my timetable</b>, or only fill your empty periods. No account yet? Sign in and it’s waiting for you.'],
-        ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Semester end and privacy are one tap below.'],
+        ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Privacy is one tap below.'],
         ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas or problems go straight to the developer.'],
         ['Add to home screen', '<b>You → Install app</b> shows the steps for your phone, so FreeBoard opens like an app.'],
       ],
@@ -54,8 +54,6 @@
       intro: 'Tap only your free periods. FreeBoard fills in the rest as Class.',
       points: [
         ['Quick setup', 'People → <b>My timetable</b> → <b>Quick setup</b>. Tap the free periods, tap Done, then “Mark the rest as Class”.'],
-        ['Semester end', 'Tell FreeBoard your last working day. Not sure? It uses <b>31 Dec</b> (Jul–Dec) or <b>31 May</b> (Jan–May).'],
-        ['New semester', 'After that day, FreeBoard asks once whether to clear your timetable. <b>No</b> keeps it until you clear it yourself.'],
       ],
     },
     {

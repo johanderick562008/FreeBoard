@@ -16,7 +16,7 @@ from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
-from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, semester, today, privacy, suggestions, shares, account, subjects
+from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects
 
 # Creates tables if they don't exist yet — schema.sql is the source of truth for
 # production migrations, this is just a dev-convenience fallback.
@@ -50,7 +50,6 @@ app.include_router(settings_router.router)
 app.include_router(groups.router)
 app.include_router(notes.router)
 app.include_router(sync.router)
-app.include_router(semester.router)
 app.include_router(today.router)
 app.include_router(privacy.router)
 app.include_router(suggestions.router)
