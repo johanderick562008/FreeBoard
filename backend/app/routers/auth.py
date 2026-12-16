@@ -110,7 +110,7 @@ def me(request: Request, response: Response, db: Session = Depends(get_db)):
             return {"pending": True, "display_name": pending.get("name"),
                     "email": pending.get("email"), "avatar_url": pending.get("pic")}
         raise HTTPException(status_code=401, detail="Not logged in.")
-    check_not_paused(db, user.id)
+    check_not_paused(db, user.id, token)     # with the token: a signed-out-everywhere session isn't renewed
     # Sliding session: the app calls /auth/me every time it opens, so renew the login
     # here. Someone who keeps using FreeBoard is never logged out; the session only ends
     # when they log out themselves, or after JWT_EXPIRE_MINUTES without opening the app.
