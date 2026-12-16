@@ -1,6 +1,7 @@
 // Free Together — "Whole week at a glance" grid, shown under the classic list of slots
 // when everyone is free. Each box = how many of the chosen people are free in that period
 // (brighter = more). Tap a box to see who's free and who's in class.
+// Dec 2026: the best period(s) get a glowing ring, listed as "Best time" above the grid.
 let twData = null, twPicked = [], twSel = null, twReq = 0;
 
 function twName(id){
@@ -33,6 +34,12 @@ function drawTogetherWeek(){
   const el = document.getElementById('togetherWeek');
   if (!el || !twData) return;
   const total = twPicked.length;
+  // best = the most people free at once (at least 2, so it means something)
+  let max = 0;
+  DAYS.forEach(day => (twData[day] || []).forEach(c => { if (c.free.length > max) max = c.free.length; }));
+  const best = [];
+  if (max >= 2) DAYS.forEach(day => (twData[day] || []).forEach((c, i) => { if (c.free.length === max) best.push({ day, i }); }));
+  const isBest = (day, i) => best.some(b => b.day === day && b.i === i);
   let grid = `<div class="tw-grid" style="grid-template-columns:40px repeat(${SLOTS.length},minmax(0,1fr))" role="grid" aria-label="Free people per period this week"><span></span>`;
   grid += SLOTS.map(s => `<span class="tw-h">${s.start || s.label}</span>`).join('');
   DAYS.forEach(day => {
@@ -41,8 +48,9 @@ function drawTogetherWeek(){
       const n = cell.free.length;
       const sel = twSel && twSel.day === day && twSel.i === i;
       const label = `${day} ${SLOTS[i]?.label || ''}: ${n} of ${total} free`;
-      grid += `<button type="button" class="tw-c${n === total ? ' all' : ''}${sel ? ' sel' : ''}" data-day="${day}" data-i="${i}"
-                 style="${twCellStyle(n, total)}" aria-label="${label}" aria-pressed="${sel}">${n}</button>`;
+      const top = isBest(day, i);
+      grid += `<button type="button" class="tw-c${n === total ? ' all' : ''}${top ? ' best' : ''}${sel ? ' sel' : ''}" data-day="${day}" data-i="${i}"
+                 style="${twCellStyle(n, total)}" aria-label="${label}${top ? ', best time' : ''}" aria-pressed="${sel}">${n || ''}</button>`;
     });
   });
   grid += '</div>';
@@ -63,10 +71,23 @@ function drawTogetherWeek(){
     </div>`;
   }
 
+  const slotName = (b) => `${b.day.slice(0, 3)} ${SLOTS[b.i]?.start || SLOTS[b.i]?.label || ''}`;
+  const SHOW = 3;
+  const bestBox = best.length
+    ? `<div class="tw-best"><span class="tw-best-l">${max === total ? `Best time · all ${total} free` : `Best time · ${max} of ${total} free`}</span>
+        <div class="tw-best-r">${best.slice(0, SHOW).map(b => `<button type="button" class="tw-bp" data-day="${b.day}" data-i="${b.i}">${escName(slotName(b))}</button>`).join('')}${best.length > SHOW ? `<span class="tw-more">+${best.length - SHOW} more</span>` : ''}</div></div>`
+    : `<div class="tw-best none">No period this week where two or more of you are free.</div>`;
+
   el.innerHTML = `<div class="tw-wrap">
     <div class="tw-title"><h4>Whole week at a glance</h4><small>${total} people</small></div>
-    <p class="tw-sub">Each number is how many of them are free. Tap one to see who.</p>
-    ${grid}${legend}${detail}</div>`;
+    <p class="tw-sub">Brighter means more of them are free. The ringed one is your best time.</p>
+    ${bestBox}${grid}${legend}${detail}</div>`;
+
+  el.querySelectorAll('.tw-bp').forEach(b => b.onclick = () => {
+    twSel = { day: b.dataset.day, i: parseInt(b.dataset.i) };
+    drawTogetherWeek();
+    el.querySelector('.tw-detail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
 
   el.querySelectorAll('.tw-c').forEach(b => b.onclick = () => {
     const day = b.dataset.day, i = parseInt(b.dataset.i);
