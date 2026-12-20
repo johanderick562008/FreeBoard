@@ -6,6 +6,7 @@
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
   const FEATURES = [
+    { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.' },
     { id: 'your-subjects-2026-12', target: '#subjBar .sp-chip[data-s]', title: 'Tap, don’t type', text: 'Tap your periods, then tap a subject to fill them. ✎ Edit adds your subjects.' },
     { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
     { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
