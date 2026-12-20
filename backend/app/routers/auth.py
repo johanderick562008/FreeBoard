@@ -7,6 +7,7 @@ from ..config import settings
 from ..database import get_db
 from ..guard import limit
 from ..models import User
+from ..activity import record_visit
 from ..security import (create_access_token, set_session_cookie, clear_session_cookie, get_current_user, check_not_paused,
                         decode_token, COOKIE_NAME, create_signup_token, read_signup,
                         set_signup_cookie, clear_signup_cookie)
@@ -115,6 +116,7 @@ def me(request: Request, response: Response, db: Session = Depends(get_db)):
     # here. Someone who keeps using FreeBoard is never logged out; the session only ends
     # when they log out themselves, or after JWT_EXPIRE_MINUTES without opening the app.
     set_session_cookie(response, create_access_token(user.id))
+    record_visit(db, user.id)                # one row per student per day, for the admin Overview
     return {
         "id": user.id,
         "username": user.username,
