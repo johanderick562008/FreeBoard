@@ -31,8 +31,9 @@
   var need = [];
   if (FONT_URL[p.font]) need.push(FONT_URL[p.font]);
   if (theme === 'doomsday') need.push('family=Cinzel:wght@600;700;900');
-  var EDITIONS = ['eclipse', 'aurora', 'nebula'];          // special editions add-on (js/editions.js)
+  var EDITIONS = ['eclipse', 'aurora', 'nebula', 'premiere'];          // special editions add-on (js/editions.js)
   if (EDITIONS.indexOf(theme) > -1 && p.font !== 'serif') need.push(FONT_URL.serif);
+  if (theme === 'premiere') need.push('family=Anton');
   if (need.length){
     var l = document.createElement('link');
     l.rel = 'stylesheet';

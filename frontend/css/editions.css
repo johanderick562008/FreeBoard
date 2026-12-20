@@ -114,3 +114,77 @@ html[data-theme="nebula"] .ed-nebula::before,html[data-theme="nebula"] .ed-nebul
 @media (prefers-reduced-motion:reduce){
   html[data-theme="aurora"] body::before,.ec-sun,.ab-jelly{animation:none}
 }
+
+/* ---------------- Premiere edition (Dec 2026) ----------------
+   An original black-and-red "opening night" look: pure black, bold red, friends as posters
+   on Live (js/premiere-live.js), a red F launch screen and a red burst on tap. */
+html[data-theme="premiere"]{--black:#000;--panel:#141414;--panel-2:#1d1d1d;--line:#2c2c2c;--line-soft:#1c1c1c;--paper:#fff;--paper-dim:#d4d4d4;--mint:#9a9a9a;--free:#ff2f3c;--busy:#8f8f8f;--accent:#e11d2a}
+html[data-theme="premiere"] body{background:#000}
+html[data-theme="premiere"] .wrap{position:relative;z-index:1}
+.pm-glow{left:0;right:0;top:0;height:360px;background:radial-gradient(80% 100% at 50% 0%,rgba(225,29,42,.30),transparent 70%)}
+html[data-theme="premiere"] .se-presence.pm-glow{display:block;position:fixed;z-index:0;pointer-events:none}
+html[data-theme="premiere"] .se-edition.ed-premiere{display:flex;align-items:center;gap:9px;margin-top:6px;font-family:'Anton',Impact,sans-serif;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#ff4a55}
+html[data-theme="premiere"] .ed-premiere::before,html[data-theme="premiere"] .ed-premiere::after{background:#6e0c14}
+html[data-theme="premiere"] .flip,html[data-theme="premiere"] .card,html[data-theme="premiere"] .td-card{border-radius:8px;background:#141414;border-color:#232323;box-shadow:0 14px 30px rgba(0,0,0,.65)}
+html[data-theme="premiere"] .btn.primary,html[data-theme="premiere"] .fbn-btn{background:#e11d2a;color:#fff;border-radius:6px}
+html[data-theme="premiere"] nav.tabs button.active{color:#fff}
+
+/* launch screen: the F slams in, red light burst, a small shake, then we zoom through the F */
+.se-intro.pm{background:#000;color:#fff;animation:pmShake .35s .55s}
+.pm-rays,.pm-burst,.pm-ring{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.pm-rays{width:900px;height:900px;background:repeating-conic-gradient(rgba(255,60,70,.14) 0 2deg,transparent 2deg 11deg);
+  mask:radial-gradient(circle,#000 8%,transparent 42%);-webkit-mask:radial-gradient(circle,#000 8%,transparent 42%);opacity:0;animation:pmRays 1.6s .5s ease-out forwards}
+.pm-burst{width:700px;height:700px;background:radial-gradient(circle,rgba(255,40,50,.6) 0,rgba(200,10,25,.25) 18%,transparent 45%);opacity:0;animation:pmBurst 1.2s .5s ease-out forwards}
+.pm-ring{width:120px;height:120px;border:2px solid rgba(255,90,100,.6);opacity:0;animation:pmRing .9s .52s ease-out forwards}
+.pm-f{position:absolute;left:50%;top:44%;font:400 240px/1 'Anton',Impact,'Arial Black',sans-serif;color:#e11d2a;
+  text-shadow:0 0 40px rgba(255,30,45,.8),0 0 120px rgba(255,20,35,.5),6px 8px 0 #5a0008;transform:translate(-50%,-50%) scale(3.4);opacity:0;
+  animation:pmSlam .5s .05s cubic-bezier(.2,.9,.25,1.25) forwards,pmThrough .55s 1.35s cubic-bezier(.6,0,.9,.4) forwards}
+.pm-wm{position:absolute;left:0;right:0;bottom:22%;text-align:center;font:400 24px 'Anton',Impact,sans-serif;letter-spacing:.38em;padding-left:.38em;opacity:0;animation:pmWm .5s .8s forwards,pmFade .3s 1.35s forwards}
+@keyframes pmSlam{0%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}60%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes pmThrough{to{transform:translate(-50%,-50%) scale(14);opacity:0}}
+@keyframes pmBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1}100%{opacity:.65;transform:translate(-50%,-50%) scale(1)}}
+@keyframes pmRays{0%{opacity:0;transform:translate(-50%,-50%) rotate(0)}30%{opacity:1}100%{opacity:.8;transform:translate(-50%,-50%) rotate(14deg)}}
+@keyframes pmRing{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+@keyframes pmWm{from{opacity:0;transform:translateY(10px)}to{opacity:.92;transform:none}}
+@keyframes pmFade{to{opacity:0}}
+@keyframes pmShake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+
+/* tap: a red ring with short light rays */
+.pm-tap .ring{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid #ff3b47;box-shadow:0 0 14px rgba(255,40,50,.7);animation:seRg .5s ease-out forwards}
+.pm-tap .ray{position:absolute;left:69px;top:70px;width:2px;height:18px;transform-origin:1px 0;background:linear-gradient(#ff6b74,rgba(225,29,42,0));animation:pmRay .5s ease-out forwards}
+@keyframes pmRay{from{opacity:1;height:10px}to{opacity:0;height:40px}}
+
+/* Appearance card + quick theme art */
+.ap-special.ap-premiere{border-color:#5a0b12;background:linear-gradient(100deg,#000,#1a0306 60%,#3a050b)}
+.ap-special.ap-premiere .ap-sp-art{background:radial-gradient(circle,rgba(225,29,42,.35),transparent 62%),#000}
+.ap-special.ap-premiere .ap-sp-tag{background:#e11d2a;color:#fff}.ap-special.ap-premiere .ck{color:#ff3b47}
+.ap-special.ap-premiere[aria-pressed="true"]{border-color:#e11d2a;box-shadow:0 0 0 1px #e11d2a,0 0 26px rgba(225,29,42,.3)}
+.qt-premiere .qt-art{background:radial-gradient(circle,rgba(225,29,42,.4),transparent 62%),#000}
+
+/* Live tab as posters (js/premiere-live.js) */
+.pm-live{display:none}
+html[data-theme="premiere"] .pm-live.on{display:block}
+html[data-theme="premiere"] .pm-live.on ~ #liveHeading,html[data-theme="premiere"] .pm-live.on ~ #liveBoard,html[data-theme="premiere"] .pm-live.on ~ .section-sub{display:none}
+.pm-hero{position:relative;height:300px;border-radius:12px;overflow:hidden;margin:4px 0 6px;cursor:pointer;
+  background:radial-gradient(70% 60% at 50% 35%,var(--pmc,#ff7a5c) 0,#b3182a 45%,#3a050b 80%,#120204 100%);box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.pm-hero .pm-av{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px #fff,0 20px 50px rgba(0,0,0,.6)}
+.pm-hero .pm-av .av,.pm-hero .pm-av img{width:118px!important;height:118px!important;font-size:52px!important}
+.pm-hero .pm-bot{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.92));text-align:center}
+.pm-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#fff;background:#e11d2a;padding:3px 8px;border-radius:3px}
+.pm-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.pm-hero h2{margin:8px 0 2px;font:400 34px/1.05 'Anton',Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-hero p{margin:0 0 12px;font-size:13px;color:#ccc}
+.pm-hero .pm-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:6px;border:0;font:700 15px var(--font-body);background:#fff;color:#000;cursor:pointer}
+.pm-row{margin:18px 0 0}
+.pm-row h3{margin:0 0 10px;font:700 17px var(--font-display);color:#fff}
+.pm-rail{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.pm-rail::-webkit-scrollbar{display:none}
+.pm-p{flex:none;width:106px;height:148px;border-radius:7px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  scroll-snap-align:start;border:0;padding:0 6px;color:#fff;cursor:pointer;background:linear-gradient(160deg,color-mix(in srgb,var(--pmc,#555) 32%,#141414),#0e0e0e);transition:transform .15s ease}
+.pm-p:active{transform:scale(.96)}
+.pm-p .pm-n{font:700 13px var(--font-body);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-p .pm-b{position:absolute;top:6px;left:6px;font-size:9px;font-weight:800;background:#e11d2a;padding:2px 5px;border-radius:2px;letter-spacing:.06em}
+.pm-p .pm-t{position:absolute;left:0;right:0;bottom:0;height:4px;background:#333}.pm-p .pm-t i{display:block;height:100%;background:#e11d2a}
+.pm-p:focus-visible,.pm-hero:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pm-empty{color:var(--mint);font-size:14px;padding:4px 0 8px}
+@media (prefers-reduced-motion:reduce){.se-intro.pm,.pm-f,.pm-rays,.pm-burst,.pm-ring,.pm-wm{animation:none!important;opacity:1}}

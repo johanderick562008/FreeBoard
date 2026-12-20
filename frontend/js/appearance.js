@@ -226,7 +226,7 @@
     setTimeout(() => t.remove(), 600);
   }, { passive: true, capture: true });
 
-  // Special editions add-on (Dec 2026): cards for Eclipse, Aurora and Nebula under Doomsday.
+  // Special editions add-on (Dec 2026): cards for Eclipse, Aurora, Nebula and Premiere under Doomsday.
   const EDITION_LIST = [
     ['eclipse', 'ECLIPSE', 'A black sun and burning corona, with its own launch screen and flare tap.',
       '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#ffb060" opacity=".35"/><circle cx="30" cy="30" r="15" fill="#08060b" stroke="#ffe7b0" stroke-width="1.6"/></svg>'],
@@ -234,6 +234,8 @@
       '<svg viewBox="0 0 60 60"><defs><linearGradient id="apAu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0b0"/><stop offset=".5" stop-color="#4fc8ff"/><stop offset="1" stop-color="#e06ad0"/></linearGradient></defs><circle cx="30" cy="30" r="20" fill="none" stroke="url(#apAu)" stroke-width="2"/><path d="M25 42V19h11M25 30h9" stroke="url(#apAu)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'],
     ['nebula', 'NEBULA', 'A purple galaxy and a ringed planet, with an orbit and stardust on tap.',
       '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="31" rx="26" ry="6" fill="none" stroke="#c7b6ff" stroke-opacity=".6" stroke-width="2.5"/><circle cx="30" cy="30" r="12" fill="#4b3aa8"/><circle cx="26" cy="26" r="5" fill="#b8a4ff" opacity=".5"/></svg>'],
+    ['premiere', 'PREMIERE', 'Black and red, like opening night. Your friends as posters, a big red F intro and a red burst on tap.',
+      '<svg viewBox="0 0 60 60"><g stroke="#ff3b47" stroke-opacity=".35" stroke-width="1.4">' + Array.from({length: 12}, (_, i) => `<line x1="30" y1="30" x2="${(30 + Math.cos(i * Math.PI / 6) * 28).toFixed(1)}" y2="${(30 + Math.sin(i * Math.PI / 6) * 28).toFixed(1)}"/>`).join('') + '</g><path d="M22 46V14h18v7H30v6h9v7h-9v12z" fill="#e11d2a"/></svg>'],
   ];
   const EDITION_CARDS = EDITION_LIST.map(([k, t, d, art]) => `<button type="button" class="ap-special ap-se ap-${k}" data-theme-pick="${k}" aria-pressed="false">
       <span class="ap-sp-art">${art}</span>

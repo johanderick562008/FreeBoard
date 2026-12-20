@@ -1,4 +1,4 @@
-// Special editions add-on (Dec 2026): Eclipse, Aurora and Nebula, next to Doomsday.
+// Special editions add-on (Dec 2026): Eclipse, Aurora, Nebula and Premiere, next to Doomsday.
 // Like Doomsday each has a background presence, an edition label under the name, a launch
 // screen (once per visit, never with reduced motion) and its own tap effect.
 // Everything here only acts when one of these three themes is chosen, so the other themes
@@ -17,6 +17,11 @@ presence(){return `<svg class="se-presence au-ridge" viewBox="0 0 400 180" prese
 intro(){return `<div class="se-intro au"><div class="band a"></div><div class="band b"></div><svg class="f" viewBox="0 0 150 150" fill="none"><defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0b0"/><stop offset=".5" stop-color="#4fc8ff"/><stop offset="1" stop-color="#e06ad0"/></linearGradient></defs><circle cx="75" cy="75" r="68" stroke="url(#ag)" stroke-width="2.5"/><path d="M58 110 V42 H98 M58 74 H90" stroke="url(#ag)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="wm"><h1>FreeBoard</h1><p>Aurora edition</p></div></div>`},
 tap(){let h='<span class="ring"></span>';for(let i=0;i<6;i++){const a=i*60+Math.random()*30;h+=`<span class="s" style="left:70px;top:70px;--dx:${Math.cos(a*Math.PI/180)*44}px;--dy:${Math.sin(a*Math.PI/180)*44}px;animation-delay:${Math.random()*.08}s"></span>`}return `<div class="se-tap au-tap">${h}</div>`}},
     nebula: {name:"Nebula edition",presence(){return `<svg class="se-presence nb-planet" viewBox="0 0 300 220"><defs><radialGradient id="pl" cx="35%" cy="30%"><stop offset="0" stop-color="#b8a4ff"/><stop offset=".6" stop-color="#4b3aa8"/><stop offset="1" stop-color="#1a1450"/></radialGradient></defs><ellipse cx="150" cy="112" rx="140" ry="30" fill="none" stroke="#c7b6ff" stroke-opacity=".35" stroke-width="6"/><circle cx="150" cy="110" r="62" fill="url(#pl)"/><path d="M10 112 A140 30 0 0 0 290 112" fill="none" stroke="#c7b6ff" stroke-opacity=".55" stroke-width="6"/></svg>`},intro(){return `<div class="se-intro nebula"><div class="mark"><div class="orbit"><i></i></div><b>F</b></div><div class="wm"><h1>FreeBoard</h1><p>Nebula edition</p></div></div>`},tap(){return `<div class="se-tap nebula-tap"><span class="rg"></span>${(()=>{let h='';for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2,r=25.0+Math.random()*30.0;h+=`<span class="p" style="--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-0}px;--rot:${Math.random()*0}deg;animation-delay:${Math.random()*0.08}s"><i></i></span>`}return h})()}</div>`}}
+,
+    premiere: {name:'Premiere edition',
+presence(){return `<div class="se-presence pm-glow"></div>`},
+intro(){return `<div class="se-intro pm"><div class="pm-rays"></div><div class="pm-burst"></div><div class="pm-ring"></div><b class="pm-f">F</b><div class="pm-wm">FREEBOARD</div></div>`},
+tap(){let h='<span class="ring"></span>';for(let i=0;i<8;i++)h+=`<span class="ray" style="transform:rotate(${i*45+Math.random()*10}deg)"></span>`;return `<div class="se-tap pm-tap">${h}</div>`}}
   };
   window.FB_EDITIONS = Object.keys(ED);
   const current = () => { const t = root.getAttribute('data-theme'); return ED[t] ? t : null; };
@@ -52,7 +57,7 @@ tap(){let h='<span class="ring"></span>';for(let i=0;i<6;i++){const a=i*60+Math.
       s.classList.add('out');
       setTimeout(() => s.remove(), 450);
     };
-    setTimeout(finish, 2100);
+    setTimeout(finish, k === 'premiere' ? 1900 : 2100);
     s.addEventListener('click', finish);
   }
   // appearance.js calls this the first time someone switches to one of these editions.
