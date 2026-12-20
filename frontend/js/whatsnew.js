@@ -6,18 +6,19 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-editions';
+  const UPDATES_VERSION = '2026-12-premiere';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
     {
-      tag: 'New', title: 'Three new special editions: Eclipse, Aurora and Nebula',
+      tag: 'New', title: 'Four new special editions: Eclipse, Aurora, Nebula and Premiere',
       intro: 'Like Doomsday, each one has its own background, launch screen and tap effect.',
       points: [
         ['Eclipse', 'A black sun with a burning corona. The moon slides over the sun when FreeBoard opens, and every tap sparks a little eclipse.'],
         ['Aurora', 'Northern lights over the mountains. The F draws itself in rainbow light, and taps send out a ring of stars.'],
         ['Nebula', 'A purple galaxy with a ringed planet. A moon orbits the F at launch, and taps leave an orbit and stardust.'],
+        ['Premiere', 'Black and red, like opening night. A red F slams in at launch, your free friends on Live show as posters, and taps leave a red ring.'],
         ['Try them', 'Go to You → <b>Appearance</b> and pick one under Special edition. Your other themes stay as they were.'],
         ['Best time to meet', 'On <b>Together</b>, the week grid now rings your best free period and lists it on top. Tap it to see who’s free.'],
         ['Calmer swiping', 'On phones, swiping between tabs is now off unless you turn it on in You → <b>Gestures</b>. It only switches after a proper swipe, not a small slip.'],
