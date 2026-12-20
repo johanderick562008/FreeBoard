@@ -172,7 +172,9 @@
   }
 
   function runSplash(){
-    if (!root.hasAttribute('data-splash')) return;
+    // Only Doomsday's own launch screen lives here. The Eclipse / Aurora / Nebula ones are in
+    // js/editions.js; without this check Doomsday's played on top of theirs.
+    if (!root.hasAttribute('data-splash') || root.getAttribute('data-theme') !== 'doomsday') return;
     try { sessionStorage.setItem('freeboard-dd-splash', '1'); } catch(e) {}
     const s = document.createElement('div');
     s.className = 'dd-splash';
