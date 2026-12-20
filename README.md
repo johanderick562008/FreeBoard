@@ -4,7 +4,9 @@ A web app for college students to see **who's free right now**. Add your timetab
 
 ## 🌐 Live Application
 
-**App:** https://freeboard-phi.vercel.app/
+**App:** https://freeboard.website/
+
+**Old address:** https://freeboard-phi.vercel.app/ (redirects to the new one)
 
 **Backend API:** https://free-board-ashen.vercel.app/
 
@@ -367,7 +369,7 @@ GOOGLE_REDIRECT_URI=https://free-board-ashen.vercel.app/auth/google/callback
 JWT_SECRET=your_production_secret
 JWT_EXPIRE_MINUTES=10080
 
-FRONTEND_ORIGIN=https://freeboard-phi.vercel.app
+FRONTEND_ORIGIN=https://freeboard.website
 ENV=production
 ```
 
@@ -497,7 +499,8 @@ Both parts are deployed on Vercel from this repository.
 
 | | URL |
 |---|---|
-| Frontend | https://freeboard-phi.vercel.app/ |
+| Frontend | https://freeboard.website/ (domain from GoDaddy, connected in Vercel) |
+| Frontend (Vercel address) | https://freeboard-phi.vercel.app/ |
 | Backend | https://free-board-ashen.vercel.app/ |
 
 ---
