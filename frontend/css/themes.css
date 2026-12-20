@@ -242,3 +242,32 @@ html[data-splash] .wrap,html[data-splash] .made-by-wrap{visibility:hidden}
   .ap-sp-art{width:64px}
   .ap-sp-txt b{font-size:18px;letter-spacing:3px}
 }
+
+/* ---------- Quick theme picker (palette button left of the bell, Dec 2026) ---------- */
+#nlTheme svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}
+.qt-sheet{max-height:86vh;overflow-y:auto}
+.qt-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qt-head .ft-h{margin:0}
+.qt-more{background:none;border:0;color:var(--mint);font:inherit;font-size:13px;padding:6px 2px}
+.qt-more:hover,.qt-more:focus-visible{color:var(--paper)}
+.qt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.qt-tile{background:none;border:0;padding:0;color:var(--paper);font:inherit;text-align:center;cursor:pointer;min-width:0}
+.qt-art{position:relative;display:flex;align-items:center;justify-content:center;height:62px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.qt-th .qt-art{height:52px}
+.qt-sp .qt-art svg{width:42px;height:42px}
+.qt-doomsday .qt-art{background:radial-gradient(circle,rgba(143,240,164,.28),transparent 62%),#0a0d0b}
+.qt-eclipse .qt-art{background:radial-gradient(circle,rgba(255,190,110,.35),transparent 62%),#120a10}
+.qt-aurora .qt-art{background:radial-gradient(circle at 35% 40%,rgba(60,240,170,.35),transparent 60%),radial-gradient(circle at 70% 60%,rgba(220,90,200,.3),transparent 60%),#050a17}
+.qt-nebula .qt-art{background:radial-gradient(circle,rgba(180,156,255,.35),transparent 62%),#0b0a24}
+.qt-sw{position:absolute;inset:0;display:flex;align-items:flex-end;gap:4px;padding:7px;border:0}
+.qt-sw i{flex:1;height:7px;border-radius:4px}
+.qt-cu{align-items:center;justify-content:center;gap:3px;background:var(--panel-2)}
+.qt-cu b{width:9px;height:9px;border-radius:50%}
+.qt-name{display:block;font-size:11.5px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--paper-dim)}
+.qt-ck{position:absolute;top:4px;right:6px;font-size:12px;color:var(--free);visibility:hidden;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.qt-tile[aria-pressed="true"] .qt-art{border:2px solid var(--free)}
+.qt-tile[aria-pressed="true"] .qt-ck{visibility:visible}
+.qt-tile[aria-pressed="true"] .qt-name{color:var(--paper);font-weight:700}
+.qt-tile:focus-visible{outline:none}.qt-tile:focus-visible .qt-art{outline:2px solid var(--free);outline-offset:2px}
+.qt-note{font-size:12px;color:var(--mint);margin:14px 0 0}
+.qt-sheet .fbn-label{margin:18px 0 9px}

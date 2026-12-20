@@ -227,14 +227,15 @@
   }, { passive: true, capture: true });
 
   // Special editions add-on (Dec 2026): cards for Eclipse, Aurora and Nebula under Doomsday.
-  const EDITION_CARDS = [
+  const EDITION_LIST = [
     ['eclipse', 'ECLIPSE', 'A black sun and burning corona, with its own launch screen and flare tap.',
       '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#ffb060" opacity=".35"/><circle cx="30" cy="30" r="15" fill="#08060b" stroke="#ffe7b0" stroke-width="1.6"/></svg>'],
     ['aurora', 'AURORA', 'Northern lights over the mountains, with a rainbow ring and stars on tap.',
       '<svg viewBox="0 0 60 60"><defs><linearGradient id="apAu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0b0"/><stop offset=".5" stop-color="#4fc8ff"/><stop offset="1" stop-color="#e06ad0"/></linearGradient></defs><circle cx="30" cy="30" r="20" fill="none" stroke="url(#apAu)" stroke-width="2"/><path d="M25 42V19h11M25 30h9" stroke="url(#apAu)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'],
     ['nebula', 'NEBULA', 'A purple galaxy and a ringed planet, with an orbit and stardust on tap.',
       '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="31" rx="26" ry="6" fill="none" stroke="#c7b6ff" stroke-opacity=".6" stroke-width="2.5"/><circle cx="30" cy="30" r="12" fill="#4b3aa8"/><circle cx="26" cy="26" r="5" fill="#b8a4ff" opacity=".5"/></svg>'],
-  ].map(([k, t, d, art]) => `<button type="button" class="ap-special ap-se ap-${k}" data-theme-pick="${k}" aria-pressed="false">
+  ];
+  const EDITION_CARDS = EDITION_LIST.map(([k, t, d, art]) => `<button type="button" class="ap-special ap-se ap-${k}" data-theme-pick="${k}" aria-pressed="false">
       <span class="ap-sp-art">${art}</span>
       <span class="ap-sp-txt"><span class="ap-sp-tag">NEW</span><b>${t}</b><small>${d}</small></span>
       <span class="ck">✓</span></button>`).join('');
@@ -393,8 +394,80 @@
     }
   }
 
+  // ------------------------------------------------------- quick theme picker ---
+  // Dec 2026: a palette button left of the bell (new layout) opens a sheet to switch theme in
+  // one tap. Same saved choice as the Appearance panel; "Fonts and more" opens that panel.
+  const SPECIAL_LIST = [['doomsday', 'Doomsday', sigil(false)], ...EDITION_LIST.map(([k, t, d, art]) => [k, t.charAt(0) + t.slice(1).toLowerCase(), art])];
+  function openQuick(){
+    if (document.getElementById('qtSheet')) return;
+    const bg = document.createElement('div');
+    bg.className = 'fbn-bg';
+    bg.id = 'qtSheet';
+    const tile = (k, cls, inner, name) => `<button type="button" class="qt-tile ${cls}" data-qt="${k}" aria-pressed="false"><span class="qt-art">${inner}<span class="qt-ck" aria-hidden="true">✓</span></span><span class="qt-name">${name}</span></button>`;
+    bg.innerHTML = `<div class="fbn-sheet qt-sheet" role="dialog" aria-modal="true" aria-labelledby="qtTitle"><div class="fbn-grab"></div>
+      <div class="qt-head"><h3 class="ft-h" id="qtTitle">Theme</h3><button type="button" class="qt-more" id="qtMore">Fonts and more ›</button></div>
+      <p class="fbn-label">Special editions</p>
+      <div class="qt-grid">${SPECIAL_LIST.map(([k, n, art]) => tile(k, 'qt-sp qt-' + k, art, n)).join('')}</div>
+      <p class="fbn-label">Themes</p>
+      <div class="qt-grid">${THEMES.map(([k, n, bgc, panel, line, free]) => tile(k, 'qt-th', `<span class="qt-sw" style="background:${bgc};border-color:${line}"><i style="background:${free}"></i><i style="background:${panel}"></i></span>`, n)).join('')}
+        ${tile('custom', 'qt-th', '<span class="qt-sw qt-cu"><b style="background:#ff6b6b"></b><b style="background:#ffd166"></b><b style="background:#06d6a0"></b><b style="background:#118ab2"></b></span>', 'Custom…')}</div>
+      <p class="qt-note">Tap a theme to switch straight away. It stays on this device only.</p></div>`;
+    document.body.appendChild(bg);
+    const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); document.getElementById('nlTheme')?.focus(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    const mark = () => bg.querySelectorAll('[data-qt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qt === saved.theme)));
+    mark();
+    bg.addEventListener('click', (e) => {
+      if (e.target === bg){ close(); return; }
+      if (e.target.closest('#qtMore')){ close(); open(); return; }
+      const t = e.target.closest('[data-qt]');
+      if (!t) return;
+      const key = t.dataset.qt;
+      if (key === 'custom'){                         // colours are picked in the full panel
+        close(); open();
+        draft.theme = 'custom'; apply(draft); sync();
+        return;
+      }
+      const was = saved.theme;
+      saved = { ...load(), theme: key };
+      save(saved);
+      apply(saved);
+      mark();
+      if (key === was) return;
+      // A special edition plays its launch screen once, like picking it in Appearance.
+      if (key === 'doomsday' && !reduceMotion()){ close(); root.setAttribute('data-splash', ''); runSplash(); }
+      else if ((window.FB_EDITIONS || []).includes(key) && !reduceMotion()){ close(); window.fbEditionSplash && window.fbEditionSplash(key); }
+    });
+    setTimeout(() => bg.querySelector('[aria-pressed="true"]')?.focus(), 30);
+  }
+
+  function addQuickButton(){
+    const place = () => {
+      const bell = document.getElementById('nlBell');
+      if (!bell) return false;
+      if (document.getElementById('nlTheme')) return true;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nl-iconbtn';
+      b.id = 'nlTheme';
+      b.title = 'Theme';
+      b.setAttribute('aria-label', 'Change theme');
+      b.innerHTML = PALETTE_ICON;
+      b.onclick = openQuick;
+      bell.parentNode.insertBefore(b, bell);
+      return true;
+    };
+    if (!place()){
+      const mo = new MutationObserver(() => { if (place()) mo.disconnect(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => mo.disconnect(), 15000);
+    }
+  }
+
   function init(){
     apply(saved);
+    addQuickButton();
     decoratePage();
     addButton();
     runSplash();
