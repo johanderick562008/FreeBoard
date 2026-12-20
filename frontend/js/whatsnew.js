@@ -337,6 +337,11 @@
 
   function guideHtml(){
     return `
+      <div class="ab-site">
+        <span class="ab-site-ic" aria-hidden="true">🌐</span>
+        <div class="ab-site-t"><small>FreeBoard's website</small><a href="https://freeboard.website" target="_blank" rel="noopener">freeboard.website</a></div>
+        <button type="button" class="ab-site-copy" data-copysite>Copy link</button>
+      </div>
       <p class="ab-lead">Everything FreeBoard can do, in a few short steps. Tap a topic to jump to it.</p>
       <div class="ab-toc">${GUIDE.map(g => `<button type="button" data-jump="${g.id}">${g.icon} ${g.title}</button>`).join('')}</div>
       ${GUIDE.map(g => `
@@ -411,6 +416,12 @@
         btn.classList.remove('unseen');
         bg.querySelector('[data-abtab="new"]').classList.remove('unseen');
       }
+      const cp = body.querySelector('[data-copysite]');
+      if (cp) cp.onclick = async () => {
+        try { await navigator.clipboard.writeText('https://freeboard.website'); cp.textContent = 'Copied ✓'; }
+        catch (_) { window.prompt('Copy the link', 'https://freeboard.website'); }
+        setTimeout(() => { cp.textContent = 'Copy link'; }, 1800);
+      };
       body.querySelectorAll('[data-jump]').forEach(j => j.onclick = () =>
         document.getElementById('ab-' + j.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     };

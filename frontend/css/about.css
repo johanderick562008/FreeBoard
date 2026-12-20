@@ -1,0 +1,10 @@
+/* About: the website link at the top of "How to use FreeBoard" */
+.ab-site{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb, var(--free) 10%, var(--panel-2));border:1px solid color-mix(in srgb, var(--free) 35%, var(--line));}
+.ab-site-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);font-size:17px;}
+.ab-site-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.ab-site-t small{font-size:12px;color:var(--mint);}
+.ab-site-t a{font-family:var(--font-display);font-weight:700;font-size:16px;color:var(--free);text-decoration:none;}
+.ab-site-t a:hover{text-decoration:underline;text-underline-offset:3px;}
+.ab-site-copy{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--paper);font-weight:600;font-size:13px;padding:8px 12px;cursor:pointer;}
+.ab-site-copy:hover{border-color:var(--free);}
+.ab-site-copy:focus-visible{outline:2px solid var(--free);outline-offset:2px;}
