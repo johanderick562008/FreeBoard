@@ -31,6 +31,8 @@
   var need = [];
   if (FONT_URL[p.font]) need.push(FONT_URL[p.font]);
   if (theme === 'doomsday') need.push('family=Cinzel:wght@600;700;900');
+  var EDITIONS = ['eclipse', 'aurora', 'nebula'];          // special editions add-on (js/editions.js)
+  if (EDITIONS.indexOf(theme) > -1 && p.font !== 'serif') need.push(FONT_URL.serif);
   if (need.length){
     var l = document.createElement('link');
     l.rel = 'stylesheet';
@@ -43,4 +45,8 @@
   var shown = false;
   try { shown = sessionStorage.getItem('freeboard-dd-splash') === '1'; } catch(e) {}
   if (theme === 'doomsday' && !reduce && !shown) root.setAttribute('data-splash', '');
+  // Eclipse / Aurora / Nebula launch screens: the same rule, one flag per edition.
+  var seShown = false;
+  try { seShown = sessionStorage.getItem('freeboard-se-splash-' + theme) === '1'; } catch(e) {}
+  if (EDITIONS.indexOf(theme) > -1 && !reduce && !seShown) root.setAttribute('data-splash', '');
 })();

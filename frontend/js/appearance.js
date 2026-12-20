@@ -148,6 +148,7 @@
     }
     loadFont(p.font);
     if (p.theme === 'doomsday') loadFont('cinzel');
+    if ((window.FB_EDITIONS || []).includes(p.theme)) loadFont('serif');   // edition labels
   }
 
   // ------------------------------------------------------- Doomsday extras ---
@@ -223,6 +224,19 @@
     setTimeout(() => t.remove(), 600);
   }, { passive: true, capture: true });
 
+  // Special editions add-on (Dec 2026): cards for Eclipse, Aurora and Nebula under Doomsday.
+  const EDITION_CARDS = [
+    ['eclipse', 'ECLIPSE', 'A black sun and burning corona, with its own launch screen and flare tap.',
+      '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#ffb060" opacity=".35"/><circle cx="30" cy="30" r="15" fill="#08060b" stroke="#ffe7b0" stroke-width="1.6"/></svg>'],
+    ['aurora', 'AURORA', 'Northern lights over the mountains, with a rainbow ring and stars on tap.',
+      '<svg viewBox="0 0 60 60"><defs><linearGradient id="apAu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0b0"/><stop offset=".5" stop-color="#4fc8ff"/><stop offset="1" stop-color="#e06ad0"/></linearGradient></defs><circle cx="30" cy="30" r="20" fill="none" stroke="url(#apAu)" stroke-width="2"/><path d="M25 42V19h11M25 30h9" stroke="url(#apAu)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'],
+    ['nebula', 'NEBULA', 'A purple galaxy and a ringed planet, with an orbit and stardust on tap.',
+      '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="31" rx="26" ry="6" fill="none" stroke="#c7b6ff" stroke-opacity=".6" stroke-width="2.5"/><circle cx="30" cy="30" r="12" fill="#4b3aa8"/><circle cx="26" cy="26" r="5" fill="#b8a4ff" opacity=".5"/></svg>'],
+  ].map(([k, t, d, art]) => `<button type="button" class="ap-special ap-se ap-${k}" data-theme-pick="${k}" aria-pressed="false">
+      <span class="ap-sp-art">${art}</span>
+      <span class="ap-sp-txt"><span class="ap-sp-tag">NEW</span><b>${t}</b><small>${d}</small></span>
+      <span class="ck">✓</span></button>`).join('');
+
   // ---------------------------------------------------------------- panel ---
   let saved = load();
   let draft = null;
@@ -252,6 +266,7 @@
           <span class="ap-sp-txt"><span class="ap-sp-tag">LIMITED</span><b>DOOMSDAY</b><small>Smoke and forged iron, with its own launch screen and tap effect.</small></span>
           <span class="ck">✓</span>
         </button>
+        ${EDITION_CARDS}
 
         <div class="ap-label">Themes</div>
         <div class="ap-grid">
@@ -281,7 +296,7 @@
           <button type="button" data-layout-pick="classic" aria-pressed="false">Classic</button>
         </div>
         <p class="ap-note">New: tabs at the bottom on phones, a side menu on laptops, and a You tab. Classic: the original tabs at the top.</p>
-        <p class="ap-note" id="apMotionNote" hidden>Your device is set to reduce motion, so the Doomsday launch screen and tap effect stay off.</p>
+        <p class="ap-note" id="apMotionNote" hidden>Your device is set to reduce motion, so the launch screen and tap effect stay off.</p>
 
         <div class="modal-actions"><button class="btn ghost" type="button" id="apReset">Reset</button><button class="btn primary" type="button" id="apApply">Apply</button></div>
       </div>`;
@@ -318,6 +333,8 @@
         root.setAttribute('data-splash', '');
         runSplash();
       }
+      // Same for the Eclipse / Aurora / Nebula editions (js/editions.js).
+      if (saved.theme !== was && window.fbEditionSplash) window.fbEditionSplash(saved.theme);
     };
     // Closing any other way (✕, Escape, tapping outside) keeps the old look.
     new MutationObserver(() => { if (!bg.classList.contains('show') && draft){ draft = null; apply(saved); } })
@@ -333,7 +350,7 @@
     document.getElementById('apCustomRow').classList.toggle('show', draft.theme === 'custom');
     document.getElementById('apCustomBg').value = draft.custom.bg;
     document.getElementById('apCustomHi').value = draft.custom.hi;
-    document.getElementById('apMotionNote').hidden = !(draft.theme === 'doomsday' && reduceMotion());
+    document.getElementById('apMotionNote').hidden = !((draft.theme === 'doomsday' || (window.FB_EDITIONS || []).includes(draft.theme)) && reduceMotion());
   }
   function open(){
     buildPanel();
