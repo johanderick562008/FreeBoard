@@ -53,6 +53,7 @@
           localStorage.removeItem('freeboard-pending-share');
           localStorage.removeItem('freeboard-install-tip');
         } catch (_) {}
+        window.fbcClear && window.fbcClear();
         location.replace('/deleted');
       } catch (e){
         try { fbLeaving = false; } catch (_) {}

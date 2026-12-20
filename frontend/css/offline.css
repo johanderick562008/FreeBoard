@@ -1,0 +1,22 @@
+/* Works offline (Dec 2026): the banner over a last-known view, and "as of 10:18" on Free now tags */
+.fb-off{
+  display:flex;align-items:center;gap:12px;
+  margin:12px 0 4px;padding:12px 14px;border-radius:16px;
+  background:color-mix(in srgb, var(--free) 13%, var(--panel));
+  border:1px solid color-mix(in srgb, var(--free) 42%, transparent);
+  color:var(--paper);animation:fbOffIn .25s ease;
+}
+.fb-off-ico{flex:none;width:24px;height:24px;fill:none;stroke:var(--free);stroke-width:1.8;stroke-linecap:round}
+.fb-off-ico circle{fill:var(--free);stroke:none}
+.fb-off p{flex:1;margin:0;font-size:14px;line-height:1.4;color:var(--paper-dim)}
+.fb-off p b{color:var(--paper);font-weight:700}
+.fb-off-retry{
+  flex:none;background:none;border:0;padding:8px 4px 8px 10px;font:inherit;font-size:14px;font-weight:600;
+  color:var(--free);cursor:pointer;
+}
+.fb-off-retry:disabled{opacity:.6;cursor:default}
+.fb-off-retry:focus-visible{outline:2px solid var(--free);outline-offset:2px;border-radius:8px}
+html.fb-offline .flip .tag::after{content:var(--fb-asof, "");opacity:.75}
+html.fb-offline .flip{filter:saturate(.75)}
+@keyframes fbOffIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .fb-off{animation:none} }

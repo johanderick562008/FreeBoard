@@ -1,0 +1,81 @@
+/* QR code to add friends (Dec 2026): My code sheet, the scanner, and the person card */
+.fc-head{display:flex;align-items:center;justify-content:center;position:relative;margin:2px 0 2px;min-height:36px}
+.fc-head h3{font:700 20px var(--font-display);margin:0;text-align:center}
+.fc-head .fbn-x{position:absolute;right:-6px;top:0}
+.fc-body{display:flex;flex-direction:column;align-items:stretch}
+.fc-sub{margin:2px 0 16px;text-align:center;color:var(--mint);font-size:14.5px}
+.fc-loading{display:grid;place-items:center;padding:30px 0 40px}
+.fc-sk{display:block;width:210px;height:210px;border-radius:24px}
+
+.fc-qr{position:relative;align-self:center;width:min(232px,62vw);aspect-ratio:1;padding:16px;box-sizing:border-box;
+  background:#fff;border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08)}
+.fc-qr-svg{display:block;width:100%;height:100%}
+.fc-qr-svg path{fill:#14201a}
+.fc-badge{position:absolute;left:50%;top:50%;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center;
+  background:#14201a;color:var(--free);border:3px solid #fff;outline:2px solid #14201a;border-radius:24%;
+  font:800 clamp(18px,5.4vw,24px)/1 var(--font-display)}
+.fc-who{display:flex;flex-direction:column;align-items:center;margin:16px 0 18px;gap:2px}
+.fc-who b{font:700 18px var(--font-display);color:var(--paper)}
+.fc-who span{color:var(--mint);font-size:14px}
+.fc-row{display:flex;gap:10px}
+.fc-row .fbn-btn{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.fc-row .fbn-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fc-row .sh-btn2{border-radius:12px}
+.fc-note{margin:14px 4px 2px;text-align:center;color:var(--mint);font-size:13px;line-height:1.5}
+.fc-reset{background:none;border:0;padding:4px 2px;font:inherit;font-weight:600;color:var(--paper-dim);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fc-reset[data-sure="1"]{color:var(--busy);text-decoration:none}
+
+/* the person behind a code */
+.fc-person{display:flex;align-items:center;gap:14px}
+.fc-pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fc-pt b{font:700 17px var(--font-display);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-pt span{font-size:13.5px;color:var(--mint)}
+.fc-add{flex:none;border:0;border-radius:14px;padding:12px 20px;background:var(--free);color:#20260c;font:700 16px var(--font-body);cursor:pointer}
+.fc-add:disabled{opacity:.6;cursor:default}
+.fc-state{flex:none;font:600 14px var(--font-body);color:var(--mint)}
+.fc-state.ok{color:var(--free)}
+
+/* scanner */
+.fc-scanner{position:fixed;inset:0;z-index:320;background:#080b09;color:#fff;overflow:hidden;animation:fbnFade .15s ease}
+.fc-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fc-shade{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 40%, transparent 0 150px, rgba(0,0,0,.55) 230px),linear-gradient(rgba(0,0,0,.55),transparent 22%,transparent 70%,rgba(0,0,0,.6))}
+.fc-scanner.no-cam .fc-shade{background:radial-gradient(circle at 50% 38%, #2b3430, #080b09 70%)}
+.fc-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(12px + env(safe-area-inset-top)) 12px 12px}
+.fc-top h3{margin:0;font:700 18px var(--font-display);text-align:center;flex:1}
+.fc-ibtn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer}
+.fc-ibtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.fc-ibtn[aria-pressed="true"]{background:var(--free);color:#20260c}
+.fc-ibtn[hidden]{display:grid;visibility:hidden}
+.fc-ibtn:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+.fc-frame{position:absolute;left:50%;top:40%;width:min(260px,68vw);aspect-ratio:1;transform:translate(-50%,-50%)}
+.fc-frame i{position:absolute;width:44px;height:44px;border:4px solid var(--free);transition:transform .2s ease}
+.fc-frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:18px}
+.fc-frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:18px}
+.fc-frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:18px}
+.fc-frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:18px}
+.fc-scanner.got .fc-frame i:nth-child(1){transform:translate(8px,8px)}
+.fc-scanner.got .fc-frame i:nth-child(2){transform:translate(-8px,8px)}
+.fc-scanner.got .fc-frame i:nth-child(3){transform:translate(8px,-8px)}
+.fc-scanner.got .fc-frame i:nth-child(4){transform:translate(-8px,-8px)}
+.fc-line{position:absolute;left:6%;right:6%;top:8%;height:2px;border-radius:2px;background:var(--free);
+  box-shadow:0 0 14px 2px color-mix(in srgb, var(--free) 60%, transparent);animation:fcScan 2.2s ease-in-out infinite alternate}
+.fc-scanner.no-cam .fc-line{display:none}
+@keyframes fcScan{to{top:92%}}
+.fc-hint{position:absolute;left:0;right:0;text-shadow:0 1px 6px rgba(0,0,0,.8);top:calc(40% + min(130px,34vw) + 22px);margin:0;text-align:center;font-size:14.5px;color:rgba(255,255,255,.78)}
+.fc-bottom{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+.fc-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;color:var(--paper);
+  box-shadow:0 12px 40px rgba(0,0,0,.45);animation:fcUp .22s ease}
+.fc-msg{margin:0;text-align:center;color:var(--paper-dim);font-size:14.5px}
+.fc-cam p{margin:0 0 12px;color:var(--paper-dim);font-size:14px;line-height:1.5;text-align:center}
+@keyframes fcUp{from{transform:translateY(14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){ .fc-line{animation:none;top:50%} .fc-card,.fc-scanner{animation:none} .fc-frame i{transition:none} }
+
+/* People tab: scan button beside the search box */
+.addbar{flex-wrap:nowrap}
+.addbar .search-box{flex:1;min-width:0}
+.fc-scanbtn{flex:none;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);display:grid;place-items:center;cursor:pointer}
+.fc-scanbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fc-scanbtn:hover{border-color:var(--accent)}
+.fc-scanbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -201,6 +201,7 @@
         <button type="button" class="btn primary" id="nlAddFriends">${svg('adduser', 'nl-ico sm')} Add friends</button>
       </div>
       <div class="nl-menu">
+        <button type="button" data-go="mycode"><svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span><b>My FreeBoard code</b><small>Friends scan it to add you, or scan theirs</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="timetable">${svg('grid')}<span><b>My timetable</b><small>View and edit your week, or copy a friend’s</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="share">${svg('link')}<span><b>Share my timetable</b><small>Send your class a link to copy it</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="periods">${svg('clock')}<span><b>Period times</b><small>When each period starts and ends</small></span>${svg('chev', 'nl-ico sm')}</button>
@@ -223,7 +224,8 @@
     panel.querySelectorAll('[data-net]').forEach(b => b.onclick = () => openNetwork(b.dataset.net));
     panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
-      if (g === 'timetable') showPerson(me.id);
+      if (g === 'mycode') window.fbOpenMyCode && window.fbOpenMyCode();
+      else if (g === 'timetable') showPerson(me.id);
       else if (g === 'periods') openPeriodSettingsModal();
       else if (g === 'privacy') window.fbOpenPrivacy && window.fbOpenPrivacy();
       else if (g === 'appearance') document.getElementById('appearanceBtn')?.click();

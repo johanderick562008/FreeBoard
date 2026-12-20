@@ -13,7 +13,42 @@ function fbGo(url) {
 const fbHere = () => encodeURIComponent(location.pathname + location.search);
 const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-in", "1") : localStorage.removeItem("freeboard-signed-in"); } catch (_) {} };
 
+// Works offline (Dec 2026): every page of data the app reads (GET) is kept on this phone, so with
+// no signal FreeBoard shows the last-known view with a banner instead of an empty screen.
+// Saved under "fbc:" keys and wiped on log out, sign out and account delete.
+const FBC = "fbc:";
+const FBC_SKIP = /^\/(status|users\/search|users\/code\/|users\/me\/code|shares\/)/;
+const fbcKey = (path) => FBC + path;
+function fbcSave(path, data) {
+  if (FBC_SKIP.test(path) || (path === "/auth/me" && (!data || data.pending))) return;
+  const v = JSON.stringify({ t: Date.now(), d: data });
+  if (v.length > 400000) return;
+  try { localStorage.setItem(fbcKey(path), v); }
+  catch (_) { fbcClear(); try { localStorage.setItem(fbcKey(path), v); } catch (__) {} }
+}
+function fbcLoad(path) {
+  try {
+    let raw = localStorage.getItem(fbcKey(path));
+    if (!raw && path.includes("?")) {
+      // e.g. /schedule/live?day=…&slot_index=…: the latest saved answer for the same page
+      const base = fbcKey(path.split("?")[0]) + "?";
+      let best = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(base)) { const r = localStorage.getItem(k); const t = JSON.parse(r).t; if (!best || t > best.t) best = { t, r }; }
+      }
+      raw = best && best.r;
+    }
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+function fbcClear() {
+  try { Object.keys(localStorage).filter(k => k.startsWith(FBC)).forEach(k => localStorage.removeItem(k)); } catch (_) {}
+}
+window.fbcClear = fbcClear;
+
 async function api(path, options = {}) {
+  const isGet = !options.method || options.method === "GET";
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -25,6 +60,8 @@ async function api(path, options = {}) {
       },
     });
   } catch (e) {
+    const saved = isGet ? fbcLoad(path) : null;
+    if (saved) { window.fbNet && window.fbNet.cached(saved.t); return saved.d; }   // last-known view
     window.fbNet && window.fbNet.suspect();          // shows "You're offline" if the server is unreachable
     throw new Error("You're offline. Check your internet and try again.");
   }
@@ -35,11 +72,12 @@ async function api(path, options = {}) {
     if (j.maintenance) return fbGo(`/maintenance?from=${fbHere()}`);
   }
   if (res.status === 401) {
+    fbcClear();
     // someone who was signed in sees "You've been signed out"; a new visitor just gets the sign-in page
     let was = false; try { was = !!localStorage.getItem("freeboard-signed-in"); } catch (_) {}
     return fbGo(was ? `/signed-out` : "/");
   }
-  if (res.status === 403 && res.headers.get("X-FB-Paused")) return fbGo("/paused");
+  if (res.status === 403 && res.headers.get("X-FB-Paused")) { fbcClear(); return fbGo("/paused"); }
   if (path === "/auth/me" && res.status === 429) return fbGo(`/slow-down?wait=${res.headers.get("Retry-After") || 30}&from=${fbHere()}`);
   if (path === "/auth/me" && res.status >= 500) {
     const j = await res.clone().json().catch(() => ({}));
@@ -63,12 +101,13 @@ async function api(path, options = {}) {
   if (res.status === 204) return null;
   const data = await res.json();
   if (path === "/auth/me" && data && !data.pending) fbSignedIn(true);
+  if (isGet) fbcSave(path, data);
   return data;
 }
 
 const Api = {
   me: () => api("/auth/me"),
-  logout: () => { fbSignedIn(false); return fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }); },
+  logout: () => { fbSignedIn(false); fbcClear(); return fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }); },
   setUsername: (username, display_name) => api("/users/username", { method: "POST", body: JSON.stringify(display_name ? { username, display_name } : { username }) }),
   updateMyName: (display_name) => api("/users/me", { method: "PATCH", body: JSON.stringify({ display_name }) }),
   setAvatar: (avatar) => api("/users/me/avatar", { method: "PATCH", body: JSON.stringify({ avatar }) }),   // "" = initials
@@ -124,5 +163,10 @@ const Api = {
   reactNote: (id, emoji) => api(`/notes/${id}/reaction`, { method: "PUT", body: JSON.stringify({ emoji }) }),
   unreactNote: (id) => api(`/notes/${id}/reaction`, { method: "DELETE" }),
   closeFriends: () => api("/notes/close-friends"),
+  // QR codes to add friends (friend-code.js)
+  myCode: () => api("/users/me/code"),
+  resetMyCode: () => api("/users/me/code/reset", { method: "POST" }),
+  lookCode: (code) => api("/users/code/" + encodeURIComponent(code)),
+  addByCode: (code) => api("/users/code/" + encodeURIComponent(code) + "/add", { method: "POST" }),
   setCloseFriends: (user_ids) => api("/notes/close-friends", { method: "PUT", body: JSON.stringify({ user_ids }) }),
 };

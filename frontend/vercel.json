@@ -20,5 +20,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/add/:code",
+      "destination": "/app?add=:code",
+      "permanent": false
+    }
   ]
 }

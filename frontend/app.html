@@ -35,6 +35,8 @@
 <link rel="stylesheet" href="css/tt-tools.css">
 <link rel="stylesheet" href="css/account.css">
 <link rel="stylesheet" href="css/subjects.css">
+<link rel="stylesheet" href="css/offline.css">
+<link rel="stylesheet" href="css/friend-code.css">
 <script src="js/theme-boot.js"></script>
 </head>
 <body>
@@ -88,6 +90,7 @@
 
     <div class="addbar">
       <input class="search-box" id="userSearch" placeholder="Search by username or name…">
+      <button type="button" class="fc-scanbtn" id="scanCodeBtn" aria-label="Scan a friend's QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>
     </div>
     <div class="search-results" id="searchResults"></div>
 
@@ -351,5 +354,6 @@
 <script src="js/tt-tools.js"></script>
 <script src="js/account.js"></script>
 <script src="js/subjects.js"></script>
+<script src="js/friend-code.js"></script>
 </body>
 </html>
