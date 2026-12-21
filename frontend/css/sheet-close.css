@@ -1,0 +1,7 @@
+/* ✕ added to sheets that didn't have one (js/sheet-close.js) */
+.fbn-sheet{position:relative}
+.sc-x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:var(--panel-2,rgba(255,255,255,.06));
+  color:var(--paper-dim,#ccc);font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.sc-x:hover{color:var(--paper);background:var(--line)}
+.sc-x:focus-visible{outline:2px solid var(--free);outline-offset:2px}
+.fbn-sheet:has(> .sc-x) .ft-h,.fbn-sheet:has(> .sc-x) .qt-head{padding-right:44px}
