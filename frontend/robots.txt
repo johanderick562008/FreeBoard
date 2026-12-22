@@ -1,0 +1,10 @@
+# FreeBoard: only the public pages are for search engines
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /terms
+Disallow: /app
+Disallow: /t/
+Disallow: /add/
+Disallow: /share
+Disallow: /api/

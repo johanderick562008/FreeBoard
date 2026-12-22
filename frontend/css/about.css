@@ -8,3 +8,5 @@
 .ab-site-copy{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--paper);font-weight:600;font-size:13px;padding:8px 12px;cursor:pointer;}
 .ab-site-copy:hover{border-color:var(--free);}
 .ab-site-copy:focus-visible{outline:2px solid var(--free);outline-offset:2px;}
+.ab-legal{margin:8px 2px 0;font-size:12.5px;color:var(--mint)}
+.ab-legal a{color:var(--paper-dim);text-decoration:underline;text-underline-offset:2px}

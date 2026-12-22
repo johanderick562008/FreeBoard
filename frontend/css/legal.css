@@ -1,0 +1,23 @@
+/* Privacy and Terms pages (Dec 2026) */
+:root{--bg:#101d17;--panel:#16261e;--line:#33493c;--paper:#f4efe1;--dim:#c9d6cc;--mint:#8fb3a0;--free:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#1b3328 0%,var(--bg) 60%) fixed,var(--bg);color:var(--paper);font:16px/1.7 Inter,system-ui,sans-serif}
+.lg{max-width:720px;margin:0 auto;padding:28px 22px calc(60px + env(safe-area-inset-bottom))}
+.lg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}
+.lg-brand{display:flex;align-items:center;gap:9px;font:700 19px 'Space Grotesk',sans-serif;color:var(--paper);text-decoration:none}
+.lg-brand i{width:10px;height:10px;border-radius:50%;background:var(--free);box-shadow:0 0 10px var(--free)}
+.lg-top nav{display:flex;gap:6px}
+.lg-top nav a{color:var(--dim);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid transparent}
+.lg-top nav a[aria-current="page"]{border-color:var(--line);color:var(--paper)}
+h1{font:700 clamp(32px,7vw,44px)/1.1 'Space Grotesk',sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+.lg-date{color:var(--mint);font-size:14px;margin:0 0 26px}
+.lg-sum{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--free);border-radius:14px;padding:16px 18px;margin:0 0 30px}
+.lg-sum p{margin:0}.lg-sum ul{margin:8px 0 0;padding-left:20px}
+h2{font:700 20px/1.3 'Space Grotesk',sans-serif;margin:34px 0 8px}
+p,li{color:var(--dim)} strong{color:var(--paper)}
+ul{padding-left:22px} li{margin:4px 0}
+a{color:var(--free)}
+.lg-contact{font-weight:600}
+.lg-foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mint);display:flex;gap:14px;flex-wrap:wrap}
+.lg-foot a{color:var(--dim)}
+a:focus-visible{outline:2px solid var(--free);outline-offset:3px;border-radius:6px}

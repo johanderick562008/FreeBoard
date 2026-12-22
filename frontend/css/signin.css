@@ -36,3 +36,8 @@
   .si h1{font-size:36px}.si-lead{font-size:14px;margin-top:8px}.si-cta{padding-top:16px}
 }
 @media (prefers-reduced-motion:reduce){ .si-p,.si-nb{animation:none;opacity:1;transform:none} .si-nb{transform:translateX(-50%)} }
+
+/* links to Terms and Privacy under the sign-in button (Dec 2026) */
+.si-legal{font-size:12px;line-height:1.5;color:var(--mint);margin:8px 0 0;opacity:.85}
+.si-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.si-legal a:hover{color:var(--paper)}

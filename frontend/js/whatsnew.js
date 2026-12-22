@@ -343,6 +343,7 @@
         <div class="ab-site-t"><small>FreeBoard's website</small><a href="https://freeboard.website" target="_blank" rel="noopener">freeboard.website</a></div>
         <button type="button" class="ab-site-copy" data-copysite>Copy link</button>
       </div>
+      <p class="ab-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of use</a></p>
       <p class="ab-lead">Everything FreeBoard can do, in a few short steps. Tap a topic to jump to it.</p>
       <div class="ab-toc">${GUIDE.map(g => `<button type="button" data-jump="${g.id}">${g.icon} ${g.title}</button>`).join('')}</div>
       ${GUIDE.map(g => `
