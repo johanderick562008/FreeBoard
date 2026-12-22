@@ -22,7 +22,10 @@ from .routers import auth, users, timetable, schedule, settings as settings_rout
 # production migrations, this is just a dev-convenience fallback.
 #Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="FreeBoard API")
+# /docs and /openapi.json list every endpoint: handy locally, hidden on the live site (Dec 2026)
+_dev = settings.ENV == "development"
+app = FastAPI(title="FreeBoard API", docs_url="/docs" if _dev else None,
+              redoc_url="/redoc" if _dev else None, openapi_url="/openapi.json" if _dev else None)
 
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter

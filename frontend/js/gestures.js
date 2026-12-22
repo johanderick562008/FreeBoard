@@ -60,19 +60,18 @@
     return null;
   }
 
-  const LOCK = 24;                                           // px sideways before a swipe starts
   let drag = null;
   let settling = null;                                       // the last swipe's slide-into-place, still running
   document.addEventListener('touchstart', (e) => {
     if (settling) settling.finish();                         // a fast second swipe: snap the first one home now, then start fresh
     if (!swipeOn() || !isNew() || !isPhone() || e.touches.length !== 1 || anyPopup()) return;
     const t = e.touches[0];
-    if (t.clientX < 24 || t.clientX > innerWidth - 24) return;      // leave the phone's own edge-swipe (back) alone
+    if (t.clientX < 16 || t.clientX > innerWidth - 16) return;      // leave the phone's own edge-swipe (back) alone
     if (never(e.target)) return;
     const tabs = tabsInOrder();
     const cur = tabs.findIndex(b => b.classList.contains('active'));
     if (cur < 0) return;
-    drag = { x0: t.clientX, y0: t.clientY, t0: Date.now(), dx: 0, axis: null, hist: [], tabs, cur, next: null, nextIdx: -1, sc: sideScroller(e.target) };
+    drag = { x0: t.clientX, y0: t.clientY, t0: Date.now(), dx: 0, axis: null, tabs, cur, next: null, nextIdx: -1, sc: sideScroller(e.target) };
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
@@ -80,21 +79,15 @@
     const t = e.touches[0];
     const dx = t.clientX - drag.x0, dy = t.clientY - drag.y0;
     if (!drag.axis){
-      // Calmer, WhatsApp-like: a small or slanted movement is treated as scrolling, not a tab swipe.
-      // It only becomes a swipe after 24px sideways that is clearly more sideways than up/down.
-      if (Math.abs(dx) < LOCK && Math.abs(dy) < LOCK) return;
-      drag.axis = Math.abs(dx) >= LOCK && Math.abs(dx) > Math.abs(dy) * 2 ? 'x' : 'y';
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
       if (drag.axis === 'y'){ drag = null; return; }
       const sc = drag.sc;
       if (sc && (dx < 0 ? sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2 : sc.scrollLeft > 2)){ drag = null; return; }   // let the table scroll
-      drag.off = dx < 0 ? -LOCK : LOCK;                     // start moving from here, so the page doesn't jump
       startDrag();
     }
     e.preventDefault();                                     // we're swiping, not scrolling
-    moveDrag(dx - drag.off);
-    const now = Date.now();                                 // finger speed over the last ~100ms (for flicks)
-    drag.hist.push({ x: t.clientX, t: now });
-    while (drag.hist.length > 2 && now - drag.hist[0].t > 100) drag.hist.shift();
+    moveDrag(dx);
   }, { passive: false });
 
   document.addEventListener('touchend', endDrag);
@@ -139,11 +132,8 @@
     if (!drag) return;
     const d = drag; drag = null;
     if (!d.axis) return;
-    const W = wrap.clientWidth, h = d.hist, h0 = h[0], h1 = h[h.length - 1];
-    // speed in the swipe's own direction at the moment of letting go (px per ms)
-    const v = h.length > 1 ? ((h1.x - h0.x) * -d.dir) / Math.max(1, h1.t - h0.t) : 0;
-    // Change tab only after dragging ~40% of the screen, or a real flick (fast AND at least 70px).
-    const go = !cancel && d.next && (Math.abs(d.dx) > W * 0.4 || (v > 0.5 && Math.abs(d.dx) > 70));
+    const W = wrap.clientWidth, v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t0);
+    const go = !cancel && d.next && (Math.abs(d.dx) > W * 0.28 || (v > 0.45 && Math.abs(d.dx) > 40));
     const ease = 'transform .2s cubic-bezier(.2,.8,.2,1)';
     d.curPanel.style.transition = ease;
     if (d.next) d.next.style.transition = ease;
@@ -299,7 +289,7 @@
       return w.length > 6 ? w.slice(0, 5) + '.' : w;
     };
     const strip = parts.map((p, i) => p.gap
-      ? `<div class="gs-b gap ${i === nowIdx ? 'now' : ''}" title="${p.label}: ${fmt(p.start)} – ${fmt(p.end)}" aria-label="${p.label}"></div>`
+      ? `<div class="gs-b gap ${i === nowIdx ? 'now' : ''}" title="${escName(p.label)}: ${fmt(p.start)} – ${fmt(p.end)}" aria-label="${escName(p.label)}"></div>`
       : `<div class="gs-b ${p.free ? 'free' : p.set ? 'cls' : 'unset'} ${i === nowIdx ? 'now' : ''}" title="${fmt(p.start)} – ${fmt(p.end)}: ${esc(p.label)}"><span>${esc(p.free ? 'Free' : p.set ? short(p.label) : '–')}</span><i>${fmt(p.start)}</i></div>`).join('');
 
     // summary

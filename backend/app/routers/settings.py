@@ -4,7 +4,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
+from pydantic import field_validator, BaseModel, Field
 
 from ..database import get_db
 from ..models import User
@@ -25,9 +25,19 @@ DEFAULT_SLOTS = [
 
 
 class PeriodSlot(BaseModel):
-    start: str
-    end: str
-    label: str
+    start: str = Field(pattern=r"^\d{1,2}:\d{2}$")
+    end: str = Field(pattern=r"^\d{1,2}:\d{2}$")
+    label: str = Field(max_length=40)
+
+    # Period names are shown to friends and copied through class links, so no HTML
+    # characters (Dec 2026 security pass).
+    @field_validator("label")
+    @classmethod
+    def _plain_label(cls, v: str) -> str:
+        v = v.strip()
+        if any(c in v for c in '<>"`'):
+            raise ValueError("Period names can't contain < > \" or `.")
+        return v
 
 
 class PeriodSlotsUpdate(BaseModel):

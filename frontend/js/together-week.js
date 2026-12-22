@@ -41,13 +41,13 @@ function drawTogetherWeek(){
   if (max >= 2) DAYS.forEach(day => (twData[day] || []).forEach((c, i) => { if (c.free.length === max) best.push({ day, i }); }));
   const isBest = (day, i) => best.some(b => b.day === day && b.i === i);
   let grid = `<div class="tw-grid" style="grid-template-columns:40px repeat(${SLOTS.length},minmax(0,1fr))" role="grid" aria-label="Free people per period this week"><span></span>`;
-  grid += SLOTS.map(s => `<span class="tw-h">${s.start || s.label}</span>`).join('');
+  grid += SLOTS.map(s => `<span class="tw-h">${escName(s.start || s.label)}</span>`).join('');
   DAYS.forEach(day => {
     grid += `<span class="tw-d">${day.slice(0, 3)}</span>`;
     (twData[day] || []).forEach((cell, i) => {
       const n = cell.free.length;
       const sel = twSel && twSel.day === day && twSel.i === i;
-      const label = `${day} ${SLOTS[i]?.label || ''}: ${n} of ${total} free`;
+      const label = escName(`${day} ${SLOTS[i]?.label || ''}: ${n} of ${total} free`);
       const top = isBest(day, i);
       grid += `<button type="button" class="tw-c${n === total ? ' all' : ''}${top ? ' best' : ''}${sel ? ' sel' : ''}" data-day="${day}" data-i="${i}"
                  style="${twCellStyle(n, total)}" aria-label="${label}${top ? ', best time' : ''}" aria-pressed="${sel}">${n || ''}</button>`;
@@ -65,7 +65,7 @@ function drawTogetherWeek(){
     const free = cell.free.map(id => `<span class="chip free">${twName(id)}</span>`).join('');
     const busy = cell.busy.map(b => `<span class="chip">${twName(b.user_id)} — ${escName(b.label || 'Not set')}</span>`).join('');
     detail = `<div class="tw-detail" aria-live="polite">
-      <div class="tw-dt"><b>${twSel.day} · ${SLOTS[twSel.i]?.label || ''}</b><span>${cell.free.length} of ${total} free</span></div>
+      <div class="tw-dt"><b>${twSel.day} · ${escName(SLOTS[twSel.i]?.label || '')}</b><span>${cell.free.length} of ${total} free</span></div>
       ${free ? `<div class="tw-lb">FREE</div><div class="tw-row">${free}</div>` : ''}
       ${busy ? `<div class="tw-lb">IN CLASS</div><div class="tw-row">${busy}</div>` : ''}
     </div>`;

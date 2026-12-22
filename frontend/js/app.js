@@ -158,7 +158,7 @@ function renderMeBox(){
         <span id="myNameText">${escName(me.display_name)}</span>
         <button class="name-edit-btn" id="editMyNameBtn" title="Edit your name">✎</button>
       </div>
-      <a href="#" class="logout" id="logoutLink">@${me.username} · log out</a>
+      <a href="#" class="logout" id="logoutLink">@${escName(me.username)} · log out</a>
       <div id="netStats"></div>
     </div>`;
   if (typeof renderNetStats === 'function') renderNetStats();   // network.js: private board counts
@@ -475,7 +475,7 @@ async function renderLiveForDay(now, scheduleDay, displayDay){
   badge.textContent='CLASSES ON'; badge.classList.remove('off');
   const followNote = scheduleDay !== displayDay
     ? ` <span style="opacity:.65;font-size:.85em;">(following ${scheduleDay}'s timetable)</span>` : '';
-  slotLine.innerHTML = `${displayDay} · <b>${SLOTS[idx].label}</b>${followNote}`;
+  slotLine.innerHTML = `${displayDay} · <b>${escName(SLOTS[idx].label)}</b>${followNote}`;
 
   const data = groupFilterLive(await Api.live(scheduleDay, idx));
   countEl.textContent = `${data.free.length} / ${data.free.length + data.busy.length} free`;
@@ -536,7 +536,7 @@ function renderBrowseDayPills(){
 }
 function renderBrowseSlotPills(){
   const el = document.getElementById('browseSlots');
-  el.innerHTML = SLOTS.map((s,i)=>`<button class="pill slot ${i===selectedSlot?'sel':''}" data-i="${i}">${s.label}</button>`).join('');
+  el.innerHTML = SLOTS.map((s,i)=>`<button class="pill slot ${i===selectedSlot?'sel':''}" data-i="${i}">${escName(s.label)}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ selectedSlot=parseInt(b.dataset.i); renderBrowseSlotPills(); loadBrowse(); });
 }
 async function loadBrowse(){
@@ -750,7 +750,7 @@ async function renderDetail(){
     if (dl) dl.innerHTML = subjects.map(s=>`<option value="${escName(s)}">`).join('');
   }
 
-  let thead = '<tr><th>Day</th>' + viewSlots.map(s=>`<th>${s.label}</th>`).join('') + '</tr>';
+  let thead = '<tr><th>Day</th>' + viewSlots.map(s=>`<th>${escName(s.label)}</th>`).join('') + '</tr>';
   let rows = DAYS.map(day=>{
     const cells = viewSlots.map((s,i)=>{
       const e = map[`${day}|${i}`];
@@ -874,7 +874,7 @@ async function renderTogetherResults(){
   let html='', any=false;
   DAYS.forEach(day=>{
     const idxs = data[day] || [];
-    if (idxs.length){ any=true; html += `<div class="dayblock"><h4>${day}</h4>${idxs.map(i=>`<span class="slotcard">🕒 ${SLOTS[i].label}</span>`).join('')}</div>`; }
+    if (idxs.length){ any=true; html += `<div class="dayblock"><h4>${day}</h4>${idxs.map(i=>`<span class="slotcard">🕒 ${escName(SLOTS[i].label)}</span>`).join('')}</div>`; }
   });
   el.innerHTML = any ? html : '<div class="empty-note">No common free period this week.</div>';
 }
