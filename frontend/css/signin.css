@@ -41,3 +41,18 @@
 .si-legal{font-size:12px;line-height:1.5;color:var(--mint);margin:8px 0 0;opacity:.85}
 .si-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .si-legal a:hover{color:var(--paper)}
+
+/* Last used account on this phone (Dec 2026) */
+.lu{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;margin-bottom:12px;text-align:left}
+.lu-k{font-size:11.5px;letter-spacing:.02em;color:var(--mint);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.lu-k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--free,#ffd23f);box-shadow:0 0 8px var(--free,#ffd23f)}
+.lu-row{display:flex;align-items:center;gap:12px}
+.lu-av{flex:none;border-radius:50%;outline:3px solid var(--free,#ffd23f);outline-offset:2px;line-height:0}
+.lu-t{min-width:0}.lu-t b{display:block;color:var(--paper);font-size:16px}
+.lu-t span{display:block;color:var(--paper-dim,#c9d6cc);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lu-x{margin-left:auto;flex:none;background:none;border:0;padding:8px 2px;color:var(--mint);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.lu-x:hover{color:var(--paper)}
+.lu-alt{display:block;text-align:center;margin:12px 0 2px;padding:6px;color:var(--paper);font-size:14px;font-weight:600;text-decoration:none}
+.lu-alt span{color:var(--mint);font-weight:400}
+.lu-alt:hover{text-decoration:underline;text-underline-offset:3px}
+.lu-x:focus-visible,.lu-alt:focus-visible{outline:2px solid var(--free,#ffd23f);outline-offset:2px;border-radius:6px}

@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from authlib.integrations.starlette_client import OAuth
@@ -25,9 +26,17 @@ oauth.register(
 
 
 @router.get("/google/login", dependencies=[Depends(limit("login_start", 30, 60))])
-async def google_login(request: Request):
-    # Authlib handles the CSRF `state` param for us as part of the OAuth flow
-    return await oauth.google.authorize_redirect(request, settings.GOOGLE_REDIRECT_URI)
+async def google_login(request: Request, hint: str = "", choose: int = 0):
+    # Authlib handles the CSRF `state` param for us as part of the OAuth flow.
+    # Last used account (Dec 2026): ?hint=<email> asks Google to suggest that account;
+    # ?choose=1 always shows Google's account chooser ("Use a different Google account").
+    extra = {}
+    hint = (hint or "").strip()
+    if hint and len(hint) <= 254 and re.fullmatch(r"[^@\s<>\"]+@[^@\s<>\"]+\.[^@\s<>\"]+", hint):
+        extra["login_hint"] = hint
+    if choose:
+        extra["prompt"] = "select_account"
+    return await oauth.google.authorize_redirect(request, settings.GOOGLE_REDIRECT_URI, **extra)
 
 
 def _signed_in_user_id(request: Request):

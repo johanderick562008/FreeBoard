@@ -100,7 +100,11 @@ async function api(path, options = {}) {
   }
   if (res.status === 204) return null;
   const data = await res.json();
-  if (path === "/auth/me" && data && !data.pending) fbSignedIn(true);
+  if (path === "/auth/me" && data && !data.pending){
+    fbSignedIn(true);
+    // Last used account: remembered on this phone only, shown on the sign-in page next time
+    try { localStorage.setItem("freeboard-last-account", JSON.stringify({ id: data.id, name: data.display_name, email: data.email, avatar: data.avatar_url || "" })); } catch (_) {}
+  }
   if (isGet) fbcSave(path, data);
   return data;
 }

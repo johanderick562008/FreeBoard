@@ -52,6 +52,7 @@
           localStorage.removeItem('freeboard-signed-in');
           localStorage.removeItem('freeboard-pending-share');
           localStorage.removeItem('freeboard-install-tip');
+          localStorage.removeItem('freeboard-last-account');
         } catch (_) {}
         window.fbcClear && window.fbcClear();
         location.replace('/deleted');

@@ -1,7 +1,53 @@
 // Sign-in page: the Google button link and the example friends cloud
 // (moved out of index.html so the page needs no inline scripts, Dec 2026)
 const API_BASE = "/api";   // forwarded to the backend by vercel.json
-document.getElementById('googleBtn').href = `${API_BASE}/auth/google/login`;
+const gBtn = document.getElementById('googleBtn');
+gBtn.href = `${API_BASE}/auth/google/login`;
+
+// Last used account (Dec 2026): if someone signed in on this phone before, show who,
+// and make the button suggest that same Google account.
+const LAST_KEY = 'freeboard-last-account';
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function maskEmail(e){
+  const [u, d] = String(e || '').split('@');
+  if (!d) return '';
+  return (u.length <= 2 ? u[0] + '•' : u[0] + '•'.repeat(Math.min(7, u.length - 2)) + u[u.length - 1]) + '@' + d;
+}
+function showLastUsed(){
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (_) {}
+  document.getElementById('luCard')?.remove();
+  document.getElementById('luAlt')?.remove();
+  const label = gBtn.lastChild;
+  if (!last || !last.email || !last.name){
+    label.textContent = ' Continue with Google';
+    gBtn.href = `${API_BASE}/auth/google/login`;
+    return;
+  }
+  const first = String(last.name).trim().split(/\s+/)[0];
+  const card = document.createElement('div');
+  card.className = 'lu'; card.id = 'luCard';
+  card.innerHTML = `<p class="lu-k">Last used on this phone</p>
+    <div class="lu-row">
+      <span class="lu-av">${typeof avatarHTML === 'function' ? avatarHTML({ id: last.id, display_name: last.name, avatar_url: last.avatar }, 46) : ''}</span>
+      <span class="lu-t"><b>${esc(last.name)}</b><span>${esc(maskEmail(last.email))}</span></span>
+      <button type="button" class="lu-x" aria-label="Not you? Forget this account on this phone">Not you?</button>
+    </div>`;
+  gBtn.before(card);
+  card.querySelector('.lu-x').onclick = () => {
+    try { localStorage.removeItem(LAST_KEY); } catch (_) {}
+    showLastUsed();
+    gBtn.focus();
+  };
+  label.textContent = ' Continue as ' + first;
+  gBtn.href = `${API_BASE}/auth/google/login?hint=${encodeURIComponent(last.email)}`;
+  const alt = document.createElement('a');
+  alt.className = 'lu-alt'; alt.id = 'luAlt';
+  alt.href = `${API_BASE}/auth/google/login?choose=1`;
+  alt.innerHTML = 'Use a different Google account <span aria-hidden="true">›</span>';
+  gBtn.after(alt);
+}
+showLastUsed();
 
 // [avatar, name, free now?, note, x (%), y (px), size]
 const PEOPLE = [
