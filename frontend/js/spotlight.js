@@ -5,8 +5,10 @@
 // TO ANNOUNCE A NEW FEATURE: add one line to the top of FEATURES below with a new id.
 // Everyone (new and existing users) will see it; old ones they finished never come back.
 (function(){
+  const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
-    { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.' },
+    { id: 'christmas-2026-12', target: '#nlTheme', title: 'Merry Christmas! 🎄', text: 'This special theme is here until 7 January. Tap here to change it any time. Your own theme comes back after that.', when: onXmas },
+    { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.', when: () => !onXmas() },
     { id: 'your-subjects-2026-12', target: '#subjBar .sp-chip[data-s]', title: 'Tap, don’t type', text: 'Tap your periods, then tap a subject to fill them. ✎ Edit adds your subjects.' },
     { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
     { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
@@ -34,7 +36,7 @@
 
   let bubble = null, current = null, targetEl = null, countedThisLoad = new Set(), skippedThisLoad = new Set(), timer = 0;
 
-  const pending = () => FEATURES.filter(f => !rec(f.id).done && !skippedThisLoad.has(f.id) && (rec(f.id).shown < MAX_SHOWS || countedThisLoad.has(f.id)));
+  const pending = () => FEATURES.filter(f => (!f.when || f.when()) && !rec(f.id).done && !skippedThisLoad.has(f.id) && (rec(f.id).shown < MAX_SHOWS || countedThisLoad.has(f.id)));
 
   function visible(el){
     if (!el) return false;
@@ -43,7 +45,7 @@
   }
   function pageIsReady(){
     if (root.hasAttribute('data-splash')) return false;                 // Doomsday launch screen playing
-    if (document.querySelector('.modal-bg.show, .fbn-bg')) return false; // a popup or note sheet is open
+    if (document.querySelector('.modal-bg.show, .fbn-bg, .xm-fly')) return false; // a popup or note sheet is open
     const tabs = document.querySelector('nav.tabs');
     if (!tabs || getComputedStyle(tabs).display === 'none') return false; // signup step / not logged in
     return true;

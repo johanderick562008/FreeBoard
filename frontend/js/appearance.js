@@ -14,7 +14,11 @@
     try { p = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e) {}
     return { ...DEFAULT, ...p, layout: p.layout || currentLayout(), custom: { ...DEFAULT.custom, ...(p.custom || {}) } };
   };
-  const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch(e) {} };
+  const save = (p) => { try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+    // Remember the last theme that isn't Christmas, so it comes back after 7 January (theme-boot.js).
+    if (p.theme !== 'christmas') localStorage.setItem('freeboard-xmas-2026', JSON.stringify({ prev: p.theme }));
+  } catch(e) {} };
 
   // Theme cards: [key, name, background, panel, line, free, busy, text]
   const THEMES = [
@@ -35,6 +39,7 @@
     serif: 'family=Fraunces:opsz,wght@9..144,600;9..144,700',
     mono: 'family=JetBrains+Mono:wght@400;500;600;700',
     cinzel: 'family=Cinzel:wght@600;700;900',
+    christmas: 'family=Great+Vibes',
   };
   const loadedFonts = new Set();
   function loadFont(k){
@@ -149,6 +154,7 @@
     loadFont(p.font);
     if (p.theme === 'doomsday') loadFont('cinzel');
     if ((window.FB_EDITIONS || []).includes(p.theme)) loadFont('serif');   // edition labels
+    if (p.theme === 'christmas') loadFont('christmas');
   }
 
   // ------------------------------------------------------- Doomsday extras ---
@@ -228,6 +234,8 @@
 
   // Special editions add-on (Dec 2026): cards for Eclipse, Aurora, Nebula and Premiere under Doomsday.
   const EDITION_LIST = [
+    ['christmas', 'CHRISTMAS', 'Snow falls, serial lights twinkle and your free friends wear Santa hats. Santa flies past when you open FreeBoard.',
+      '<svg viewBox="0 0 60 60"><path d="M30 13 19 28h5l-8 10h6l-8 11h32l-8-11h6l-8-10h5z" fill="#2f8a5e"/><path d="M27 49h6v5h-6z" fill="#7a4c2a"/><path d="m30 5 2 4.600 5 .4-3.800 3.300 1.200 4.900L30 15.600l-4.400 2.600 1.200-4.900L23 10l5-.4z" fill="#ffd27a"/><g><circle cx="26" cy="27" r="2" fill="#ff5c5c"/><circle cx="34" cy="33" r="2" fill="#60c4ff"/><circle cx="25" cy="37" r="2" fill="#ffd27a"/><circle cx="36" cy="44" r="2" fill="#ff5c5c"/><circle cx="23" cy="45" r="2" fill="#6eeb96"/></g><g fill="#fff"><circle cx="9" cy="16" r="1.300"/><circle cx="50" cy="20" r="1.500"/><circle cx="8" cy="34" r="1.500"/><circle cx="52" cy="38" r="1.200"/></g></svg>'],
     ['eclipse', 'ECLIPSE', 'A black sun and burning corona, with its own launch screen and flare tap.',
       '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#ffb060" opacity=".35"/><circle cx="30" cy="30" r="15" fill="#08060b" stroke="#ffe7b0" stroke-width="1.6"/></svg>'],
     ['aurora', 'AURORA', 'Northern lights over the mountains, with a rainbow ring and stars on tap.',
@@ -236,10 +244,10 @@
       '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="31" rx="26" ry="6" fill="none" stroke="#c7b6ff" stroke-opacity=".6" stroke-width="2.5"/><circle cx="30" cy="30" r="12" fill="#4b3aa8"/><circle cx="26" cy="26" r="5" fill="#b8a4ff" opacity=".5"/></svg>'],
     ['premiere', 'PREMIERE', 'Black and red, like opening night. Your friends as posters, a big red F intro and a red burst on tap.',
       '<svg viewBox="0 0 60 60"><g stroke="#ff3b47" stroke-opacity=".35" stroke-width="1.4">' + Array.from({length: 12}, (_, i) => `<line x1="30" y1="30" x2="${(30 + Math.cos(i * Math.PI / 6) * 28).toFixed(1)}" y2="${(30 + Math.sin(i * Math.PI / 6) * 28).toFixed(1)}"/>`).join('') + '</g><path d="M22 46V14h18v7H30v6h9v7h-9v12z" fill="#e11d2a"/></svg>'],
-  ];
+  ].filter(([k]) => k !== 'christmas' || window.FB_XMAS_ON);   // Christmas is only offered until 7 January
   const EDITION_CARDS = EDITION_LIST.map(([k, t, d, art]) => `<button type="button" class="ap-special ap-se ap-${k}" data-theme-pick="${k}" aria-pressed="false">
       <span class="ap-sp-art">${art}</span>
-      <span class="ap-sp-txt"><span class="ap-sp-tag">NEW</span><b>${t}</b><small>${d}</small></span>
+      <span class="ap-sp-txt"><span class="ap-sp-tag">${k === 'christmas' ? 'UNTIL 7 JAN' : 'NEW'}</span><b>${t}</b><small>${d}</small></span>
       <span class="ck">✓</span></button>`).join('');
 
   // ---------------------------------------------------------------- panel ---

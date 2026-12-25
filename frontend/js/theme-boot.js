@@ -11,6 +11,24 @@
   // To bring the old layout back for everyone, change 'new' to 'classic' here.
   window.FB_DEFAULT_LAYOUT = 'new';
   root.setAttribute('data-layout', p.layout === 'classic' || p.layout === 'new' ? p.layout : window.FB_DEFAULT_LAYOUT);
+  // Christmas edition: the theme for everyone until the end of 7 January 2027 (Indian time).
+  // The first time FreeBoard opens in this period it switches to Christmas once and remembers
+  // the theme the person had. They can change it any time and it is never forced again.
+  // From 8 January, anyone still on Christmas gets their own theme back and the edition is hidden.
+  // To end it sooner or later, change this one date.
+  var XMAS_END = Date.parse('2027-01-08T00:00:00+05:30'), XKEY = 'freeboard-xmas-2026';
+  window.FB_XMAS_END = XMAS_END;
+  window.FB_XMAS_ON = Date.now() < XMAS_END;
+  try {
+    var x = JSON.parse(localStorage.getItem(XKEY) || 'null');
+    var write = function(t){ p.theme = t; localStorage.setItem(KEY, JSON.stringify(p)); };
+    if (window.FB_XMAS_ON && !x){
+      localStorage.setItem(XKEY, JSON.stringify({ prev: p.theme && p.theme !== 'christmas' ? p.theme : 'classic' }));
+      write('christmas');
+    } else if (!window.FB_XMAS_ON && p.theme === 'christmas'){
+      write((x && x.prev) || 'classic');
+    }
+  } catch(e) {}
   var theme = p.theme || 'classic';
   root.setAttribute('data-theme', theme);
   root.setAttribute('data-font', p.font || 'grotesk');
@@ -31,9 +49,10 @@
   var need = [];
   if (FONT_URL[p.font]) need.push(FONT_URL[p.font]);
   if (theme === 'doomsday') need.push('family=Cinzel:wght@600;700;900');
-  var EDITIONS = ['eclipse', 'aurora', 'nebula', 'premiere'];          // special editions add-on (js/editions.js)
+  var EDITIONS = ['eclipse', 'aurora', 'nebula', 'premiere', 'christmas'];          // special editions add-on (js/editions.js)
   if (EDITIONS.indexOf(theme) > -1 && p.font !== 'serif') need.push(FONT_URL.serif);
   if (theme === 'premiere') need.push('family=Anton');
+  if (theme === 'christmas') need.push('family=Great+Vibes');
   if (need.length){
     var l = document.createElement('link');
     l.rel = 'stylesheet';

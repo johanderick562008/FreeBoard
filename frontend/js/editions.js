@@ -1,4 +1,4 @@
-// Special editions add-on (Dec 2026): Eclipse, Aurora, Nebula and Premiere, next to Doomsday.
+// Special editions add-on (Dec 2026): Eclipse, Aurora, Nebula, Premiere and Christmas, next to Doomsday.
 // Like Doomsday each has a background presence, an edition label under the name, a launch
 // screen (once per visit, never with reduced motion) and its own tap effect.
 // Everything here only acts when one of these three themes is chosen, so the other themes
@@ -21,7 +21,11 @@ tap(){let h='<span class="ring"></span>';for(let i=0;i<6;i++){const a=i*60+Math.
     premiere: {name:'Premiere edition',
 presence(){return `<div class="se-presence pm-glow"></div>`},
 intro(){return `<div class="se-intro pm"><div class="pm-rays"></div><div class="pm-burst"></div><div class="pm-ring"></div><b class="pm-f">F</b><div class="pm-wm">FREEBOARD</div></div>`},
-tap(){let h='<span class="ring"></span>';for(let i=0;i<8;i++)h+=`<span class="ray" style="transform:rotate(${i*45+Math.random()*10}deg)"></span>`;return `<div class="se-tap pm-tap">${h}</div>`}}
+tap(){let h='<span class="ring"></span>';for(let i=0;i<8;i++)h+=`<span class="ray" style="transform:rotate(${i*45+Math.random()*10}deg)"></span>`;return `<div class="se-tap pm-tap">${h}</div>`}},
+    christmas: {name:'Merry Christmas',
+presence(){return `<div class="se-presence xm-bg"></div>`},
+intro(){return `<div class="se-intro xm"><div class="xm-stage"><img src="img/christmas/santa-dark.webp" alt=""><div class="xm-wm"><b>FreeBoard</b><i>Merry Christmas</i></div></div></div>`},
+tap(){const f='<svg viewBox="-12 -12 24 24">'+[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a})" d="M0 0V-10M0 -4.500l-2.400 -2.400M0 -4.500l2.400 -2.400M0 -7.200l-2 -2M0 -7.200l2 -2"/>`).join('')+'</svg>';let h='<span class="rg"></span><span class="m">'+f+'</span>';for(let i=0;i<8;i++){const a=(i*45+Math.random()*24)*Math.PI/180,r=42+Math.random()*24;h+=`<span class="p" style="--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px;--rot:${Math.random()*90}deg;--s:${10+Math.random()*9}px">${f}</span>`}return `<div class="se-tap xm-tap">${h}</div>`}}
   };
   window.FB_EDITIONS = Object.keys(ED);
   const current = () => { const t = root.getAttribute('data-theme'); return ED[t] ? t : null; };
@@ -57,7 +61,7 @@ tap(){let h='<span class="ring"></span>';for(let i=0;i<8;i++)h+=`<span class="ra
       s.classList.add('out');
       setTimeout(() => s.remove(), 450);
     };
-    setTimeout(finish, k === 'premiere' ? 1900 : 2100);
+    setTimeout(finish, k === 'premiere' ? 1900 : k === 'christmas' ? 3300 : 2100);
     s.addEventListener('click', finish);
   }
   // appearance.js calls this the first time someone switches to one of these editions.
