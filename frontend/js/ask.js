@@ -1,0 +1,497 @@
+// Ask FreeBoard, part 2: the floating button and the chat (Dec 2026).
+// ask-brain.js works out what was asked; this file finds the answer and shows it.
+//  • Answers come only from data the app can already show you (your people, their free periods,
+//    and subjects only if they let you see them). No AI service, no key, nothing extra is saved.
+//  • Today's answers include "class cancelled" and "extra class" changes, like Live does.
+//  • It changes something (free today, busy today) only after you tap the confirm button.
+(function(){
+  const B = window.FBAsk; if (!B) return;
+  const root = document.documentElement;
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = (m) => (typeof showToast === 'function' ? showToast(m) : null);
+  const ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.500C9 4.500 3.800 9 3.800 14.800c0 3.300 1.700 6.100 4.400 8l-.9 4.900 5.200-2.900c1.100.200 2.300.4 3.500.4 7 0 12.200-4.600 12.200-10.400S23 4.500 16 4.500z" fill="currentColor"/><circle cx="16" cy="14.800" r="4.300" fill="var(--free)"/></svg>';
+
+  /* ------------------------------------------------------------ days and periods */
+  const mins = (hm) => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + m; };
+  const clock = (t) => { const h = Math.floor(t / 60), m = t % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')}`; };
+  const start = (i) => mins(SLOTS[i].start), end = (i) => mins(SLOTS[i].end);
+  const range = (a, b = a) => `${clock(start(a))} to ${clock(end(b))}`;
+  const all = () => SLOTS.map((_, i) => i);
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  // [1,2,3,5] → [[1,3],[5,5]]; a normal short break between periods doesn't split a free stretch
+  const runs = (list) => list.reduce((o, i) => { const l = o[o.length - 1]; if (l && i === l[1] + 1) l[1] = i; else o.push([i, i]); return o; }, []);
+  const ranges = (list) => runs(list).map(([a, b]) => range(a, b)).join(', ');
+  const join = (a) => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+  // which day's timetable to read: { day: 'Monday', phrase: 'today', isToday, live } or { off: 'sentence' }
+  function resolveDay(word){
+    const d = new Date(), today = d.toLocaleDateString('en-US', { weekday: 'long' });
+    if (!word || word === 'today' || word === 'week' || word === today){
+      if (DAYS.includes(today)) return { day: today, phrase: 'today', isToday: true, live: true };
+      const c = today === 'Saturday' && typeof getSaturdayChoice === 'function' ? getSaturdayChoice(d) : null;
+      if (c && c.mode === 'working') return { day: c.followDay, phrase: 'today', isToday: true, live: false };
+      return { off: today === 'Saturday' && c && c.mode === 'holiday' ? 'Today is a holiday, so there are no classes.' : `It’s ${today}, so there are no classes today.` };
+    }
+    const add = word === 'tomorrow' ? 1 : word === 'dayafter' ? 2 : 0;
+    const name = add ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).toLocaleDateString('en-US', { weekday: 'long' }) : word;
+    if (!DAYS.includes(name)) return { off: `${add === 1 ? `Tomorrow is ${name}` : name === 'Saturday' || name === 'Sunday' ? name + ' is the weekend' : name}, so there are no classes.` };
+    return { day: name, phrase: add === 1 ? 'tomorrow' : 'on ' + name, isToday: false };
+  }
+  // which periods a time means. now/next only make sense today.
+  function resolveTime(time, isToday){
+    const n = nowMin();
+    if (!time) return { slots: isToday ? all().filter(i => end(i) > n) : all(), phrase: isToday ? 'later' : '' };
+    const hit = (f, phrase) => ({ slots: all().filter(f), phrase });
+    if (time.kind === 'now'){
+      const i = isToday ? currentSlotIndex(new Date()) : -1;
+      if (i >= 0) return { slots: [i], phrase: 'right now', now: true };
+      const nx = all().find(j => start(j) > n);
+      if (!isToday || nx === undefined) return { slots: [], over: true };
+      return { slots: [nx], phrase: `at ${clock(start(nx))}`, gap: n < start(0) ? 'before' : 'break' };
+    }
+    if (time.kind === 'next'){ const nx = all().find(j => start(j) > n); return nx === undefined ? { slots: [], over: true } : { slots: [nx], phrase: `next period, ${range(nx)}` }; }
+    if (time.kind === 'period') return time.n >= 1 && time.n <= SLOTS.length ? { slots: [time.n - 1], phrase: `in period ${time.n}, ${range(time.n - 1)}` } : { slots: [], none: `Your day has ${SLOTS.length} periods, so there’s no period ${time.n}.` };
+    if (time.kind === 'at'){
+      let i = all().find(j => time.t >= start(j) && time.t < end(j));
+      if (i !== undefined) return { slots: [i], phrase: `at ${clock(time.t)}` };
+      i = all().find(j => start(j) > time.t && start(j) - time.t <= 30);
+      if (i !== undefined) return { slots: [i], phrase: `at ${clock(start(i))}` };
+      return { slots: [], none: `There’s no period at ${clock(time.t)}. Your day runs from ${clock(start(0))} to ${clock(end(SLOTS.length - 1))}.` };
+    }
+    const r = time.kind === 'after' ? hit(i => start(i) >= time.t || (start(i) < time.t && end(i) > time.t && !time.word), time.word || `after ${clock(time.t)}`)
+      : time.kind === 'before' ? hit(i => end(i) <= time.t + 5, time.word || `before ${clock(time.t)}`)
+      : hit(i => start(i) < time.b && end(i) > time.a, time.word || `from ${clock(time.a)} to ${clock(time.b)}`);
+    if (!r.slots.length) r.none = `There are no periods ${r.phrase}. Your day runs from ${clock(start(0))} to ${clock(end(SLOTS.length - 1))}.`;
+    return r;
+  }
+
+  /* ------------------------------------------------------------ the data (same calls the tabs use) */
+  let cache = null;
+  const others = () => board.filter(p => p.id !== me.id);
+  const person = (id) => board.find(p => p.id === id);
+  const nm = (id) => id === me.id ? 'You' : esc(String(person(id) ? person(id).display_name : 'Someone'));
+  const names = (ids) => join([...ids.filter(i => i !== me.id).map(nm), ...(ids.includes(me.id) ? ['you'] : [])]);
+  const offline = () => !navigator.onLine || !!(window.fbNet && window.fbNet.isDown && window.fbNet.isDown());
+
+  async function week(){
+    const ids = board.map(p => p.id).sort((a, b) => a - b), key = ids.join() + '|' + SLOTS.length;
+    if (cache && cache.key === key && Date.now() - cache.at < 20000) return cache.w;
+    const w = {};
+    ids.forEach(id => { w[id] = {}; DAYS.forEach(d => w[id][d] = SLOTS.map(() => ({ free: false, label: 'Not set', set: false }))); });
+    if (ids.length > 1){
+      const data = await Api.togetherWeek(ids, SLOTS.length);
+      let seen = 0;
+      DAYS.forEach(d => (data[d] || []).forEach((c, i) => {
+        if (i >= SLOTS.length) return;
+        c.free.forEach(id => { if (w[id]){ w[id][d][i] = { free: true, label: 'Free', set: true }; seen++; } });
+        c.busy.forEach(b => { if (w[b.user_id]){ w[b.user_id][d][i] = { free: false, label: b.label, set: b.label !== 'Not set' }; seen++; } });
+      }));
+      if (seen < ids.length * DAYS.length * SLOTS.length) throw new Error('You’re offline, and this phone doesn’t have everyone’s timetable saved yet.');
+    } else (await Api.getTimetable(me.id)).forEach(e => { if (w[me.id][e.day] && w[me.id][e.day][e.slot_index]) w[me.id][e.day][e.slot_index] = { free: e.is_free, label: e.label, set: true }; });
+    cache = { key, at: Date.now(), w }; return w;
+  }
+  // one day for everyone, with today's cancelled and extra classes added (only for the periods asked about)
+  async function dayOf(D, slots){
+    const w = await week(), out = {};
+    board.forEach(p => out[p.id] = w[p.id][D.day].map(c => ({ ...c })));
+    if (D.live && !offline()) await Promise.all(slots.map(async (i) => {
+      try { const r = await Api.live(D.day, i);
+        r.free.forEach(x => { if (out[x.user_id]) out[x.user_id][i] = { free: true, label: 'Free', set: true, today: !!x.today_only }; });
+        r.busy.forEach(x => { if (out[x.user_id]) out[x.user_id][i] = { free: false, label: x.label, set: x.label !== 'Not set', today: !!x.extra_class }; });
+      } catch (_) {}
+    }));
+    return out;
+  }
+  const hasTable = (w, id) => DAYS.some(d => w[id][d].some(c => c.set));
+  const fresh = () => { cache = null; };
+  { const base = Api.saveTimetable; Api.saveTimetable = async function(){ const r = await base.apply(this, arguments); fresh(); return r; }; }
+
+  /* ------------------------------------------------------------ building an answer */
+  const row = (id, sub, right, cls = '') => `<button type="button" class="ak-row" data-person="${id}">${typeof avatarFor === 'function' ? avatarFor(id, 38, (person(id) || {}).display_name || '') : ''}<span class="n">${nm(id)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="t ${cls}">${esc(right)}</span></button>`;
+  const line = (left, sub, right, cls = '') => `<div class="ak-row"><span class="n">${esc(left)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="t ${cls}">${esc(right)}</span></div>`;
+  const box = (h) => h ? `<div class="ak-box">${h}</div>` : '';
+  const A = (html, more = {}) => ({ html: `<div class="ak-a">${html}</div>`, chips: [], ...more });
+  const MAX = 6;
+  const list = (rows) => rows.length <= MAX ? box(rows.join('')) : box(rows.slice(0, MAX).join('') + `<button type="button" class="ak-row" data-more><span class="n">Show ${rows.length - MAX} more</span></button><div hidden>${rows.slice(MAX).join('')}</div>`);
+  const first = (id) => (person(id) ? String(person(id).display_name) : '').split(' ')[0];
+  const noOne = () => A('You haven’t added anyone yet. Add your friends and I can tell you who’s free.', { chips: [['Add friends', { go: 'people' }], ['How do I add friends?']] });
+  const noTable = (id) => id === me.id ? A('You haven’t set your timetable yet. It takes about a minute with <b>Quick setup</b>.', { chips: [['Set it up now', { go: 'setup' }]] }) : A(`<b class="no">${nm(id)}</b> hasn’t set a timetable yet, so I can’t tell.`);
+  const offDay = (D) => A(esc(D.off), { chips: [['Who’s free on Monday?'], ['When is everyone free?']] });
+
+  const DO = {
+    async who(r){
+      if (!others().length) return noOne();
+      const D = resolveDay(r.day); if (D.off) return offDay(D);
+      const T = resolveTime(r.time || (r.day && !D.isToday ? null : { kind: 'now' }), D.isToday);
+      if (T.none) return A(esc(T.none));
+      if (T.over) return A('Classes are over for today.', { chips: [['Who’s free tomorrow?'], ['When is my next free period?']] });
+      const g = r.group && typeof GROUPS !== 'undefined' ? GROUPS.find(x => x.id === r.group) : null;
+      const ids = others().map(p => p.id).filter(id => !g || g.member_ids.includes(id));
+      if (!ids.length) return A(`There’s no one else in <b>${esc(g.name)}</b> yet.`);
+      const need = T.now || T.gap ? all().filter(i => i >= T.slots[0]) : T.slots;
+      const day = await dayOf(D, need), known = ids.filter(id => T.slots.some(i => day[id][i].set)), unset = ids.length - known.length;
+      const free = known.map(id => [id, T.slots.filter(i => day[id][i].free)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length || first(a[0]).localeCompare(first(b[0])));
+      const lead = T.gap === 'break' ? 'It’s a break right now. ' : T.gap === 'before' ? 'Classes haven’t started yet. ' : '';
+      const at = `${T.phrase}${D.phrase === 'today' ? (T.now || T.gap || !T.phrase || T.phrase.startsWith('next') ? '' : ' today') : ' ' + D.phrase}`.trim();
+      const note = (unset ? `<p class="ak-note">${unset === 1 ? '1 person hasn’t' : unset + ' people haven’t'} set a timetable for ${T.slots.length > 1 ? 'these periods' : 'this period'}.</p>` : '');
+      const scope = g ? ` in ${esc(g.name)}` : '';
+      if (r.busy){
+        const busy = known.filter(id => T.slots.every(i => !day[id][i].free));
+        if (!busy.length) return A(`${lead}Nobody${scope} is in class ${esc(at)}.`);
+        const x = A(`${lead}<b class="no">${busy.length} of ${known.length}</b>${scope} ${busy.length === 1 ? 'is' : 'are'} in class ${esc(at)}.`, { chips: [['Who’s free instead?', { q: r, set: { busy: false } }]] });
+        x.html += list(busy.map(id => row(id, '', T.slots.length === 1 ? day[id][T.slots[0]].label : 'All of it', 'no'))) + note; return x;
+      }
+      if (!free.length){
+        const x = A(known.length ? `${lead}Nobody${scope} is free ${esc(at)}.` : `None of your friends${scope} have set a timetable for that yet.`, { chips: T.slots.length === 1 ? [['Who’s free later today?', { q: { ...r, time: null, day: 'today' } }], ['When is everyone free?']] : [['When is everyone free?']] });
+        if (known.length) x.html += note; return x;
+      }
+      const top2 = free.length <= 2 ? join(free.map(([id]) => nm(id))) : `${free.length} of your ${ids.length} friends`;
+      const x = A(`${lead}<b>${top2}</b>${free.length > 2 ? scope : ''} ${free.length === 1 ? 'is' : 'are'} free ${esc(at)}.`);
+      x.html += list(free.map(([id, s]) => {
+        if (T.slots.length > 1) return row(id, s.length === T.slots.length ? 'All of it' : `${s.length} period${s.length > 1 ? 's' : ''}`, ranges(s));
+        let e = s[0]; while (T.now || T.gap ? e + 1 < SLOTS.length && day[id][e + 1].free : false) e++;
+        const nx = day[id][e + 1];
+        return row(id, day[id][s[0]].today ? 'Class cancelled today' : (T.now || T.gap) && nx && nx.set && !nx.free ? `Then ${nx.label}` : '', T.now ? `till ${clock(end(e))}` : range(s[0], e));
+      })) + note;
+      const top = free.slice(0, 3).map(f => f[0]);
+      if (T.slots.length === 1 && !T.now) x.chips.push([`Plan with ${free.length === 1 ? first(top[0]) : 'them'}`, { q: { intent: 'plan', people: free.map(f => f[0]), me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: T.slots[0] + 1 } } }]);
+      else if (T.now) x.chips.push(['Who’s free next period?']); else x.chips.push([`When are ${first(top[0])} and I both free?`]);
+      if (D.isToday) x.chips.push(['What about tomorrow?', { q: { ...r, day: 'tomorrow', time: T.now || T.gap ? { kind: 'period', n: T.slots[0] + 1 } : r.time } }]);
+      return x;
+    },
+
+    async status(r){
+      const D = resolveDay(r.day); if (D.off) return offDay(D);
+      if (!D.isToday && (!r.time || r.time.kind === 'now' || r.time.kind === 'next')) return DO.personfree(r);
+      const T = resolveTime(r.time || { kind: 'now' }, D.isToday);
+      if (T.none) return A(esc(T.none));
+      if (T.over) return A('Classes are over for today.', { chips: [[r.people.length === 1 && r.people[0] !== 'me' ? `When is ${first(r.people[0])} free tomorrow?` : 'When am I free tomorrow?', { q: { intent: 'personfree', people: r.people, day: 'tomorrow' } }]] });
+      const ids = r.people.map(p => p === 'me' ? me.id : p), w = await week(), day = await dayOf(D, all().filter(i => i >= T.slots[0]));
+      const at = `${T.phrase}${D.phrase === 'today' ? (T.now ? '' : ' today') : ' ' + D.phrase}`.trim(), lead = T.gap === 'break' ? 'It’s a break right now. ' : T.gap === 'before' ? 'Classes haven’t started yet. ' : '';
+      if (ids.length === 1){
+        const id = ids[0], mine = id === me.id, be = mine ? 'You’re' : nm(id) + ' is', have = mine ? 'You have' : nm(id) + ' has';
+        if (!hasTable(w, id)) return noTable(id);
+        const s = T.slots.filter(i => day[id][i].free), i = T.slots[0], c = day[id][i];
+        const plan = !mine ? [`Plan with ${first(id)}`, null] : null;
+        if (T.slots.length > 1) return s.length ? A(`${lead}${be} free <b>${ranges(s)}</b> ${D.phrase}.`) : A(`No. ${be} in class the whole time ${esc(at)}.`);
+        if (c.free){
+          let e = i; while (e + 1 < SLOTS.length && day[id][e + 1].free) e++;
+          const x = A(`${lead}${T.gap ? '' : r.busy ? 'No. ' : 'Yes. '}${be} <b>free</b> ${esc(at)}, till ${clock(end(e))}.${c.today ? ' A class got cancelled today.' : ''}`);
+          if (plan && !T.now){ plan[1] = { q: { intent: 'plan', people: [id], me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: i + 1 } } }; x.chips.push(plan); }
+          x.chips.push(mine ? ['Who else is free then?', { q: { intent: 'who', people: [], day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: i + 1 } } }] : [`When are ${first(id)} and I both free?`]); return x;
+        }
+        const nxt = all().find(j => j > i && day[id][j].free);
+        const what = !c.set ? `${mine ? 'You haven’t' : nm(id) + ' hasn’t'} filled in that period, so I can’t be sure.` : c.label === 'Busy' ? `${T.gap ? '' : r.busy ? 'Yes. ' : 'No. '}${be} <b class="no">busy</b> ${esc(at)}.` : `${r.busy ? 'Yes' : T.gap ? '' : 'No'}${T.gap ? '' : '. '}${have} <b class="no">${esc(c.label)}</b> ${esc(at)}.`;
+        const x = A(`${lead}${what}${nxt !== undefined ? ` Free from ${clock(start(nxt))}.` : ` No more free periods ${D.isToday ? 'today' : 'that day'}.`}`);
+        if (!mine){ if (nxt !== undefined) x.chips.push([`Plan with ${first(id)} at ${clock(start(nxt))}`, { q: { intent: 'plan', people: [id], me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: nxt + 1 } } }]); x.chips.push(['Who else is free then?', { q: { intent: 'who', people: [], day: D.isToday ? 'today' : D.day, time: T.now ? { kind: 'now' } : { kind: 'period', n: i + 1 } } }]); }
+        else if (D.live && c.set && end(i) > nowMin()) x.chips.push(['This class got cancelled', { q: { intent: 'free', time: { kind: 'period', n: i + 1 } } }]);
+        return x;
+      }
+      const f = ids.filter(id => T.slots.some(i => day[id][i].free));
+      const x = A(`${lead}${f.length === ids.length ? `Yes, <b>${ids.length === 2 ? 'both' : 'all ' + ids.length}</b> are free` : f.length ? `Only <b>${names(f)}</b> ${f.length === 1 && f[0] !== me.id ? 'is' : 'are'} free` : `No, ${ids.length === 2 ? 'neither' : 'none'} of ${ids.includes(me.id) ? 'you' : 'them'} ${ids.length === 2 ? 'is' : 'are'} free`} ${esc(at)}.`);
+      x.html += list(ids.map(id => { const s = T.slots.filter(i => day[id][i].free), c = day[id][T.slots[0]]; return row(id, '', s.length ? (T.slots.length > 1 ? ranges(s) : 'Free') : T.slots.length > 1 ? 'In class' : c.label, s.length ? '' : c.set ? 'no' : 'un'); }));
+      x.chips.push([ids.includes(me.id) ? 'When are we all free?' : 'When are they and I free?', { q: { intent: 'common', people: ids.filter(i => i !== me.id), me: true } }]); return x;
+    },
+
+    // "when is Loki free (tomorrow)?"
+    async personfree(r){
+      if (r.people.length > 1) return DO.common({ ...r, me: false });
+      const id = r.people[0] === 'me' ? me.id : r.people[0], w = await week(), who = id === me.id ? 'You’re' : nm(id) + ' is';
+      if (!hasTable(w, id)) return noTable(id);
+      let D = resolveDay(r.day), pre = '';
+      if (D.off){ if (r.day && r.day !== 'week') return offDay(D); return DO.weekfree(id, w, esc(D.off) + ' '); }
+      if (r.day === 'week') return DO.weekfree(id, w, '');
+      const slots = D.isToday ? all().filter(i => end(i) > nowMin()) : all(), day = await dayOf(D, slots), s = slots.filter(i => day[id][i].free);
+      if (!s.length) return r.day ? A(`${id === me.id ? 'You don’t' : nm(id) + ' doesn’t'} have a free period ${D.isToday ? 'left today' : D.phrase}.`, { chips: [['Show the whole week', { q: { intent: 'personfree', people: [id], day: 'week' } }]] }) : DO.weekfree(id, w, 'No free periods left today. ');
+      const x = A(`${pre}${who} free <b>${ranges(s)}</b> ${D.phrase}.`);
+      if (id !== me.id) x.chips.push([`Plan with ${first(id)}`, { q: { intent: 'plan', people: [id], me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: s[0] + 1 } } }], [`When are ${first(id)} and I both free?`]);
+      x.chips.push(['Show the whole week', { q: { intent: 'personfree', people: [id], day: 'week' } }]); return x;
+    },
+    weekfree(id, w, pre){
+      const rows = DAYS.map(d => [d, all().filter(i => w[id][d][i].free)]), n = rows.reduce((a, x) => a + x[1].length, 0);
+      const x = A(`${pre}${id === me.id ? 'You have' : nm(id) + ' has'} <b>${n} free period${n === 1 ? '' : 's'}</b> in a week.`);
+      x.html += box(rows.map(([d, s]) => line(d, '', s.length ? ranges(s) : 'No free period', s.length ? '' : 'un')).join('')); return x;
+    },
+
+    async day(r){
+      const id = r.people[0] === 'me' || !r.people.length ? me.id : r.people[0], w = await week();
+      if (!hasTable(w, id)) return noTable(id);
+      const D = resolveDay(r.day); if (D.off) return offDay(D);
+      const day = (await dayOf(D, all()))[id], n = day.filter(c => c.free).length, poss = id === me.id ? 'Your' : nm(id) + '’s';
+      const x = A(`${poss} timetable ${D.phrase}: <b>${n} free period${n === 1 ? '' : 's'}</b>.`);
+      x.html += box(day.map((c, i) => line(range(i), c.today ? (c.free ? 'Class cancelled today' : 'Extra class today') : '', c.label, c.free ? '' : c.set ? 'no' : 'un')).join(''));
+      x.chips.push(['Open the full timetable', { go: 'person', id }]); if (id !== me.id) x.chips.push([`When are ${first(id)} and I both free?`]); return x;
+    },
+
+    async mynext(r){
+      if (r.day) return DO.personfree({ people: ['me'], day: r.day });
+      const w = await week(); if (!hasTable(w, me.id)) return noTable(me.id);
+      const D = resolveDay('today'), n = nowMin();
+      if (!D.off){
+        const slots = all().filter(i => end(i) > n), day = (await dayOf(D, slots))[me.id], s = slots.filter(i => day[i].free);
+        if (s.length){ const [a, b] = runs(s)[0], on = start(a) <= n;
+          return A(on ? `You’re <b>free right now</b>, till ${clock(end(b))}.` : `Your next free period is <b>today, ${range(a, b)}</b>.`, { chips: [on ? ['Who’s free right now?'] : ['Who else is free then?', { q: { intent: 'who', people: [], day: 'today', time: { kind: 'period', n: a + 1 } } }], ['My free periods this week', { q: { intent: 'personfree', people: ['me'], day: 'week' } }]] }); }
+      }
+      const nx = nextDays().map(d => [d, all().filter(i => w[me.id][d.day][i].free)]).find(x => x[1].length);
+      if (!nx) return A('Your timetable has no free periods this week.');
+      const [a, b] = runs(nx[1])[0];
+      return A(`Your next free period is <b>${nx[0].phrase}, ${range(a, b)}</b>.`, { chips: [['Who else is free then?', { q: { intent: 'who', people: [], day: nx[0].day, time: { kind: 'period', n: a + 1 } } }]] });
+    },
+    async nextclass(){
+      const w = await week(); if (!hasTable(w, me.id)) return noTable(me.id);
+      const D = resolveDay('today'), n = nowMin();
+      if (!D.off){ const slots = all().filter(i => start(i) > n), day = (await dayOf(D, slots))[me.id], i = slots.find(j => day[j].set && !day[j].free); if (i !== undefined) return A(`Your next class is <b>${esc(day[i].label)}</b>, today at ${clock(start(i))}.`, { chips: [['It got cancelled', { q: { intent: 'free', time: { kind: 'period', n: i + 1 } } }]] }); }
+      for (const d of nextDays()){ const i = all().find(j => w[me.id][d.day][j].set && !w[me.id][d.day][j].free); if (i !== undefined) return A(`No more classes today. Your next one is <b>${esc(w[me.id][d.day][i].label)}</b>, ${d.phrase} at ${clock(start(i))}.`); }
+      return A('I couldn’t find a class in your timetable.');
+    },
+
+    // when several people are free at the same time
+    async common(r){
+      const g = r.group && typeof GROUPS !== 'undefined' ? GROUPS.find(x => x.id === r.group) : null;
+      let ids = g ? g.member_ids.filter(id => person(id)) : r.people.map(p => p === 'me' ? me.id : p);
+      if ((r.me || ids.length < 2) && !ids.includes(me.id)) ids = [me.id, ...ids];
+      if (ids.length < 2) return A('Tell me who to compare, like “When are Groot and I both free?”');
+      const w = await week(), none = ids.filter(id => !hasTable(w, id));
+      if (none.length) return none.includes(me.id) ? noTable(me.id) : A(`<b class="no">${join(none.map(nm))}</b> ${none.length === 1 ? 'hasn’t' : 'haven’t'} set a timetable yet, so I can’t compare.`);
+      const one = r.day && r.day !== 'week' ? resolveDay(r.day) : null; if (one && one.off) return offDay(one);
+      const who = g ? `Everyone in ${esc(g.name)}` : ids.length === 2 && ids.includes(me.id) ? `You and ${nm(ids.find(i => i !== me.id))}` : ids.includes(me.id) ? 'You all' : join(ids.map(nm));
+      const cells = {}; let n = 0;
+      (one ? [one.day] : DAYS).forEach(d => { cells[d] = all().filter(i => ids.every(id => w[id][d][i].free)); n += cells[d].length; });
+      if (!n) return A(`${who} ${g ? 'has' : 'have'} no free period in common ${one ? one.phrase : 'this week'}.`, { chips: one ? [['Check the whole week', { q: { ...r, day: 'week' } }]] : [['When are most people free?', { q: { intent: 'best' } }]] });
+      // best: the longest stretch; if equal, the one that comes soonest
+      const order = [resolveDay('today'), ...nextDays()].filter(d => !d.off).map(d => d.day), n0 = nowMin(), today = resolveDay('today');
+      const opts = Object.entries(cells).flatMap(([d, s]) => runs(s).map(([a, b]) => ({ d, a, b, len: b - a + 1, k: order.indexOf(d) * 100 + a + (d === today.day && end(a) <= n0 ? 900 : 0) })));
+      opts.sort((a, b) => (b.k < 900) - (a.k < 900) || b.len - a.len || a.k - b.k);
+      const best = opts[0], x = A(`${who} ${g ? 'has' : 'have'} <b>${n} free period${n > 1 ? 's' : ''}</b> in common ${one ? one.phrase : 'this week'}.${n > 1 ? ` The best is <b>${best.d}, ${range(best.a, best.b)}</b>.` : ''}`);
+      x.html += box(`<div class="ak-wk" style="grid-template-columns:34px repeat(${SLOTS.length},1fr)"><span></span>${SLOTS.map((s) => `<em>${mins(s.start) % 60 ? Math.floor(mins(s.start) / 60 % 12 || 12) + ':' + String(mins(s.start) % 60).padStart(2, '0') : Math.floor(mins(s.start) / 60 % 12 || 12)}</em>`).join('')}${Object.keys(cells).map(d => `<span>${d.slice(0, 3)}</span>` + all().map(i => cells[d].includes(i) ? `<button type="button" data-slot="${d}|${i}" aria-pressed="${d === best.d && i >= best.a && i <= best.b}" aria-label="${d}, ${range(i)}"></button>` : '<i></i>').join('')).join('')}</div>`);
+      x.html += `<div data-plan>${planCard(ids, best.d, best.a, best.b)}</div>`; x.planIds = ids; return x;
+    },
+    async plan(r){
+      const D = resolveDay(r.day); if (D.off) return offDay(D);
+      const T = resolveTime(r.time, D.isToday); if (T.none) return A(esc(T.none)); if (!T.slots.length) return A('Classes are over for today.', { chips: [['When is everyone free?']] });
+      const ids = [me.id, ...r.people.filter(p => p !== 'me' && p !== me.id)], w = await week(), day = await dayOf(D, T.slots);
+      const good = T.slots.filter(i => ids.every(id => day[id][i].free)), span = good.length ? runs(good)[0] : [T.slots[0], T.slots[0]];
+      const not = ids.filter(id => !day[id][span[0]].free && hasTable(w, id));
+      const x = A(not.length ? `Just so you know, <b class="no">${names(not)}</b> ${not.length === 1 && not[0] !== me.id ? 'is' : 'are'} not free then.` : 'Here’s a message you can send.');
+      x.html += `<div data-plan>${planCard(ids, D.day, span[0], span[1], D.isToday ? 'today' : '')}</div>`;
+      if (not.length) x.chips.push(['When are we all free?', { q: { intent: 'common', people: ids.filter(i => i !== me.id), me: true } }]); return x;
+    },
+    async best(){
+      if (!others().length) return noOne();
+      const w = await week(), ids = board.map(p => p.id).filter(id => hasTable(w, id)); if (ids.length < 2) return A('None of your friends have set a timetable yet.');
+      const o = DAYS.flatMap(d => all().map(i => ({ d, i, f: ids.filter(id => w[id][d][i].free) }))).filter(x => x.f.length > 1).sort((a, b) => b.f.length - a.f.length || DAYS.indexOf(a.d) - DAYS.indexOf(b.d) || a.i - b.i).slice(0, 4);
+      if (!o.length) return A('There’s no period this week when two or more of you are free.');
+      const x = A(o[0].f.length === ids.length ? `Everyone is free on <b>${o[0].d}, ${range(o[0].i)}</b>.` : `The best time is <b>${o[0].d}, ${range(o[0].i)}</b>, when ${o[0].f.length} of ${ids.length} of you are free.`);
+      x.html += box(o.map(t => line(`${t.d}, ${range(t.i)}`, t.f.slice(0, 4).map(id => id === me.id ? 'You' : first(id)).join(', ') + (t.f.length > 4 ? ` and ${t.f.length - 4} more` : ''), `${t.f.length} of ${ids.length}`)).join(''));
+      x.chips.push(['Make a plan', { q: { intent: 'plan', people: o[0].f.filter(i => i !== me.id), me: true, day: o[0].d, time: { kind: 'period', n: o[0].i + 1 } } }]); return x;
+    },
+
+    /* today only: a cancelled or extra class. Nothing is saved until the button is tapped. */
+    async free(r){
+      const D = resolveDay('today'); if (D.off || !D.live) return D.off ? offDay(D) : A('Today-only changes work Monday to Friday.');
+      if (r.day && r.day !== 'today' && !resolveDay(r.day).isToday) return A('I can only change <b>today</b>. On the day itself, tell me again and I’ll show you as free.');
+      const w = await week(); if (!hasTable(w, me.id)) return noTable(me.id);
+      const left = all().filter(i => end(i) > nowMin()), day = (await dayOf(D, left))[me.id], cls = left.filter(i => day[i].set && !day[i].free);
+      if (!cls.length) return A('You have no classes left today, so you already show as free.');
+      let pick = null;
+      if (r.time){ const T = resolveTime(r.time, true); if (T.none) return A(esc(T.none)); pick = T.slots.filter(i => cls.includes(i)); if (!pick.length) return A(T.slots.some(i => day[i].free) ? `You’re already free ${esc(T.phrase)}.` : 'That period is already over today.'); if (r.time.kind !== 'after' && r.time.kind !== 'range') pick = pick.slice(0, 1); }
+      else { const words = String(r.words || '').split(' ').filter(x => x.length > 2), byName = cls.filter(i => words.some(x => day[i].label.toLowerCase().split(/\W+/).includes(x))), now = currentSlotIndex(new Date()); pick = byName.length ? byName : cls.includes(now) ? [now] : cls.length === 1 ? cls : null; }
+      if (!pick) return A('Which class got cancelled?', { chips: cls.map(i => [`${day[i].label}, ${clock(start(i))}`, { q: { intent: 'free', time: { kind: 'period', n: i + 1 } } }]) });
+      const x = A(`${pick.length === 1 ? `That’s <b>${esc(day[pick[0]].label)}</b>. ` : ''}Shall I show you as free?`);
+      x.html += confirmCard(`Free today, ${ranges(pick)}`, 'Your friends see it on Live. Your saved timetable doesn’t change, and it resets at midnight.', 'Yes, I’m free');
+      x.confirm = async () => { const cur = await Api.freeToday(); await Api.setFreeToday([...new Set([...(cur.slots || []), ...pick])].sort((a, b) => a - b)); return A(`Done. You show as <b>free</b> ${ranges(pick)} today.`, { chips: [['Who else is free then?', { q: { intent: 'who', people: [], day: 'today', time: { kind: 'period', n: pick[0] + 1 } } }], ['Undo']] }); };
+      return x;
+    },
+    async busy(r){
+      const D = resolveDay('today'); if (D.off || !D.live) return D.off ? offDay(D) : A('Today-only changes work Monday to Friday.');
+      if (r.day && r.day !== 'today' && !resolveDay(r.day).isToday) return A('I can only change <b>today</b>. Tell me again on the day itself.');
+      const w = await week(); if (!hasTable(w, me.id)) return noTable(me.id);
+      const left = all().filter(i => end(i) > nowMin()), day = (await dayOf(D, left))[me.id], fr = left.filter(i => day[i].free && w[me.id][D.day][i].free);
+      if (!fr.length) return A('You have no free periods left today, so there’s nothing to change.');
+      let pick = null; if (r.time){ const T = resolveTime(r.time, true); if (T.none) return A(esc(T.none)); pick = T.slots.filter(i => fr.includes(i)).slice(0, 1); if (!pick.length) return A(`You already show as in class ${esc(T.phrase || 'then')}.`); }
+      else { const now = currentSlotIndex(new Date()); pick = fr.includes(now) ? [now] : fr.length === 1 ? fr : null; }
+      if (!pick) return A('Which free period has the extra class?', { chips: fr.map(i => [range(i), { q: { intent: 'busy', time: { kind: 'period', n: i + 1 } } }]) });
+      const x = A('Shall I show you as busy?');
+      x.html += confirmCard(`Extra class today, ${ranges(pick)}`, 'Your friends see you in class. Your saved timetable doesn’t change, and it resets at midnight.', 'Yes, I’m busy');
+      x.confirm = async () => { const cur = await Api.freeToday(), keep = (cur.busy || []).filter(b => !pick.includes(b.slot_index)); await Api.setBusyToday([...keep, ...pick.map(i => ({ slot_index: i, label: '' }))]); return A(`Done. You show as <b class="no">in class</b> ${ranges(pick)} today.`, { chips: [['Undo']] }); };
+      return x;
+    },
+    async undo(){
+      const cur = await Api.freeToday(); if (!(cur.slots || []).length && !(cur.busy || []).length) return A('There’s nothing to undo. You’re on your usual timetable.');
+      const x = A('Go back to your usual timetable for today?'); x.html += confirmCard('Undo today’s changes', 'Removes the cancelled and extra classes you marked today.', 'Yes, undo');
+      x.confirm = async () => { await Promise.all([Api.clearFreeToday(), Api.clearBusyToday()]); return A('Done. You’re back on your usual timetable.'); }; return x;
+    },
+
+    choose(r){ return A(`Which <b>${esc(r.choices.word.replace(/^./, c => c.toUpperCase()))}</b>?`, { chips: r.choices.ids.map(id => [person(id).display_name + (person(id).username ? ` (@${person(id).username})` : ''), { ask: r.raw, swap: [r.choices.word, id] }]) }); },
+    stranger(r){ const n = esc(r.unknown.replace(/^./, c => c.toUpperCase())); return A(`I can’t find <b class="no">${n}</b> among your people. I can only see friends who accepted your request.`, { chips: [[`Search for ${r.unknown.replace(/^./, c => c.toUpperCase())}`, { go: 'people', find: r.unknown }], ['Who’s free right now?']] }); },
+    help(r){ const h = HELP[r.topic]; if (!h) return DO.unknown(r); const x = A(h[0]); if (h[1].length) x.html += `<div class="ak-box ak-steps">${h[1].map(s => `<div class="ak-row ak-step"><span class="n">${s}</span></div>`).join('')}</div>`; x.chips = (h[2] || []).slice(); return x; },
+    about(){ return A('I can tell you who’s free, find a time that suits everyone, and show you how to use FreeBoard. I only know what you can already see in the app. Try one of these:', { starters: true }); },
+    hi(){ return A(`Hi ${esc(String(me.realName || me.display_name).split(' ')[0])}! What do you want to know?`, { starters: true }); },
+    thanks(){ return A('You’re welcome!'); },
+    unknown(){ return A('I didn’t get that. I can only answer about free periods, timetables and using FreeBoard. Try one of these:', { starters: true }); },
+  };
+  function nextDays(){ const out = [], d = new Date(); for (let k = 1; k <= 7; k++){ const n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).toLocaleDateString('en-US', { weekday: 'long' }); if (DAYS.includes(n)) out.push({ day: n, phrase: k === 1 ? 'tomorrow' : 'on ' + n }); } return out; }
+  function planCard(ids, d, a, b, word){
+    const w = word || d, list = ids.map(id => id === me.id ? 'you' : esc(first(id))).sort((x, y) => (x === 'you') - (y === 'you'));
+    return `<div class="ak-box ak-card"><h4>${w === 'today' ? 'Today' : d}, ${range(a, b)}</h4><p>${list.length > 5 ? list.slice(0, 4).join(', ') + ` and ${list.length - 4} more` : join(list)}</p>
+      <textarea rows="2" maxlength="300" aria-label="Message to share">Free ${w === 'today' ? 'today' : 'on ' + d}, ${range(a, b)}? Let’s meet! 🙌</textarea><div class="ak-btns"><button type="button" data-copy>Copy</button><button type="button" class="p" data-share>Share plan</button></div></div>`;
+  }
+  const confirmCard = (t, p, b) => `<div class="ak-box ak-card" data-confirm><h4>${t}</h4><p>${p}</p><div class="ak-btns"><button type="button" data-no>Cancel</button><button type="button" class="p" data-yes>${b}</button></div></div>`;
+
+  // topic → [answer, steps, buttons]
+  const HELP = {
+    setup: ['The quickest way is <b>Quick setup</b>. It takes about a minute.', ['Open <b>People</b> and tap your own card', 'Tap <b>Quick setup</b>', 'Tap only your free periods, then save. The rest becomes “Class”'], [['Open Quick setup', { go: 'setup' }], ['I have a class link'], ['Copy a friend’s']]],
+    subjects: ['Add each subject once, then fill periods by tapping.', ['Open <b>People</b> and tap your own card', 'Under <b>Your subjects</b>, tap <b>✎ Edit</b> and add your subjects', 'Tap your periods, then tap the subject'], [['Open my timetable', { go: 'mine' }]]],
+    copy: ['If a friend in your section has set theirs, you can copy it.', ['Open <b>People</b> and tap your own card', 'Tap <b>Copy a friend’s</b>', 'Pick the friend. It replaces your timetable'], [['Open my timetable', { go: 'mine' }]]],
+    classlink: ['Paste the link your class shared, and your timetable fills itself.', [], [['Paste the link', { go: 'paste' }]]],
+    sharelink: ['Send your class a link. Classmates copy your timetable in one tap.', [], [['Share my timetable', { go: 'share' }]]],
+    clear: ['<b>Clear All</b> wipes your whole timetable. It asks you first.', ['Open <b>People</b> and tap your own card', 'Scroll to <b>Your subjects</b>', 'Tap <b>Clear All</b>'], [['Open my timetable', { go: 'mine' }]]],
+    timings: ['Set your college’s bell timings once, and every period shows the right time.', ['Open <b>You</b>, then <b>Period times</b>', 'Change the times, or add and remove periods', 'Tap <b>Save</b>'], [['Open Period times', { go: 'periods' }]]],
+    addfriend: ['You see each other’s free periods after they accept.', ['Open <b>People</b>', 'Search their name or username', 'Tap <b>Send request</b>'], [['Search people', { go: 'people' }], ['Show my code', { go: 'code' }]]],
+    requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. Tap Accept or Decline.', [], [['Open People', { go: 'people' }]]],
+    scan: ['Friends can scan your FreeBoard code to add you.', [], [['Show my code', { go: 'code' }]]],
+    nickname: ['Give a friend a name only you can see.', ['Open <b>People</b>', 'Tap <b>✎</b> on their card', 'Type the nickname and save'], [['Open People', { go: 'people' }]]],
+    unfriend: ['You can take someone off your board any time.', ['Open <b>People</b>', 'Tap <b>🗑</b> on their card', 'Confirm'], [['Open People', { go: 'people' }]]],
+    myname: ['Change your name or avatar from your profile.', ['Open <b>You</b>', 'Tap <b>Edit profile</b>'], [['Open You', { go: 'you' }]]],
+    seen: ['Only people whose request you accepted can see your timetable. You can also hide your subject names, so they only see free or busy.', [], [['Choose who sees my subjects', { go: 'privacy' }]]],
+    groups: ['Groups are shortcuts only you can see, like Class or Hostellers.', ['Open <b>People</b>', 'Tap <b>+ New group</b>', 'Name it and tick people'], [['Open People', { go: 'people' }]]],
+    notes: ['A note is a short line above your avatar. It’s gone at midnight.', ['Open <b>Live</b>', 'Tap your own circle at the top', 'Type it and choose who sees it'], [['Open Live', { go: 'live' }]]],
+    theme: ['Tap the palette icon at the top to switch themes in one tap.', [], [['Change theme', { go: 'theme' }], ['More looks and fonts', { go: 'appearance' }]]],
+    install: ['Add FreeBoard to your home screen and it opens like an app.', [], [['Install FreeBoard', { go: 'install' }]]],
+    suggest: ['Send ideas or problems straight to the developer.', [], [['Send a suggestion', { go: 'suggest' }]]],
+    offline: ['FreeBoard still opens without internet and shows the last timetables it saved on this phone. Changes need internet.', []],
+    together: ['<b>Together</b> shows when a whole group is free.', ['Open <b>Together</b>', 'Tick two or more people, or tap a group', 'See every period you share'], [['Open Together', { go: 'together' }]]],
+    browse: ['<b>Browse</b> shows who’s free on any day and period.', [], [['Open Browse', { go: 'browse' }]]],
+    gestures: ['You can swipe between tabs on a phone. Turn it on in <b>You → Gestures</b>.', [], [['Open You', { go: 'you' }]]],
+    news: ['The latest changes are in the guide.', [], [['See what’s new', { go: 'about' }]]],
+    logout: ['Open <b>You</b> and tap <b>Log out</b> at the bottom.', [], [['Open You', { go: 'you' }]]],
+    delete: ['You can delete your account from the bottom of <b>You</b>. It erases everything and can’t be undone.', [], [['Open You', { go: 'you' }]]],
+  };
+  const tab = (n) => document.querySelector(`nav.tabs button[data-tab="${n}"]`)?.click();
+  const GO = {
+    live: () => tab('live'), browse: () => tab('browse'), together: () => tab('together'), you: () => tab('you'),
+    mine: () => window.fbShowPerson && window.fbShowPerson(me.id), person: (o) => window.fbShowPerson && window.fbShowPerson(o.id),
+    setup: async () => { if (window.fbShowPerson) await window.fbShowPerson(me.id); setTimeout(() => document.querySelector('#qsStart')?.click(), 350); },
+    people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
+    share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
+    periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: () => window.fbOpenSuggest && window.fbOpenSuggest(),
+    theme: () => document.getElementById('nlTheme')?.click(), appearance: () => document.getElementById('appearanceBtn')?.click(), about: () => document.getElementById('whatsNewBtn')?.click(),
+  };
+
+  function starters(){
+    const a = ['Who’s free right now?', 'Who’s free after lunch?'], f = others()[0];
+    if (f) a.push(`When are ${first(f.id)} and I both free?`);
+    a.push('When is my next free period?', 'My class got cancelled', 'How do I set up my timetable?');
+    return `<div class="ak-list">${a.map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+  }
+
+  /* ------------------------------------------------------------ the chat */
+  let bg = null, log = null, input = null, send = null, last = null, busyNow = false;
+  const isOpen = () => !!(bg && bg.isConnected);
+
+  function build(){
+    bg = document.createElement('div'); bg.className = 'fbn-bg ak-bg';
+    bg.innerHTML = `<div class="fbn-sheet ak-sheet" role="dialog" aria-label="Ask FreeBoard"><div class="fbn-grab"></div>
+      <div class="ak-head"><h3>Ask FreeBoard</h3><button type="button" class="fbn-x" aria-label="Close">✕</button></div>
+      <div class="ak-log" role="log" aria-live="polite">${starters()}</div>
+      <form class="ak-in"><input type="text" maxlength="160" placeholder="Ask who’s free, or how to…" aria-label="Your question" autocomplete="off" enterkeyhint="send">
+        <button type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`;
+    log = bg.querySelector('.ak-log'); input = bg.querySelector('input'); send = bg.querySelector('.ak-in button');
+    bg.querySelector('.fbn-x').onclick = close;
+    bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+    input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+    bg.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (!q || busyNow) return; input.value = ''; send.disabled = true; ask(q); });
+    log.addEventListener('click', onTap);
+  }
+  function ink(){                                                // dark or light icon, whichever is readable on this theme's highlight colour
+    const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(root).getPropertyValue('--free').trim() || '#ffd23f';
+    const h = c.fillStyle, n = /^#/.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : (h.match(/\d+/g) || [255, 210, 63]).slice(0, 3).map(Number);
+    const L = n.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }), y = .2126 * L[0] + .7152 * L[1] + .0722 * L[2];
+    const v = y > .2 ? '#17170c' : '#ffffff'; if (root.style.getPropertyValue('--ak-ink') !== v) root.style.setProperty('--ak-ink', v);
+  }
+  function open(){
+    if (isOpen()) return;
+    if (!bg) build(); else if (!log.querySelector('.ak-q')) log.innerHTML = starters();
+    document.body.append(bg); document.addEventListener('keydown', onKey); fit();
+    if (innerWidth >= 900) input.focus();                       // on a phone, don't cover the questions with the keyboard
+    fab.setAttribute('aria-expanded', 'true');
+    log.scrollTop = log.querySelector('.ak-q') ? log.scrollHeight : 0;
+  }
+  function close(){ if (!isOpen()) return; bg.remove(); document.removeEventListener('keydown', onKey); fab.setAttribute('aria-expanded', 'false'); if (innerWidth >= 900) fab.focus(); }
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  // keep the typing box above the phone's keyboard
+  function fit(){ if (!isOpen()) return; const v = window.visualViewport; if (!v || innerWidth >= 900){ bg.style.height = bg.style.top = bg.style.bottom = ''; return; } bg.style.bottom = 'auto'; bg.style.top = v.offsetTop + 'px'; bg.style.height = v.height + 'px'; }
+  if (window.visualViewport){ visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+
+  const ctx = () => ({ people: others().map(p => ({ id: p.id, names: [p.display_name, p.realName, p.username].filter(Boolean) })), groups: typeof GROUPS !== 'undefined' ? GROUPS : [], last });
+  const KEEP = ['who', 'status', 'personfree', 'day', 'common', 'plan', 'mynext'];
+
+  // text = what to show as the question; ready = an already understood question (from a button)
+  async function ask(text, ready){
+    if (busyNow) return; busyNow = true;
+    [...log.children].forEach(c => c.classList.add('ak-old'));
+    log.querySelector('.ak-list') && log.querySelectorAll('.ak-list').forEach(l => l.remove());
+    log.insertAdjacentHTML('beforeend', `<div class="ak-q">${esc(text)}</div>`);
+    const qEl = log.lastElementChild, wait = document.createElement('div'); wait.className = 'ak-dots'; wait.innerHTML = '<i></i><i></i><i></i>'; wait.setAttribute('aria-label', 'Looking');
+    const t = setTimeout(() => { log.append(wait); log.scrollTop = log.scrollHeight; }, 180);
+    let r = { intent: 'unknown' }, out;
+    try { r = ready ? { people: [], me: false, day: null, time: null, group: null, ...ready } : B.parse(text, ctx()); out = await (DO[r.intent] || DO.unknown)(r); }
+    catch (e){ console.error(e); out = A(offline() ? 'You’re offline, and I don’t have that saved on this phone yet.' : 'I couldn’t load that. Check your internet and try again.', { chips: [['Try again', { ask: text, q: ready }]] }); }
+    clearTimeout(t); wait.remove();
+    if (KEEP.includes(r.intent)) last = { intent: r.intent, people: r.people, me: r.me, group: r.group, busy: r.busy, day: r.day, time: r.time };
+    show(out, r); log.scrollTop = Math.max(0, qEl.offsetTop - log.offsetTop - 8);
+    busyNow = false;
+  }
+  function show(out, r){
+    const d = document.createElement('div'); d.className = 'ak-ans'; d.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+    const off = offline() && r && KEEP.includes(r.intent) ? '<p class="ak-note">You’re offline, so this is from the last saved timetables.</p>' : '';
+    d.innerHTML = out.html + off + (out.starters ? starters() : '') + (out.chips.length ? `<div class="ak-chips">${out.chips.map(([t], i) => `<button type="button" data-chip="${i}">${esc(t)}</button>`).join('')}</div>` : '');
+    d._chips = out.chips; d._confirm = out.confirm; d._plan = out.planIds; log.append(d);
+  }
+
+  async function onTap(e){
+    const b = e.target.closest('button'); if (!b || busyNow) return;
+    const ans = b.closest('.ak-ans');
+    if (b.dataset.ask) return ask(b.dataset.ask);
+    if (b.dataset.more !== undefined){ b.nextElementSibling.replaceWith(...b.nextElementSibling.childNodes); return b.remove(); }
+    if (b.dataset.person){ close(); return GO.person({ id: +b.dataset.person }); }
+    if (b.dataset.chip !== undefined){
+      const [text, o] = ans._chips[+b.dataset.chip];
+      if (!o) return ask(text);
+      if (o.go){ close(); return void setTimeout(() => { try { GO[o.go](o); } catch (err) { console.error(err); } }, 60); }
+      if (o.swap){ const c = ctx(); c.people = c.people.filter(p => p.id === o.swap[1] || !B.parse(o.swap[0], { people: [p] }).people.length); return ask(text, B.parse(o.ask, c)); }
+      if (o.ask) return ask(o.ask, o.q);
+      return ask(text, { ...o.q, ...(o.set || {}) });
+    }
+    if (b.dataset.slot){
+      const [d, i] = b.dataset.slot.split('|');
+      ans.querySelectorAll('[data-slot]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      ans.querySelector('[data-plan]').innerHTML = planCard(ans._plan, d, +i, +i); return;
+    }
+    if (b.dataset.copy !== undefined || b.dataset.share !== undefined){
+      const text = b.closest('.ak-card').querySelector('textarea').value.trim(); if (!text) return toast('Write a message first');
+      if (b.dataset.share !== undefined && navigator.share) try { await navigator.share({ text }); return; } catch (err){ if (err && err.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in your chat'); } catch (_) { b.closest('.ak-card').querySelector('textarea').select(); toast('Press and hold to copy'); }
+      return;
+    }
+    if (b.dataset.no !== undefined){ ans.querySelector('[data-confirm]').remove(); ans.querySelector('.ak-a').textContent = 'Okay, nothing changed.'; return; }
+    if (b.dataset.yes !== undefined){
+      ans.querySelectorAll('[data-confirm] button').forEach(x => x.disabled = true); busyNow = true;
+      try { const out = await ans._confirm(); fresh(); ans.querySelector('[data-confirm]').remove(); ans.classList.add('ak-old'); show(out); log.scrollTop = log.scrollHeight;
+        try { if (window.fbFreeTodayRefresh) window.fbFreeTodayRefresh(); await loadLive(); loadBrowse(); } catch (_) {} }
+      catch (err){ toast(err.message || 'That didn’t work. Try again.'); ans.querySelectorAll('[data-confirm] button').forEach(x => x.disabled = false); }
+      busyNow = false;
+    }
+  }
+
+  /* ------------------------------------------------------------ the floating button */
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.id = 'askBtn'; fab.className = 'ak-fab'; fab.hidden = true; fab.innerHTML = ICON;
+  fab.setAttribute('aria-label', 'Ask FreeBoard'); fab.setAttribute('aria-haspopup', 'dialog'); fab.setAttribute('aria-expanded', 'false'); fab.title = 'Ask FreeBoard';
+  fab.onclick = () => (isOpen() ? close() : open());
+  document.body.append(fab); ink();
+  new MutationObserver(ink).observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+  // only once someone is signed in and has a username
+  (function ready(){ const nav = document.querySelector('nav.tabs'); if (typeof me !== 'undefined' && me && !me.pending && me.username && board.length && nav && getComputedStyle(nav).display !== 'none') fab.hidden = false; else setTimeout(ready, 400); })();
+  window.fbOpenAsk = open;
+})();

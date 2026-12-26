@@ -1,0 +1,68 @@
+/* Ask FreeBoard (Dec 2026): the floating button and the chat sheet. js/ask.js */
+.ak-fab{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:55;width:58px;height:58px;padding:0;border:0;border-radius:50%;cursor:pointer;
+  background:var(--free);color:var(--ak-ink,#1a1a0c);display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.42),0 0 0 5px color-mix(in srgb,var(--free) 20%,transparent);transition:transform .16s ease,opacity .16s ease}
+.ak-fab svg{width:32px;height:32px}
+.ak-fab:active{transform:scale(.93)}
+.ak-fab:focus-visible{outline:3px solid var(--paper);outline-offset:4px}
+.ak-fab[hidden],body:has(.qs-bar) .ak-fab{display:none}
+html[data-layout="classic"] .ak-fab{bottom:calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:900px){ .ak-fab,html[data-layout="classic"] .ak-fab{right:30px;bottom:30px;width:62px;height:62px} .ak-fab:hover{transform:translateY(-2px)} }
+
+.ak-bg .ak-sheet{display:flex;flex-direction:column;padding:10px 0 0;max-height:min(88%,760px);overflow:hidden;background:color-mix(in srgb,var(--black) 55%,var(--panel));background-color:var(--ak-solid,var(--black))}
+.ak-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 8px 18px;flex:none}
+.ak-head h3{margin:0;font:700 20px/1.2 'Space Grotesk',sans-serif;color:var(--paper);letter-spacing:0;text-transform:none}
+.ak-log{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 14px;display:flex;flex-direction:column;gap:13px}
+.ak-log>*{flex:none}
+.ak-list{display:flex;flex-direction:column}
+.ak-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-soft);color:var(--paper);font-weight:500;font-size:16px;line-height:1.35;font-family:inherit;padding:14px 2px;min-height:48px;cursor:pointer}
+.ak-list button::after{content:"›";color:var(--mint);font-size:20px;line-height:1}
+.ak-list button:last-child{border-bottom:0}
+.ak-q{align-self:flex-end;max-width:84%;background:var(--free);color:var(--ak-ink,#1a1a0c);font-weight:600;font-size:15.5px;line-height:1.4;padding:9px 15px;border-radius:19px 19px 5px 19px;overflow-wrap:anywhere}
+.ak-a{color:var(--paper);font-size:16px;line-height:1.48;overflow-wrap:anywhere}
+.ak-a b{color:var(--free)} .ak-a b.no{color:var(--busy)}
+.ak-note{color:var(--mint);font-size:14px;line-height:1.45;margin:-4px 0 0}
+.ak-box{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.ak-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;background:none;border:0;color:var(--paper);font-family:inherit;text-align:left;min-height:56px}
+button.ak-row{cursor:pointer}
+.ak-row+.ak-row{border-top:1px solid var(--line-soft)}
+.ak-row .n{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+.ak-row small{display:block;font-weight:400;font-size:13px;color:var(--mint);margin-top:1px}
+.ak-row .t{flex:none;max-width:46%;text-align:right;font-weight:600;font-size:14px;color:var(--free)} .ak-row .t.no{color:var(--busy)} .ak-row .t.un{color:var(--mint)}
+.ak-step{counter-increment:akS}.ak-steps{counter-reset:akS}
+.ak-step::before{content:counter(akS);width:28px;height:28px;flex:none;border-radius:50%;background:var(--panel-2);display:grid;place-items:center;font:700 14px 'Space Grotesk',sans-serif;color:var(--free)}
+.ak-step .n{font-weight:500}
+.ak-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ak-chips button{border:1px solid var(--line);background:none;color:var(--paper);border-radius:20px;padding:0 15px;min-height:40px;font-weight:500;font-size:14.5px;line-height:1.2;font-family:inherit;cursor:pointer}
+.ak-chips button.go{background:var(--free);border-color:var(--free);color:var(--ak-ink,#1a1a0c);font-weight:700}
+.ak-old .ak-chips{display:none}
+.ak-wk{display:grid;gap:5px;padding:14px;align-items:center;font-size:12px;color:var(--mint)}
+.ak-wk em{font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
+.ak-wk i,.ak-wk button{display:block;height:27px;border-radius:7px;border:0;padding:0;background:var(--panel-2)}
+.ak-wk button{background:color-mix(in srgb,var(--free) 42%,var(--panel-2));cursor:pointer}
+.ak-wk button[aria-pressed="true"]{background:var(--free)}
+.ak-card{padding:15px}
+.ak-card h4{margin:0 0 3px;font:700 18px/1.25 'Space Grotesk',sans-serif;color:var(--paper);letter-spacing:0;text-transform:none}
+.ak-card p{margin:0;color:var(--mint);font-size:14.5px;line-height:1.45}
+.ak-card textarea{display:block;width:100%;box-sizing:border-box;margin:12px 0 0;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--paper);font-weight:400;font-size:16px;line-height:1.4;font-family:inherit;resize:none}
+.ak-btns{display:flex;gap:9px;margin-top:13px}
+.ak-btns button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--paper);font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
+.ak-btns .p{background:var(--free);border-color:var(--free);color:var(--ak-ink,#1a1a0c)}
+.ak-btns button:disabled{opacity:.55}
+.ak-dots{display:flex;gap:5px;padding:8px 0}.ak-dots i{width:7px;height:7px;border-radius:50%;background:var(--mint);animation:akD 1s ease-in-out infinite alternate}.ak-dots i:nth-child(2){animation-delay:.2s}.ak-dots i:nth-child(3){animation-delay:.4s}
+@keyframes akD{to{opacity:.25}}
+
+.ak-in{flex:none;display:flex;align-items:center;gap:6px;margin:4px 14px calc(14px + env(safe-area-inset-bottom));padding:0 7px 0 18px;height:52px;border-radius:26px;border:1px solid var(--line);background:var(--panel)}
+.ak-in:focus-within{border-color:var(--free)}
+.ak-in input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--paper);font-weight:400;font-size:16px;font-family:inherit;padding:0}
+.ak-in input::placeholder{color:var(--mint);opacity:1}
+.ak-in button{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--free);color:var(--ak-ink,#1a1a0c);display:grid;place-items:center;cursor:pointer}
+.ak-in button:disabled{opacity:.45;cursor:default}
+.ak-in svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media (max-width:699px){ .ak-bg .ak-sheet{max-width:none} }
+/* laptop: a panel above the button, and the page behind stays usable */
+@media (min-width:900px){
+  .ak-bg{background:none;pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:20px 30px 108px}
+  .ak-bg .ak-sheet{pointer-events:auto;width:404px;max-width:404px;max-height:min(100%,660px);border:1px solid var(--line);border-radius:22px;padding-top:16px;box-shadow:0 22px 60px rgba(0,0,0,.45)}
+}
+@media (prefers-reduced-motion:reduce){ .ak-dots i{animation:none} .ak-fab{transition:none} }
