@@ -1,4 +1,4 @@
-// Ask FreeBoard, part 2: the floating button and the chat (Dec 2026).
+// JD, FreeBoard's chatbot, part 2: the floating button and the chat (Dec 2026).
 // ask-brain.js works out what was asked; this file finds the answer and shows it.
 //  • Answers come only from data the app can already show you (your people, their free periods,
 //    and subjects only if they let you see them). No AI service, no key, nothing extra is saved.
@@ -7,6 +7,7 @@
 (function(){
   const B = window.FBAsk; if (!B) return;
   const root = document.documentElement;
+  const NAME = 'JD';                                              // the chatbot's name (ask-brain.js also listens for it)
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = (m) => (typeof showToast === 'function' ? showToast(m) : null);
   const ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.500C9 4.500 3.800 9 3.800 14.800c0 3.300 1.700 6.100 4.400 8l-.9 4.900 5.200-2.900c1.100.200 2.300.4 3.500.4 7 0 12.200-4.600 12.200-10.400S23 4.500 16 4.500z" fill="currentColor"/><circle cx="16" cy="14.800" r="4.300" fill="var(--free)"/></svg>';
@@ -325,8 +326,8 @@
     choose(r){ return A(`Which <b>${esc(r.choices.word.replace(/^./, c => c.toUpperCase()))}</b>?`, { chips: r.choices.ids.map(id => [person(id).display_name + (person(id).username ? ` (@${person(id).username})` : ''), { ask: r.raw, swap: [r.choices.word, id] }]) }); },
     stranger(r){ const n = esc(r.unknown.replace(/^./, c => c.toUpperCase())); return A(`I can’t find <b class="no">${n}</b> among your people. I can only see friends who accepted your request.`, { chips: [[`Search for ${r.unknown.replace(/^./, c => c.toUpperCase())}`, { go: 'people', find: r.unknown }], ['Who’s free right now?']] }); },
     help(r){ const h = HELP[r.topic]; if (!h) return DO.unknown(r); const x = A(h[0]); if (h[1].length) x.html += `<div class="ak-box ak-steps">${h[1].map(s => `<div class="ak-row ak-step"><span class="n">${s}</span></div>`).join('')}</div>`; x.chips = (h[2] || []).slice(); return x; },
-    about(){ return A('I can tell you who’s free, find a time that suits everyone, and show you how to use FreeBoard. I only know what you can already see in the app. Try one of these:', { starters: true }); },
-    hi(){ return A(`Hi ${esc(String(me.realName || me.display_name).split(' ')[0])}! What do you want to know?`, { starters: true }); },
+    about(){ return A('I’m <b>JD</b>, FreeBoard’s chatbot. I can tell you who’s free, find a time that suits everyone, and show you how to use FreeBoard. I only know what you can already see in the app. Try one of these:', { starters: true }); },
+    hi(){ return A(`Hi ${esc(String(me.realName || me.display_name).split(' ')[0])}! I’m ${NAME}. What do you want to know?`, { starters: true }); },
     thanks(){ return A('You’re welcome!'); },
     unknown(){ return A('I didn’t get that. I can only answer about free periods, timetables and using FreeBoard. Try one of these:', { starters: true }); },
   };
@@ -391,8 +392,8 @@
 
   function build(){
     bg = document.createElement('div'); bg.className = 'fbn-bg ak-bg';
-    bg.innerHTML = `<div class="fbn-sheet ak-sheet" role="dialog" aria-label="Ask FreeBoard"><div class="fbn-grab"></div>
-      <div class="ak-head"><h3>Ask FreeBoard</h3><button type="button" class="fbn-x" aria-label="Close">✕</button></div>
+    bg.innerHTML = `<div class="fbn-sheet ak-sheet" role="dialog" aria-label="${NAME}, FreeBoard’s chatbot"><div class="fbn-grab"></div>
+      <div class="ak-head"><h3>${NAME}<small>Ask me who’s free</small></h3><button type="button" class="fbn-x" aria-label="Close">✕</button></div>
       <div class="ak-log" role="log" aria-live="polite">${starters()}</div>
       <form class="ak-in"><input type="text" maxlength="160" placeholder="Ask who’s free, or how to…" aria-label="Your question" autocomplete="off" enterkeyhint="send">
         <button type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`;
@@ -487,7 +488,7 @@
   /* ------------------------------------------------------------ the floating button */
   const fab = document.createElement('button');
   fab.type = 'button'; fab.id = 'askBtn'; fab.className = 'ak-fab'; fab.hidden = true; fab.innerHTML = ICON;
-  fab.setAttribute('aria-label', 'Ask FreeBoard'); fab.setAttribute('aria-haspopup', 'dialog'); fab.setAttribute('aria-expanded', 'false'); fab.title = 'Ask FreeBoard';
+  fab.setAttribute('aria-label', `Ask ${NAME}, FreeBoard’s chatbot`); fab.setAttribute('aria-haspopup', 'dialog'); fab.setAttribute('aria-expanded', 'false'); fab.title = `Ask ${NAME}`;
   fab.onclick = () => (isOpen() ? close() : open());
   document.body.append(fab); ink();
   new MutationObserver(ink).observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });

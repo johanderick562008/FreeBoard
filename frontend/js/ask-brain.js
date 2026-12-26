@@ -1,4 +1,4 @@
-// Ask FreeBoard, part 1: understanding the question (Dec 2026).
+// JD, FreeBoard's chatbot, part 1: understanding the question (Dec 2026).
 // Plain rules, no AI service and no key: it looks for names, days, times and a few key words, and
 // says which kind of question it is. ask.js then finds the answer in the timetables you can see.
 // Nothing here touches the page or the internet.
@@ -181,7 +181,15 @@
 
   function parse(raw, ctx){
     ctx = ctx || {}; const last = ctx.last || null, out = { intent: 'unknown', people: [], me: false, group: null, day: null, time: null, raw };
-    let s = tidy(raw); if (!s) return out;
+    let s = tidy(raw).replace(/\bj d\b/g, 'jd'); if (!s) return out;
+    // "hey JD, who's free?": that's the chatbot's own name, unless a friend goes by JD
+    const friendJD = (ctx.people || []).some(p => p.names.some(n => nameWords(n).includes('jd')));
+    s = s.replace(/^((?:hi+|hey+|hello|yo|ok|okay|vanakkam|thanks|thank you|good (?:morning|afternoon|evening)) )jd\b ?/, '$1').trim();
+    if (!friendJD){
+      s = s.replace(/^jd (?=.)/, '').replace(/(thanks|thank you|now|today|tomorrow|free|lunch|week|\d|hi|hey|hello|please) jd$/, '$1');
+      if (s === 'jd') return Object.assign(out, { intent: 'hi' });
+    }
+    if (s.split(' ').length > 2) s = s.replace(/^(hey+|hi+|hello|ok|okay) /, '');
     const people = findPeople(s, raw, ctx.people || []);
     const g = findGroup(people.rest, ctx.groups); out.group = g.id;
     const tm = findTime(g.rest), dy = findDay(tm.rest);
@@ -217,7 +225,7 @@
       if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete'].includes(topic[0]))) {
         if (!(topic[0] === 'groups' && (free || busy || when))) return done('help', { topic: topic[0] });
       }
-      if (/^(help|help me|what (can i )?(do|ask)|how (do|does) (you|this|it) work|what (is|are) (you|this)|who (are|is) (you|this)|how to use( freeboard| this app| the app| it)?|what is freeboard|guide)$/.test(q.replace(/ please$/, ''))) return done('about');
+      if (/^(help|help me|what (can i )?(do|ask)|how (do|does) (you|this|it) work|what (is|are) (you|this)|who (are|is) (you|this|jd)|what is (your name|jd)|your name|are you (an? )?(real )?(ai|bot|robot|chatbot|human|real)|how to use( freeboard| this app| the app| it)?|what is freeboard|guide)$/.test(q.replace(/ please$/, ''))) return done('about');
       if (/^(hi+|hello|hey+|yo|vanakkam|good|good evening|sup|hola)( there| freeboard| bro)?$/.test(q) || /^good$/.test(q)) return done('hi');
       if (/\b(thanks|thank you|thankyou|thx|nandri|ok thanks|great|cool|nice|super|awesome)\b/.test(q) && q.split(' ').length <= 4) return done('thanks');
     }

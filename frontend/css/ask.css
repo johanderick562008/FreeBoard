@@ -1,4 +1,4 @@
-/* Ask FreeBoard (Dec 2026): the floating button and the chat sheet. js/ask.js */
+/* JD, FreeBoard's chatbot (Dec 2026): the floating button and the chat sheet. js/ask.js */
 .ak-fab{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:55;width:58px;height:58px;padding:0;border:0;border-radius:50%;cursor:pointer;
   background:var(--free);color:var(--ak-ink,#1a1a0c);display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.42),0 0 0 5px color-mix(in srgb,var(--free) 20%,transparent);transition:transform .16s ease,opacity .16s ease}
 .ak-fab svg{width:32px;height:32px}
@@ -11,6 +11,7 @@ html[data-layout="classic"] .ak-fab{bottom:calc(18px + env(safe-area-inset-botto
 .ak-bg .ak-sheet{display:flex;flex-direction:column;padding:10px 0 0;max-height:min(88%,760px);overflow:hidden;background:color-mix(in srgb,var(--black) 55%,var(--panel));background-color:var(--ak-solid,var(--black))}
 .ak-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 8px 18px;flex:none}
 .ak-head h3{margin:0;font:700 20px/1.2 'Space Grotesk',sans-serif;color:var(--paper);letter-spacing:0;text-transform:none}
+.ak-head h3 small{display:block;margin-top:1px;font:400 13.5px/1.35 Inter,sans-serif;color:var(--mint)}
 .ak-log{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 14px;display:flex;flex-direction:column;gap:13px}
 .ak-log>*{flex:none}
 .ak-list{display:flex;flex-direction:column}
