@@ -15,7 +15,7 @@
       tag: 'New', title: 'Meet JD, FreeBoard’s chatbot',
       intro: 'A round button above the tabs. Tap it and ask JD in your own words.',
       points: [
-        ['Who’s free', 'Try “Who’s free after lunch?” or “Is Loki free at 2?”. Tap a ready-made question or type your own.'],
+        ['Who’s free', 'Try “Who’s free after lunch?” or “Is Thor free at 2?”. Tap a ready-made question or type your own.'],
         ['Plan together', 'Ask “When are Groot and I both free?”. It shows every period you share, and a message you can send.'],
         ['Class cancelled', 'Type “My 11 o’clock class got cancelled”. It shows you as free only after you tap <b>Yes, I’m free</b>.'],
         ['Private', 'JD only knows what you can already see in FreeBoard. Your questions aren’t saved.'],
@@ -251,7 +251,7 @@
       text: 'JD is FreeBoard’s chatbot. The round button above the tabs opens the chat, for questions about free periods and how FreeBoard works.',
       steps: [
         'Tap the button, then tap a question or type your own, like <b>Who’s free after lunch?</b>',
-        'Ask about a friend: <b>Is Loki free at 2?</b> or <b>When are Groot and I both free?</b>',
+        'Ask about a friend: <b>Is Thor free at 2?</b> or <b>When are Groot and I both free?</b>',
         'JD shows you as free or busy only after you confirm.',
         'JD only knows what you can already see, and can’t answer other topics.',
       ],

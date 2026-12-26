@@ -194,7 +194,7 @@
       x.chips.push([ids.includes(me.id) ? 'When are we all free?' : 'When are they and I free?', { q: { intent: 'common', people: ids.filter(i => i !== me.id), me: true } }]); return x;
     },
 
-    // "when is Loki free (tomorrow)?"
+    // "when is Thor free (tomorrow)?"
     async personfree(r){
       if (r.people.length > 1) return DO.common({ ...r, me: false });
       const id = r.people[0] === 'me' ? me.id : r.people[0], w = await week(), who = id === me.id ? 'You’re' : nm(id) + ' is';
