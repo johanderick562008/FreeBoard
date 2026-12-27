@@ -61,5 +61,6 @@
       }
     };
   }
-  window.fbOpenSuggest = open;
+  // text (optional) = start the message with this, unless they already have a draft
+  window.fbOpenSuggest = (text) => { open(); if (typeof text !== 'string') return; const t = document.getElementById('sgText'); if (t && !t.value.trim()){ t.value = text; t.dispatchEvent(new Event('input', { bubbles: true })); } };
 })();

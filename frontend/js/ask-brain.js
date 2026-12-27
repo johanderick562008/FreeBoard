@@ -10,6 +10,7 @@
 //          { kind: 'before', t } | { kind: 'range', a, b } | { kind: 'period', n }     (t, a, b in minutes)
 // To teach it a new help question: add a line to TOPICS (here) and its answer to HELP (ask.js).
 (function(root){
+  const SPELL = root.FBSpell || (typeof require !== 'undefined' ? require('./ask-spell.js') : null);
   const WEEK = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12 };
   const ORD = { first:1, second:2, third:3, fourth:4, fifth:5, sixth:6, seventh:7, eighth:8, ninth:9, tenth:10 };
@@ -25,7 +26,7 @@
     ['clear',     /\b(clear|wipe|reset)\b.*\b(timetable|schedule|all)\b/],
     ['timings',   /\b(period|class|college|bell)s? (time|timing|hour)s?\b|\b(change|set|edit|add|remove)\b.*\b(period|timing)s?\b/],
     ['subjects',  /\b(add|edit|change|set|type|remove|delete)\b.*\bsubjects?\b/],
-    ['setup',     /\b(set ?up|setup|add|fill|make|create|edit|change|enter|update|put|upload|start)\b.*\b(timetable|time table|schedule|classes)\b|\bquick ?setup\b|\bset ?up\b/],
+    ['setup',     /\b(set ?up|setup|set|add|fill|make|create|edit|change|enter|update|put|upload|start)\b.*\b(timetable|time table|schedule|classes)\b|\bquick ?setup\b|\bset ?up\b/],
     ['scan',      /\b(qr|scan|my code|friend code)\b/],
     ['nickname',  /\bnick ?names?\b|\brename\b.*\bfriend\b/],
     ['myname',    /\b(change|edit|update)\b.*\b(my )?(name|username|avatar|photo|picture|profile|pic)\b/],
@@ -67,11 +68,13 @@
     // short forms, common slips and a few Tamil words typed in English
     const swap = { tmrw:'tomorrow', tmr:'tomorrow', tmrrw:'tomorrow', tmw:'tomorrow', tomo:'tomorrow', tomorow:'tomorrow', tommorow:'tomorrow', tommorrow:'tomorrow', tomorrows:'tomorrow', '2moro':'tomorrow', '2mrw':'tomorrow', nalaiku:'tomorrow', naalaiku:'tomorrow', nalaikku:'tomorrow',
       tdy:'today', todays:'today', '2day':'today', inniku:'today', innaiku:'today', innaikku:'today', ippo:'now', ipo:'now', ippa:'now', rn:'now', currently:'now', presently:'now',
-      yaaru:'who', yaru:'who', yaar:'who', yar:'who', eppo:'when', epo:'when', eppa:'when', naan:'i', enaku:'me', enakku:'me', whos:'who is', wen:'when', u:'you', r:'are', n:'and', '&':'and', plz:'please', pls:'please',
+      apram:'after', aprom:'after', apuram:'after', appuram:'after', munnadi:'before', munnaadi:'before', maniku:'oclock', manikku:'oclock', mani:'oclock', irukan:'', irukanga:'', irukkanga:'', iruka:'', irukka:'', irukkan:'', irukeengala:'', aa:'', ah:'', la:'in', evlo:'how', yaarellam:'who', ellarum:'everyone', ellorum:'everyone', naanum:'and i', nanum:'and i', illa:'not', yen:'my', ennoda:'my', yaaru:'who', yaru:'who', yaar:'who', yar:'who', eppo:'when', epo:'when', eppa:'when', naan:'i', enaku:'me', enakku:'me', whos:'who is', wen:'when', u:'you', r:'are', n:'and', '&':'and', plz:'please', pls:'please',
       anyones:'anyone', evryone:'everyone', frnds:'friends', frnd:'friend', frends:'friends', frens:'friends', bro:'', da:'', dei:'', machan:'', macha:'', dude:'', hrs:'hour', hr:'hour', mins:'minutes',
       mon:'monday', tue:'tuesday', tues:'tuesday', wed:'wednesday', weds:'wednesday', thu:'thursday', thur:'thursday', thurs:'thursday', fri:'friday', sat:'saturday', wensday:'wednesday', wenesday:'wednesday', thrusday:'thursday',
       mondays:'monday', tuesdays:'tuesday', wednesdays:'wednesday', thursdays:'thursday', fridays:'friday', saturdays:'saturday', sundays:'sunday' };
     let t = s.trim().split(/\s+/).map(w => (w in swap ? swap[w] : w)).join(' ').replace(/\s+/g, ' ').trim();
+    // Tamil order: "2 maniku apram", "lunch apram", "hostellers la"
+    t = t.replace(/\b(\d{1,2}(?::\d\d)?)( oclock)? (after|before)(?= who| free| anyone|$)/g, '$3 $1').replace(/\blunch (after|before)\b/g, '$1 lunch').replace(/\bclass not\b/g, 'class cancelled');
     // "at two", "two pm", "third period" → digits
     const nw = Object.keys(NUM).join('|'), ow = Object.keys(ORD).join('|');
     t = t.replace(new RegExp(`\\b(${ow}) (period|hour|class)\\b`, 'g'), (m, a) => `period ${ORD[a]}`)
@@ -114,6 +117,8 @@
     if ((m = s.match(/\b(right |just )?now\b|\bat the moment\b|\bthis (period|hour)\b|\bright away\b/))) return cut(m[0], { kind: 'now' });
     if ((m = s.match(/\b(then|that time|same time|at that time|that period)\b/))) return cut(m[0], { kind: 'then' });
     if ((m = s.match(/\b(in )?(the )?next (period|hour)\b/))) return cut(m[0], { kind: 'next' });
+    // a bare hour: "friday 3", "tomorrow 11 who's free"
+    if ((m = s.match(/(?:^| )(\d{1,2})(?= |$)(?! (?:friends?|people|persons?|of|minutes|hours?|plus|times|or|more|days?|weeks?))/)) && +m[1] >= 1 && +m[1] <= 12 && (s.match(/\d+/g) || []).length === 1 && /\b(free|busy|available|tomorrow|today|monday|tuesday|wednesday|thursday|friday|class)\b/.test(s)){ const t = clock(m[1]); return cut(m[0], { kind: 'at', t }); }
     if ((m = s.match(/\bfree (\d{1,2})$/))){ const t = clock(m[1]); if (t !== null) return { time: { kind: 'at', t }, rest: s.replace(/ \d{1,2}$/, '') }; }
     return { time: null, rest: s };
   }
@@ -224,7 +229,17 @@
   const FILL = /\b(and|what|how|about|ok|okay|so|also|for|on|at|in|the|is|are|please|then|or|but|hey|too|as|well|of|to|with|can|you|tell|show|me)\b|@/g;
 
   const KEEPS = ['who', 'status', 'personfree', 'day', 'common', 'members'];
+  // parse = fix the spelling, read the question, then report what was corrected or couldn't be read
   function parse(raw, ctx){
+    const fx = { fixed: [], unread: [], days: null }, r = read(raw, ctx, fx);
+    r.fixed = fx.fixed; r.unread = [];
+    if (['unknown', 'help', 'hi', 'thanks', 'about', 'stranger', 'whichgroup'].includes(r.intent)) return r;
+    if (fx.days) return { intent: 'whichday', base: { ...r, fixed: [] }, days: fx.days.map(d => WEEK.find(x => x.toLowerCase() === d)), people: r.people, fixed: [], unread: [] };
+    const odd = fx.unread.filter(w => !(r.words || '').split(' ').includes(w) || r.intent === 'who');
+    if (!r.day && odd.some(w => /da?y$/.test(w) || new RegExp(`\\bon ${w}\\b`).test(fx.s))) return { intent: 'whichday', word: odd[0], base: { ...r, fixed: [] }, days: WEEK.slice(0, 5), people: r.people, fixed: [], unread: [] };
+    r.unread = odd; return r;
+  }
+  function read(raw, ctx, fx){
     ctx = ctx || {}; const last = ctx.last || null, out = { intent: 'unknown', people: [], me: false, group: null, day: null, time: null, raw };
     let s = tidy(raw).replace(/\bj d\b/g, 'jd'); if (!s) return out;
     // "hey JD, who's free?": that's the chatbot's own name, unless a friend goes by JD
@@ -235,9 +250,15 @@
       if (s === 'jd') return Object.assign(out, { intent: 'hi' });
     }
     if (s.split(' ').length > 2) s = s.replace(/^(hey+|hi+|hello|ok|okay) /, '');
+    if (SPELL){
+      const names = [...(ctx.people || []).flatMap(p => p.names.flatMap(nameWords)), ...(ctx.groups || []).flatMap(g => tidy(g.name).split(' '))].filter(w => !VOCAB.has(w));
+      const f = SPELL.fix(s, { names, vocab: VOCAB }); fx.fixed = f.fixed; fx.days = f.days; fx.s = f.s;
+      s = tidy(f.s); fx.unread = f.unread;
+    }
     const g = findGroup(s, ctx.groups, ctx.people || [], last); out.group = g.id || null;
     const people = findPeople(g.rest, raw, ctx.people || []);
     const tm = findTime(people.rest), dy = findDay(tm.rest);
+    if (fx.unread) fx.unread = fx.unread.filter(w => (' ' + people.rest + ' ').includes(` ${w} `));     // not a name or group after all
     out.people = people.found; out.choices = people.choices; out.time = tm.time; out.day = dy.day;
     const q = dy.rest.replace(/\b(show|tell|give|let) me\b/g, '$1').replace(/\bcan you\b/g, '').replace(/\s+/g, ' ').trim();
     const has = (re) => re.test(q);
@@ -307,8 +328,8 @@
 
     // someone who isn't on my board: "is bruce free", "bruce's timetable", "when is bruce free"
     if (!n && !out.group){
-      const seen = q.match(/\b(?:is|are|was|does|do|see|show|about|with|view|when is|where is|has|will|find)\s+([a-z\u0b80-\u0bff]{3,})\b/g) || [];
-      const cand = seen.map(x => x.split(' ').pop()).concat((q.match(/\b([a-z]{3,}) (?:free|busy|timetable|schedule|available|class)\b/) || []).slice(1)).find(w => !VOCAB.has(w) && w !== '@');
+      const seen = q.match(/\b(?:is|are|was|does|do|see|show|about|with|view|when is|where is|has|will|find)\s+([a-z\u0b80-\u0bff]{2,})\b/g) || [];
+      const cand = seen.map(x => x.split(' ').pop()).concat((q.match(/\b([a-z]{2,}) (?:free|busy|timetable|schedule|available|class)\b/) || []).slice(1)).find(w => !VOCAB.has(w) && w !== '@');
       if (cand && (free || busy || table || when || has(/\b(class|see|meet|plan|with)\b/))) return done('stranger', { unknown: cand });
     }
 
@@ -338,6 +359,6 @@
     if (!last && dayGiven && !q.replace(FILL, ' ').trim()) return done('who');
     return out;
   }
-  root.FBAsk = { parse, tidy, WEEK };
+  root.FBAsk = { parse, tidy, WEEK, dist: SPELL && SPELL.dist };
   if (typeof module !== 'undefined') module.exports = root.FBAsk;
 })(typeof window !== 'undefined' ? window : globalThis);

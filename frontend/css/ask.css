@@ -22,6 +22,7 @@ html[data-layout="classic"] .ak-fab{bottom:calc(18px + env(safe-area-inset-botto
 .ak-a{color:var(--paper);font-size:16px;line-height:1.48;overflow-wrap:anywhere}
 .ak-a b{color:var(--free)} .ak-a b.no{color:var(--busy)}
 .ak-note{color:var(--mint);font-size:14px;line-height:1.45;margin:-4px 0 0}
+.ak-show{margin:0 0 -5px}.ak-show b{color:var(--paper);font-weight:600}
 .ak-box{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
 .ak-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;background:none;border:0;color:var(--paper);font-family:inherit;text-align:left;min-height:56px}
 button.ak-row{cursor:pointer}

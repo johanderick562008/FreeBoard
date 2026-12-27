@@ -18,6 +18,7 @@
         ['Who’s free', 'Try “Who’s free after lunch?” or “Is Thor free at 2?”. Tap a ready-made question or type your own.'],
         ['Plan together', 'Ask “When are Groot and I both free?”. It shows every period you share, and a message you can send.'],
         ['Class cancelled', 'Type “My 11 o’clock class got cancelled”. It shows you as free only after you tap <b>Yes, I’m free</b>.'],
+        ['Typos are fine', '“who is fre tmorrow” works too. JD shows what it understood, and asks if it isn’t sure.'],
         ['Private', 'JD only knows what you can already see in FreeBoard. Your questions aren’t saved.'],
       ],
     },

@@ -103,6 +103,14 @@
     }));
     return out;
   }
+  // the week, but with today's cancelled and extra classes in the periods still to come
+  async function weekNow(){
+    const w = await week(), D = resolveDay('today'); if (D.off || !D.live || offline()) return { w, changed: [] };
+    const left = all().filter(i => end(i) > nowMin()); if (!left.length) return { w, changed: [] };
+    const day = await dayOf(D, left), out = {}, changed = [];
+    board.forEach(p => { out[p.id] = { ...w[p.id], [D.day]: day[p.id] }; if (left.some(i => day[p.id][i].free !== w[p.id][D.day][i].free)) changed.push(p.id); });
+    return { w: out, changed };
+  }
   const hasTable = (w, id) => DAYS.some(d => w[id][d].some(c => c.set));
   const fresh = () => { cache = null; };
   { const base = Api.saveTimetable; Api.saveTimetable = async function(){ const r = await base.apply(this, arguments); fresh(); return r; }; }
@@ -182,6 +190,10 @@
       const day = await dayOf(D, T.slots), at = `${T.phrase}${D.phrase === 'today' ? '' : ' ' + D.phrase}`;
       const x = A(`${T.gap === 'break' ? 'It’s a break right now. ' : ''}Here’s how many are free ${esc(at)}:`, { chips: GROUPS.slice(0, 6).map(g => [`Who’s free in ${g.name}?`, { q: { ...r, intent: 'who', people: [], group: g.id, busy: false, time: r.time || { kind: 'now' } } }]) });
       x.html += box(GROUPS.map(g => { const ids = g.member_ids.filter(id => person(id) && id !== me.id), f = ids.filter(id => T.slots.some(i => day[id][i].free)); return line(g.name, f.slice(0, 4).map(first).join(', '), `${f.length} of ${ids.length} free`, f.length ? '' : 'un'); }).join('')); return x;
+    },
+    whichday(r){
+      const go = (d) => [d, { q: { ...r.base, day: d } }];
+      return A(r.word ? `I didn’t understand “<b class="no">${esc(r.word)}</b>”. Which day do you mean?` : `Did you mean <b>${join(r.days).replace(' and ', ' or ')}</b>?`, { chips: [...(r.word ? [['Today', { q: { ...r.base, day: 'today' } }], ['Tomorrow', { q: { ...r.base, day: 'tomorrow' } }]] : []), ...r.days.map(go)] });
     },
     whichgroup(r){
       if (!GROUPS.length) return noGroups();
@@ -280,10 +292,11 @@
       let ids = g ? g.member_ids.filter(id => person(id)) : r.people.map(p => p === 'me' ? me.id : p);
       if ((r.me || ids.length < 2) && !ids.includes(me.id)) ids = [me.id, ...ids];
       if (ids.length < 2) return A('Tell me who to compare, like “When are Groot and I both free?”');
-      const w = await week(), none = ids.filter(id => !hasTable(w, id));
+      const { w, changed } = await weekNow(), none = ids.filter(id => !hasTable(w, id));
       let skip = '';
       if (g && none.length && !none.includes(me.id) && ids.length - none.length > 1){ ids = ids.filter(id => !none.includes(id)); skip = `<p class="ak-note">Not counted, because they haven’t set a timetable: ${join(none.map(nm))}.</p>`; }
       else if (none.length) return none.includes(me.id) ? noTable(me.id) : A(`<b class="no">${join(none.map(nm))}</b> ${none.length === 1 ? 'hasn’t' : 'haven’t'} set a timetable yet, so I can’t compare.`);
+      if (changed.some(id => ids.includes(id))) skip += '<p class="ak-note">Includes today’s cancelled and extra classes.</p>';
       const one = r.day && r.day !== 'week' ? resolveDay(r.day) : null; if (one && one.off) return offDay(one);
       const who = g ? `${r.me ? 'You and everyone' : 'Everyone'} in ${esc(g.name)}` : ids.length === 2 && ids.includes(me.id) ? `You and ${nm(ids.find(i => i !== me.id))}` : ids.includes(me.id) ? 'You all' : join(ids.map(nm));
       const cells = {}; let n = 0;
@@ -295,7 +308,7 @@
       opts.sort((a, b) => (b.k < 900) - (a.k < 900) || b.len - a.len || a.k - b.k);
       const best = opts[0], x = A(`${who} ${g && !r.me ? 'has' : 'have'} <b>${n} free period${n > 1 ? 's' : ''}</b> in common ${one ? one.phrase : 'this week'}.${n > 1 ? ` The best is <b>${best.d}, ${range(best.a, best.b)}</b>.` : ''}`);
       x.html += skip + box(`<div class="ak-wk" style="grid-template-columns:34px repeat(${SLOTS.length},1fr)"><span></span>${SLOTS.map((s) => `<em>${mins(s.start) % 60 ? Math.floor(mins(s.start) / 60 % 12 || 12) + ':' + String(mins(s.start) % 60).padStart(2, '0') : Math.floor(mins(s.start) / 60 % 12 || 12)}</em>`).join('')}${Object.keys(cells).map(d => `<span>${d.slice(0, 3)}</span>` + all().map(i => cells[d].includes(i) ? `<button type="button" data-slot="${d}|${i}" aria-pressed="${d === best.d && i >= best.a && i <= best.b}" aria-label="${d}, ${range(i)}"></button>` : '<i></i>').join('')).join('')}</div>`);
-      x.html += `<div data-plan>${planCard(ids, best.d, best.a, best.b)}</div>`; x.planIds = ids; return x;
+      x.html += `<div data-plan>${planCard(ids, best.d, best.a, best.b, best.d === today.day && end(best.a) > n0 ? 'today' : '')}</div>`; x.planIds = ids; return x;
     },
     async plan(r){
       if (r.group && !r.people.length){ const g = GROUPS.find(x => x.id === r.group); r = { ...r, people: g.member_ids.filter(id => person(id)) }; }
@@ -311,7 +324,7 @@
     async best(r = {}){
       const g = r.group ? GROUPS.find(x => x.id === r.group) : null;
       if (!others().length) return noOne();
-      const w = await week(), ids = board.map(p => p.id).filter(id => hasTable(w, id) && (!g || id === me.id || g.member_ids.includes(id))); if (ids.length < 2) return A('None of your friends have set a timetable yet.');
+      const { w } = await weekNow(), ids = board.map(p => p.id).filter(id => hasTable(w, id) && (!g || id === me.id || g.member_ids.includes(id))); if (ids.length < 2) return A('None of your friends have set a timetable yet.');
       const o = DAYS.flatMap(d => all().map(i => ({ d, i, f: ids.filter(id => w[id][d][i].free) }))).filter(x => x.f.length > 1).sort((a, b) => b.f.length - a.f.length || DAYS.indexOf(a.d) - DAYS.indexOf(b.d) || a.i - b.i).slice(0, 4);
       if (!o.length) return A('There’s no period this week when two or more of you are free.');
       const x = A(o[0].f.length === ids.length ? `Everyone${g ? ` in ${esc(g.name)}` : ''} is free on <b>${o[0].d}, ${range(o[0].i)}</b>.` : `The best time${g ? ` for ${esc(g.name)}` : ''} is <b>${o[0].d}, ${range(o[0].i)}</b>, when ${o[0].f.length} of ${ids.length} of you are free.`);
@@ -356,12 +369,17 @@
     },
 
     choose(r){ return A(`Which <b>${esc(r.choices.word.replace(/^./, c => c.toUpperCase()))}</b>?`, { chips: r.choices.ids.map(id => [person(id).display_name + (person(id).username ? ` (@${person(id).username})` : ''), { ask: r.raw, swap: [r.choices.word, id] }]) }); },
-    stranger(r){ const n = esc(r.unknown.replace(/^./, c => c.toUpperCase())); return A(`I can’t find <b class="no">${n}</b> among your people. I can only see friends who accepted your request.`, { chips: [[`Search for ${r.unknown.replace(/^./, c => c.toUpperCase())}`, { go: 'people', find: r.unknown }], ['Who’s free right now?']] }); },
+    stranger(r){
+      const cap = (t) => t.replace(/^./, c => c.toUpperCase()), u = r.unknown, sub = (n) => { let k = 0; for (const c of n) if (c === u[k]) k++; return k === u.length; };
+      const like = others().map(p => { const n = String(p.display_name).toLowerCase().split(/\s+/)[0], d = B.dist ? B.dist(u, n) : 9; return { p, s: n[0] === u[0] && sub(n) ? 1 : d <= Math.max(2, n.length * .45) ? d : 9 }; }).filter(x => x.s < 9).sort((a, b) => a.s - b.s).slice(0, 3);
+      const swap = (n) => r.raw.replace(new RegExp(u.replace(/[^a-z0-9]/g, '\\$&'), 'i'), () => n);
+      return A(`I can’t find <b class="no">${esc(cap(u))}</b> among your people.${like.length ? ' Did you mean:' : ' I can only see friends who accepted your request.'}`, { chips: [...like.map(x => [String(x.p.display_name), { say: swap(first(x.p.id)) }]), [`Search for ${cap(u)}`, { go: 'people', find: u }], ...(like.length ? [] : [['Who’s free right now?']])] });
+    },
     help(r){ const h = HELP[r.topic]; if (!h) return DO.unknown(r); const x = A(h[0]); if (h[1].length) x.html += `<div class="ak-box ak-steps">${h[1].map(s => `<div class="ak-row ak-step"><span class="n">${s}</span></div>`).join('')}</div>`; x.chips = (h[2] || []).slice(); return x; },
     about(){ return A('I’m <b>JD</b>, FreeBoard’s chatbot. I can tell you who’s free, find a time that suits everyone, and show you how to use FreeBoard. I only know what you can already see in the app. Try one of these:', { starters: true }); },
     hi(){ return A(`Hi ${esc(String(me.realName || me.display_name).split(' ')[0])}! I’m ${NAME}. What do you want to know?`, { starters: true }); },
     thanks(){ return A('You’re welcome!'); },
-    unknown(){ return A('I didn’t get that. I can only answer about free periods, timetables and using FreeBoard. Try one of these:', { starters: true }); },
+    unknown(r){ return A('I didn’t get that. I can only answer about free periods, timetables and using FreeBoard. Try one of these:', { starters: true, chips: r && r.raw ? [['Tell the developer about this', { go: 'suggest', text: `JD didn’t understand: “${r.raw}”` }]] : [] }); },
   };
   // one period, one group: everyone in it, free people first
   function groupNow(r, g, ids, day, T, D, free, lead, at){
@@ -419,7 +437,7 @@
     setup: async () => { if (window.fbShowPerson) await window.fbShowPerson(me.id); setTimeout(() => document.querySelector('#qsStart')?.click(), 350); },
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
-    periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: () => window.fbOpenSuggest && window.fbOpenSuggest(),
+    periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
     theme: () => document.getElementById('nlTheme')?.click(), appearance: () => document.getElementById('appearanceBtn')?.click(), about: () => document.getElementById('whatsNewBtn')?.click(),
   };
 
@@ -488,10 +506,24 @@
     show(out, r); log.scrollTop = Math.max(0, qEl.offsetTop - log.offsetTop - 8);
     busyNow = false;
   }
+  // what was corrected, and anything that couldn't be read: so a wrong guess is always visible
+  function understood(r){
+    if (!r) return '';
+    let h = '';
+    const big = (r.fixed || []).filter(([a, b]) => a !== b && a.length > 1);
+    if (big.length && r.raw && !['unknown', 'stranger'].includes(r.intent)){
+      let t = ` ${r.raw.trim()} `;
+      big.forEach(([a, b]) => { const p = board.find(x => String(x.display_name).toLowerCase().split(/\s+/).includes(b)), word = p ? String(p.display_name).split(/\s+/).find(x => x.toLowerCase() === b) : /^(mon|tues|wednes|thurs|fri|satur|sun)day$/.test(b) ? b[0].toUpperCase() + b.slice(1) : b;
+        t = t.replace(new RegExp(`([^a-z0-9])${a.replace(/[^a-z0-9]/g, '\\$&')}(?![a-z0-9])`, 'i'), (m, pre) => pre + '\u0001' + word + '\u0002'); });
+      if (t.includes('\u0001')) h += `<p class="ak-note ak-show">Showing: ${esc(t.trim()).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>')}</p>`;
+    }
+    if ((r.unread || []).length) h += `<p class="ak-note ak-show">I didn’t understand ${join([...new Set(r.unread)].slice(0, 3).map(x => `“<b>${esc(x)}</b>”`))}, so I left it out.</p>`;
+    return h;
+  }
   function show(out, r){
     const d = document.createElement('div'); d.className = 'ak-ans'; d.style.cssText = 'display:flex;flex-direction:column;gap:12px';
     const off = offline() && r && KEEP.includes(r.intent) ? '<p class="ak-note">You’re offline, so this is from the last saved timetables.</p>' : '';
-    d.innerHTML = out.html + (out.after || '') + off + (out.starters ? starters() : '') + (out.chips.length ? `<div class="ak-chips">${out.chips.map(([t], i) => `<button type="button" data-chip="${i}">${esc(t)}</button>`).join('')}</div>` : '');
+    d.innerHTML = understood(r) + out.html + (out.after || '') + off + (out.starters ? starters() : '') + (out.chips.length ? `<div class="ak-chips">${out.chips.map(([t], i) => `<button type="button" data-chip="${i}">${esc(t)}</button>`).join('')}</div>` : '');
     d._chips = out.chips; d._confirm = out.confirm; d._plan = out.planIds; log.append(d);
   }
 
@@ -505,6 +537,7 @@
       const [text, o] = ans._chips[+b.dataset.chip];
       if (!o) return ask(text);
       if (o.go){ close(); return void setTimeout(() => { try { GO[o.go](o); } catch (err) { console.error(err); } }, 60); }
+      if (o.say) return ask(o.say);
       if (o.swap){ const c = ctx(); c.people = c.people.filter(p => p.id === o.swap[1] || !B.parse(o.swap[0], { people: [p] }).people.length); return ask(text, B.parse(o.ask, c)); }
       if (o.ask) return ask(o.ask, o.q);
       return ask(text, { ...o.q, ...(o.set || {}) });
@@ -512,7 +545,7 @@
     if (b.dataset.slot){
       const [d, i] = b.dataset.slot.split('|');
       ans.querySelectorAll('[data-slot]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      ans.querySelector('[data-plan]').innerHTML = planCard(ans._plan, d, +i, +i); return;
+      ans.querySelector('[data-plan]').innerHTML = planCard(ans._plan, d, +i, +i, d === resolveDay('today').day && end(+i) > nowMin() ? 'today' : ''); return;
     }
     if (b.dataset.copy !== undefined || b.dataset.share !== undefined){
       const text = b.closest('.ak-card').querySelector('textarea').value.trim(); if (!text) return toast('Write a message first');
