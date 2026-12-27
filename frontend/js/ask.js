@@ -122,13 +122,17 @@
   const DO = {
     async who(r){
       if (!others().length) return noOne();
-      const D = resolveDay(r.day); if (D.off) return offDay(D);
+      const D = resolveDay(r.day);
+      if (D.off){                                                // weekend: offer the next class day, for the same group
+        const nx = nextDays()[0], nowish = !r.time || r.time.kind === 'now' || r.time.kind === 'next', G0 = r.group && GROUPS.find(x => x.id === r.group);
+        return A(esc(D.off), { chips: [[`Who’s free${G0 ? ` in ${G0.name}` : ''} on ${nx.day}?`, { q: { ...r, day: nx.day, time: nowish ? null : r.time } }], G0 ? [`When is everyone in ${G0.name} free?`, { q: { intent: 'common', people: [], group: G0.id, me: true } }] : ['When is everyone free?']] });
+      }
       const T = resolveTime(r.time || (r.day && !D.isToday ? null : { kind: 'now' }), D.isToday);
       if (T.none) return A(esc(T.none));
       if (T.over) return A('Classes are over for today.', { chips: [['Who’s free tomorrow?'], ['When is my next free period?']] });
       const g = r.group && typeof GROUPS !== 'undefined' ? GROUPS.find(x => x.id === r.group) : null;
       const ids = others().map(p => p.id).filter(id => !g || g.member_ids.includes(id));
-      if (!ids.length) return A(`There’s no one else in <b>${esc(g.name)}</b> yet.`);
+      if (!ids.length) return A(`There’s no one in <b>${esc(g.name)}</b> yet.`, { chips: [['Open People to add them', { go: 'people' }]] });
       const need = T.now || T.gap ? all().filter(i => i >= T.slots[0]) : T.slots;
       const day = await dayOf(D, need), known = ids.filter(id => T.slots.some(i => day[id][i].set)), unset = ids.length - known.length;
       const free = known.map(id => [id, T.slots.filter(i => day[id][i].free)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length || first(a[0]).localeCompare(first(b[0])));
@@ -143,11 +147,13 @@
         x.html += list(busy.map(id => row(id, '', T.slots.length === 1 ? day[id][T.slots[0]].label : 'All of it', 'no'))) + note; return x;
       }
       if (!free.length){
+        if (g && known.length && T.slots.length === 1) return groupNow(r, g, ids, day, T, D, free, lead, at);
         const x = A(known.length ? `${lead}Nobody${scope} is free ${esc(at)}.` : `None of your friends${scope} have set a timetable for that yet.`, { chips: T.slots.length === 1 ? [['Who’s free later today?', { q: { ...r, time: null, day: 'today' } }], ['When is everyone free?']] : [['When is everyone free?']] });
         if (known.length) x.html += note; return x;
       }
-      const top2 = free.length <= 2 ? join(free.map(([id]) => nm(id))) : `${free.length} of your ${ids.length} friends`;
-      const x = A(`${lead}<b>${top2}</b>${free.length > 2 ? scope : ''} ${free.length === 1 ? 'is' : 'are'} free ${esc(at)}.`);
+      const top2 = free.length <= 2 ? join(free.map(([id]) => nm(id))) : `${free.length} of ${g ? '' : 'your '}${ids.length}${g ? '' : ' friends'}`;
+      if (g && T.slots.length === 1) return groupNow(r, g, ids, day, T, D, free, lead, at);
+      const x = A(`${lead}<b>${top2}</b>${scope} ${free.length === 1 ? 'is' : 'are'} free ${esc(at)}.`);
       x.html += list(free.map(([id, s]) => {
         if (T.slots.length > 1) return row(id, s.length === T.slots.length ? 'All of it' : `${s.length} period${s.length > 1 ? 's' : ''}`, ranges(s));
         let e = s[0]; while (T.now || T.gap ? e + 1 < SLOTS.length && day[id][e + 1].free : false) e++;
@@ -156,9 +162,31 @@
       })) + note;
       const top = free.slice(0, 3).map(f => f[0]);
       if (T.slots.length === 1 && !T.now) x.chips.push([`Plan with ${free.length === 1 ? first(top[0]) : 'them'}`, { q: { intent: 'plan', people: free.map(f => f[0]), me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: T.slots[0] + 1 } } }]);
-      else if (T.now) x.chips.push(['Who’s free next period?']); else x.chips.push([`When are ${first(top[0])} and I both free?`]);
+      else if (T.now) x.chips.push(['Who’s free next period?', { q: { ...r, time: { kind: 'next' } } }]); else x.chips.push([`When are ${first(top[0])} and I both free?`]);
       if (D.isToday) x.chips.push(['What about tomorrow?', { q: { ...r, day: 'tomorrow', time: T.now || T.gap ? { kind: 'period', n: T.slots[0] + 1 } : r.time } }]);
       return x;
+    },
+
+    // groups
+    async members(r){
+      const g = GROUPS.find(x => x.id === r.group), ids = g.member_ids.filter(id => person(id) && id !== me.id);
+      const D = resolveDay('today'), T = D.off ? null : resolveTime({ kind: 'now' }, true);
+      if (ids.length && T && T.now) return DO.who({ ...r, intent: 'who', busy: false, day: null, time: { kind: 'now' } });
+      const x = A(ids.length ? `<b>${esc(g.name)}</b> has ${ids.length} ${ids.length === 1 ? 'person' : 'people'}.` : `There’s no one in <b>${esc(g.name)}</b> yet.`, { chips: ids.length ? [[`When is everyone in ${g.name} free?`, { q: { intent: 'common', people: [], group: g.id, me: true } }]] : [] });
+      if (ids.length) x.html += list(ids.map(id => row(id, '', ''))); return x;
+    },
+    async groups(r){
+      if (!GROUPS.length) return noGroups();
+      const D = resolveDay(r.day), T = D.off ? null : resolveTime(r.time || { kind: 'now' }, D.isToday);
+      if (!T || !T.slots.length) return A('Here are your groups. Tap one to see when you’re all free.', { chips: GROUPS.map(g => [g.name, { q: { intent: 'common', people: [], group: g.id, me: true } }]) });
+      const day = await dayOf(D, T.slots), at = `${T.phrase}${D.phrase === 'today' ? '' : ' ' + D.phrase}`;
+      const x = A(`${T.gap === 'break' ? 'It’s a break right now. ' : ''}Here’s how many are free ${esc(at)}:`, { chips: GROUPS.slice(0, 6).map(g => [`Who’s free in ${g.name}?`, { q: { ...r, intent: 'who', people: [], group: g.id, busy: false, time: r.time || { kind: 'now' } } }]) });
+      x.html += box(GROUPS.map(g => { const ids = g.member_ids.filter(id => person(id) && id !== me.id), f = ids.filter(id => T.slots.some(i => day[id][i].free)); return line(g.name, f.slice(0, 4).map(first).join(', '), `${f.length} of ${ids.length} free`, f.length ? '' : 'un'); }).join('')); return x;
+    },
+    whichgroup(r){
+      if (!GROUPS.length) return noGroups();
+      const list = r.ids ? GROUPS.filter(g => r.ids.includes(g.id)) : GROUPS;
+      return A(r.unknown ? `I can’t find a group called <b class="no">${esc(r.unknown.replace(/^./, c => c.toUpperCase()))}</b>. These are yours:` : 'Which group?', { chips: list.map(g => [g.name, { q: { intent: 'who', people: [], group: g.id, busy: false, day: r.day, time: r.time } }]) });
     },
 
     async status(r){
@@ -253,21 +281,24 @@
       if ((r.me || ids.length < 2) && !ids.includes(me.id)) ids = [me.id, ...ids];
       if (ids.length < 2) return A('Tell me who to compare, like “When are Groot and I both free?”');
       const w = await week(), none = ids.filter(id => !hasTable(w, id));
-      if (none.length) return none.includes(me.id) ? noTable(me.id) : A(`<b class="no">${join(none.map(nm))}</b> ${none.length === 1 ? 'hasn’t' : 'haven’t'} set a timetable yet, so I can’t compare.`);
+      let skip = '';
+      if (g && none.length && !none.includes(me.id) && ids.length - none.length > 1){ ids = ids.filter(id => !none.includes(id)); skip = `<p class="ak-note">Not counted, because they haven’t set a timetable: ${join(none.map(nm))}.</p>`; }
+      else if (none.length) return none.includes(me.id) ? noTable(me.id) : A(`<b class="no">${join(none.map(nm))}</b> ${none.length === 1 ? 'hasn’t' : 'haven’t'} set a timetable yet, so I can’t compare.`);
       const one = r.day && r.day !== 'week' ? resolveDay(r.day) : null; if (one && one.off) return offDay(one);
-      const who = g ? `Everyone in ${esc(g.name)}` : ids.length === 2 && ids.includes(me.id) ? `You and ${nm(ids.find(i => i !== me.id))}` : ids.includes(me.id) ? 'You all' : join(ids.map(nm));
+      const who = g ? `${r.me ? 'You and everyone' : 'Everyone'} in ${esc(g.name)}` : ids.length === 2 && ids.includes(me.id) ? `You and ${nm(ids.find(i => i !== me.id))}` : ids.includes(me.id) ? 'You all' : join(ids.map(nm));
       const cells = {}; let n = 0;
       (one ? [one.day] : DAYS).forEach(d => { cells[d] = all().filter(i => ids.every(id => w[id][d][i].free)); n += cells[d].length; });
-      if (!n) return A(`${who} ${g ? 'has' : 'have'} no free period in common ${one ? one.phrase : 'this week'}.`, { chips: one ? [['Check the whole week', { q: { ...r, day: 'week' } }]] : [['When are most people free?', { q: { intent: 'best' } }]] });
+      if (!n) return A(`${who} ${g && !r.me ? 'has' : 'have'} no free period in common ${one ? one.phrase : 'this week'}.`, { chips: one ? [['Check the whole week', { q: { ...r, day: 'week' } }]] : [[g ? `When are most of ${g.name} free?` : 'When are most people free?', { q: { intent: 'best', group: g ? g.id : null } }]], after: skip });
       // best: the longest stretch; if equal, the one that comes soonest
       const order = [resolveDay('today'), ...nextDays()].filter(d => !d.off).map(d => d.day), n0 = nowMin(), today = resolveDay('today');
       const opts = Object.entries(cells).flatMap(([d, s]) => runs(s).map(([a, b]) => ({ d, a, b, len: b - a + 1, k: order.indexOf(d) * 100 + a + (d === today.day && end(a) <= n0 ? 900 : 0) })));
       opts.sort((a, b) => (b.k < 900) - (a.k < 900) || b.len - a.len || a.k - b.k);
-      const best = opts[0], x = A(`${who} ${g ? 'has' : 'have'} <b>${n} free period${n > 1 ? 's' : ''}</b> in common ${one ? one.phrase : 'this week'}.${n > 1 ? ` The best is <b>${best.d}, ${range(best.a, best.b)}</b>.` : ''}`);
-      x.html += box(`<div class="ak-wk" style="grid-template-columns:34px repeat(${SLOTS.length},1fr)"><span></span>${SLOTS.map((s) => `<em>${mins(s.start) % 60 ? Math.floor(mins(s.start) / 60 % 12 || 12) + ':' + String(mins(s.start) % 60).padStart(2, '0') : Math.floor(mins(s.start) / 60 % 12 || 12)}</em>`).join('')}${Object.keys(cells).map(d => `<span>${d.slice(0, 3)}</span>` + all().map(i => cells[d].includes(i) ? `<button type="button" data-slot="${d}|${i}" aria-pressed="${d === best.d && i >= best.a && i <= best.b}" aria-label="${d}, ${range(i)}"></button>` : '<i></i>').join('')).join('')}</div>`);
+      const best = opts[0], x = A(`${who} ${g && !r.me ? 'has' : 'have'} <b>${n} free period${n > 1 ? 's' : ''}</b> in common ${one ? one.phrase : 'this week'}.${n > 1 ? ` The best is <b>${best.d}, ${range(best.a, best.b)}</b>.` : ''}`);
+      x.html += skip + box(`<div class="ak-wk" style="grid-template-columns:34px repeat(${SLOTS.length},1fr)"><span></span>${SLOTS.map((s) => `<em>${mins(s.start) % 60 ? Math.floor(mins(s.start) / 60 % 12 || 12) + ':' + String(mins(s.start) % 60).padStart(2, '0') : Math.floor(mins(s.start) / 60 % 12 || 12)}</em>`).join('')}${Object.keys(cells).map(d => `<span>${d.slice(0, 3)}</span>` + all().map(i => cells[d].includes(i) ? `<button type="button" data-slot="${d}|${i}" aria-pressed="${d === best.d && i >= best.a && i <= best.b}" aria-label="${d}, ${range(i)}"></button>` : '<i></i>').join('')).join('')}</div>`);
       x.html += `<div data-plan>${planCard(ids, best.d, best.a, best.b)}</div>`; x.planIds = ids; return x;
     },
     async plan(r){
+      if (r.group && !r.people.length){ const g = GROUPS.find(x => x.id === r.group); r = { ...r, people: g.member_ids.filter(id => person(id)) }; }
       const D = resolveDay(r.day); if (D.off) return offDay(D);
       const T = resolveTime(r.time, D.isToday); if (T.none) return A(esc(T.none)); if (!T.slots.length) return A('Classes are over for today.', { chips: [['When is everyone free?']] });
       const ids = [me.id, ...r.people.filter(p => p !== 'me' && p !== me.id)], w = await week(), day = await dayOf(D, T.slots);
@@ -277,12 +308,13 @@
       x.html += `<div data-plan>${planCard(ids, D.day, span[0], span[1], D.isToday ? 'today' : '')}</div>`;
       if (not.length) x.chips.push(['When are we all free?', { q: { intent: 'common', people: ids.filter(i => i !== me.id), me: true } }]); return x;
     },
-    async best(){
+    async best(r = {}){
+      const g = r.group ? GROUPS.find(x => x.id === r.group) : null;
       if (!others().length) return noOne();
-      const w = await week(), ids = board.map(p => p.id).filter(id => hasTable(w, id)); if (ids.length < 2) return A('None of your friends have set a timetable yet.');
+      const w = await week(), ids = board.map(p => p.id).filter(id => hasTable(w, id) && (!g || id === me.id || g.member_ids.includes(id))); if (ids.length < 2) return A('None of your friends have set a timetable yet.');
       const o = DAYS.flatMap(d => all().map(i => ({ d, i, f: ids.filter(id => w[id][d][i].free) }))).filter(x => x.f.length > 1).sort((a, b) => b.f.length - a.f.length || DAYS.indexOf(a.d) - DAYS.indexOf(b.d) || a.i - b.i).slice(0, 4);
       if (!o.length) return A('There’s no period this week when two or more of you are free.');
-      const x = A(o[0].f.length === ids.length ? `Everyone is free on <b>${o[0].d}, ${range(o[0].i)}</b>.` : `The best time is <b>${o[0].d}, ${range(o[0].i)}</b>, when ${o[0].f.length} of ${ids.length} of you are free.`);
+      const x = A(o[0].f.length === ids.length ? `Everyone${g ? ` in ${esc(g.name)}` : ''} is free on <b>${o[0].d}, ${range(o[0].i)}</b>.` : `The best time${g ? ` for ${esc(g.name)}` : ''} is <b>${o[0].d}, ${range(o[0].i)}</b>, when ${o[0].f.length} of ${ids.length} of you are free.`);
       x.html += box(o.map(t => line(`${t.d}, ${range(t.i)}`, t.f.slice(0, 4).map(id => id === me.id ? 'You' : first(id)).join(', ') + (t.f.length > 4 ? ` and ${t.f.length - 4} more` : ''), `${t.f.length} of ${ids.length}`)).join(''));
       x.chips.push(['Make a plan', { q: { intent: 'plan', people: o[0].f.filter(i => i !== me.id), me: true, day: o[0].d, time: { kind: 'period', n: o[0].i + 1 } } }]); return x;
     },
@@ -331,6 +363,18 @@
     thanks(){ return A('You’re welcome!'); },
     unknown(){ return A('I didn’t get that. I can only answer about free periods, timetables and using FreeBoard. Try one of these:', { starters: true }); },
   };
+  // one period, one group: everyone in it, free people first
+  function groupNow(r, g, ids, day, T, D, free, lead, at){
+    const i = T.slots[0], f = free.map(x => x[0]), c = (id) => day[id][i];
+    const till = (id) => { let e = i; while (e + 1 < SLOTS.length && day[id][e + 1].free) e++; return T.now ? `Free till ${clock(end(e))}` : 'Free'; };
+    const x = A(`${lead}${f.length ? `<b>${f.length} of ${ids.length}</b>` : 'Nobody'} in <b>${esc(g.name)}</b> ${f.length > 1 ? 'are' : 'is'} free ${esc(at)}.`);
+    const rest = ids.filter(id => !f.includes(id)).sort((a, b) => c(b).set - c(a).set || first(a).localeCompare(first(b)));
+    x.html += list([...f.map(id => row(id, c(id).today ? 'Class cancelled today' : '', till(id))), ...rest.map(id => row(id, '', c(id).set ? c(id).label : 'Not set', c(id).set ? 'no' : 'un'))]);
+    if (f.length && !T.now) x.chips.push([`Plan with ${f.length === 1 ? first(f[0]) : 'them'}`, { q: { intent: 'plan', people: f, me: true, day: D.isToday ? 'today' : D.day, time: { kind: 'period', n: i + 1 } } }]);
+    if (D.isToday && i + 1 < SLOTS.length) x.chips.push(['Next period?', { q: { ...r, day: 'today', time: { kind: 'period', n: i + 2 } } }]);
+    x.chips.push(['When are we all free?', { q: { intent: 'common', people: [], group: g.id, me: true } }]); return x;
+  }
+  const noGroups = () => A('You haven’t made a group yet. In <b>People</b>, tap <b>+ New group</b>, name it and tick your friends.', { chips: [['Open People', { go: 'people' }]] });
   function nextDays(){ const out = [], d = new Date(); for (let k = 1; k <= 7; k++){ const n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).toLocaleDateString('en-US', { weekday: 'long' }); if (DAYS.includes(n)) out.push({ day: n, phrase: k === 1 ? 'tomorrow' : 'on ' + n }); } return out; }
   function planCard(ids, d, a, b, word){
     const w = word || d, list = ids.map(id => id === me.id ? 'you' : esc(first(id))).sort((x, y) => (x === 'you') - (y === 'you'));
@@ -382,6 +426,7 @@
   function starters(){
     const a = ['Who’s free right now?', 'Who’s free after lunch?'], f = others()[0];
     if (f) a.push(`When are ${first(f.id)} and I both free?`);
+    if (typeof GROUPS !== 'undefined' && GROUPS.length) a.push(`Who’s free in ${GROUPS[0].name}?`);
     a.push('When is my next free period?', 'My class got cancelled', 'How do I set up my timetable?');
     return `<div class="ak-list">${a.map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
   }
@@ -425,7 +470,7 @@
   if (window.visualViewport){ visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
 
   const ctx = () => ({ people: others().map(p => ({ id: p.id, names: [p.display_name, p.realName, p.username].filter(Boolean) })), groups: typeof GROUPS !== 'undefined' ? GROUPS : [], last });
-  const KEEP = ['who', 'status', 'personfree', 'day', 'common', 'plan', 'mynext'];
+  const KEEP = ['who', 'members', 'groups', 'status', 'personfree', 'day', 'common', 'plan', 'mynext'];
 
   // text = what to show as the question; ready = an already understood question (from a button)
   async function ask(text, ready){
@@ -446,7 +491,7 @@
   function show(out, r){
     const d = document.createElement('div'); d.className = 'ak-ans'; d.style.cssText = 'display:flex;flex-direction:column;gap:12px';
     const off = offline() && r && KEEP.includes(r.intent) ? '<p class="ak-note">You’re offline, so this is from the last saved timetables.</p>' : '';
-    d.innerHTML = out.html + off + (out.starters ? starters() : '') + (out.chips.length ? `<div class="ak-chips">${out.chips.map(([t], i) => `<button type="button" data-chip="${i}">${esc(t)}</button>`).join('')}</div>` : '');
+    d.innerHTML = out.html + (out.after || '') + off + (out.starters ? starters() : '') + (out.chips.length ? `<div class="ak-chips">${out.chips.map(([t], i) => `<button type="button" data-chip="${i}">${esc(t)}</button>`).join('')}</div>` : '');
     d._chips = out.chips; d._confirm = out.confirm; d._plan = out.planIds; log.append(d);
   }
 

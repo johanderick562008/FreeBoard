@@ -167,11 +167,55 @@
     });
     return { found, choices, rest: words.map((w, i) => used[i] ? '@' : w).join(' ') };
   }
-  function findGroup(s, groups){
-    for (const g of [...(groups || [])].sort((a, b) => b.name.length - a.name.length)){
-      const n = nameWords(g.name).join(' '); if (!n) continue;
-      const m = s.match(new RegExp(`\\b(the |my )?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( group| gang| people| friends)?\\b`));
-      if (m && (m[2] || !n.split(' ').every(w => VOCAB.has(w)))) return { id: g.id, rest: s.replace(m[0], ' @ ').replace(/\s+/g, ' ').trim() };
+  /* ------------------------------------------------------------ groups */
+  // Finds one of the person's own groups. Group names are often ordinary words ("Class", "Cricket",
+  // "My Friends"), so those only count when the sentence is clearly about a group: "in class",
+  // "the class group", "is cricket free". Returns { id } | { ids } (which one?) | { unknown } | { any: true }.
+  const TIMEY = /^(lunch|morning|afternoon|evening|night|today|tomorrow|now|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|period|next)$/;
+  const GWORD = '(?:groups?|gang|team|squad|batch|circle)', ASKS = /\b(free|busy|available|avail|vacant|occupied|members?|who|when|anyone|anybody|everyone|everybody|all|plan|meet)\b/;
+  function findGroup(s, groups, people, last){
+    const G = (groups || []).map(g => { let k = tidy(g.name).replace(/^(the|my) (?=(?!friends?$|people$).)/, ''); return { id: g.id, k, c: k.replace(/ /g, '') }; }).filter(g => g.c);
+    const names = new Set(people.flatMap(p => p.names.flatMap(nameWords))), w = s.split(' ');
+    const cut = (i, j, r) => { while (i > 0 && /^(the|my|our|in|from|of|among|within|inside|group|for)$/.test(w[i - 1]) && !(w[i - 1] === 'for' && i < 2)) i--; while (j < w.length && new RegExp(`^${GWORD}$`).test(w[j])) j++; return { ...r, rest: [...w.slice(0, i), '@', ...w.slice(j)].join(' ') }; };
+    // is this stretch of words being used as a group? strong = the word "group" or "in/from" is right there
+    const cue = (i, j) => {
+      let h = i - 1; while (h >= 0 && /^(the|my|our)$/.test(w[h])) h--;
+      const after = w[j] || '', before = w[h] || '', said = new RegExp(`^${GWORD}$`).test(after) || before === 'group';
+      const prep = /^(in|from|of|among|within|inside)$/.test(before), freeish = /\b(free|busy|available|avail|vacant|occupied|members?)\b/.test(s);
+      return { said, prep, strong: said || (prep && freeish), soft: freeish && (/^(is|are)$/.test(before) || h < 0) && /^(free|busy|available|all|now|at|today|tomorrow|both)?$/.test(after) };
+    };
+    const hits = [];
+    for (const g of G) for (let i = 0; i < w.length; i++) for (let j = i + 1; j <= Math.min(w.length, i + g.k.split(' ').length + 2); j++){
+      const p = w.slice(i, j), c = p.join(''); if (Math.abs(c.length - g.c.length) > 2) continue;
+      const exact = c === g.c || c === g.c + 's' || c + 's' === g.c, near = !exact && c.length >= 5 && !p.every(x => VOCAB.has(x)) && lev(c, g.c) <= (Math.min(c.length, g.c.length) >= 8 ? 2 : 1);
+      if (!exact && !near) continue;
+      const q = cue(i, j), plain = p.every(x => VOCAB.has(x) || /^\d+$/.test(x)), person = p.length === 1 && names.has(p[0]);
+      if (p.some(x => TIMEY.test(x)) && p.length === 1 && !q.said) continue;         // "free in lunch" is a time
+      if (person && !q.strong) continue;                                              // "is Ritesh free" is the friend
+      if (near && names.has(p[0]) && !q.strong) continue;
+      if (plain && !(q.strong || q.soft || (p.length > 1 && ASKS.test(s)))) continue; // "my class got cancelled"
+      hits.push({ g, i, j, rank: (exact ? 10 : 5) + (q.strong ? 3 : 0) + (j - i) });
+    }
+    if (hits.length){ const h = hits.sort((a, b) => b.rank - a.rank)[0]; return cut(h.i, h.j, { id: h.g.id }); }
+
+    // part of a name: "in cricket" for "Cricket team 2026", "section e" for "CSE Section E"
+    const m = s.match(new RegExp(`\\b(?:in|from|of|among|within|inside)(?: the| my| our)? ([^@]+?)(?: ${GWORD})?(?= (?:now|right|at|on|today|tomorrow|after|before|free|busy|available|is|are|between|next|this|period|then|during|have)\\b|$)`)) || s.match(new RegExp(`\\bgroup ([a-z0-9 ]+?)(?= (?:now|at|on|today|tomorrow|after|before|free|is|are)\\b|$)`)) || s.match(new RegExp(`(?:^|\\b(?:is|are|the|my|when is|when are|show|with) )([a-z0-9]+(?: [a-z0-9]+)?) ${GWORD}\\b`));
+    const saysGroup = /\bgroups?\b/.test(s);
+    if (m && (saysGroup || /\b(free|busy|available|avail|members?)\b/.test(s))){
+      const said = m[1].split(' ').filter(x => !/^(the|my|our|a|this|that|which|any|each|every|all|other|same|these|those|is|are|in|who|free|group|groups)$/.test(x)), at = w.indexOf(m[1].split(' ')[0], Math.max(0, s.slice(0, m.index).split(' ').length - 1));
+      if (said.length && !said.every(x => TIMEY.test(x) || /^\d/.test(x))){
+        let part = G.filter(g => { const k = g.k.split(' '); return said.every(x => k.some(y => y === x || (x.length > 3 && y.startsWith(x)))); });
+        const kind = (m[0].match(new RegExp(` (${GWORD})\\b`)) || [])[1]; if (part.length > 1 && kind && part.some(g => g.k.split(' ').includes(kind))) part = part.filter(g => g.k.split(' ').includes(kind));
+        const i = Math.max(0, at), j = i + m[1].split(' ').length;
+        if (part.length === 1) return cut(i, j, { id: part[0].id });
+        if (part.length > 1) return cut(i, j, { ids: part.map(g => g.id) });
+        if (!said.some(x => names.has(x) || /^\d/.test(x)) && (new RegExp(`${GWORD}\\b`).test(s) || !said.some(x => VOCAB.has(x)))) return cut(i, j, { unknown: said.join(' ') });
+      }
+    }
+    // "in my group", "this group": which one?
+    if (saysGroup && ASKS.test(s) && !/\b(groups|new group|make|create|add|delete|edit|how (do|can|to))\b/.test(s)){
+      const i = w.indexOf('group'); if (last && last.group && /\b(this|that|same|the) group\b/.test(s)) return cut(i, i + 1, { id: last.group });
+      return cut(i, i + 1, G.length === 1 ? { id: G[0].id } : { any: true });
     }
     return { id: null, rest: s };
   }
@@ -179,6 +223,7 @@
   /* ------------------------------------------------------------ the question */
   const FILL = /\b(and|what|how|about|ok|okay|so|also|for|on|at|in|the|is|are|please|then|or|but|hey|too|as|well|of|to|with|can|you|tell|show|me)\b|@/g;
 
+  const KEEPS = ['who', 'status', 'personfree', 'day', 'common', 'members'];
   function parse(raw, ctx){
     ctx = ctx || {}; const last = ctx.last || null, out = { intent: 'unknown', people: [], me: false, group: null, day: null, time: null, raw };
     let s = tidy(raw).replace(/\bj d\b/g, 'jd'); if (!s) return out;
@@ -190,9 +235,9 @@
       if (s === 'jd') return Object.assign(out, { intent: 'hi' });
     }
     if (s.split(' ').length > 2) s = s.replace(/^(hey+|hi+|hello|ok|okay) /, '');
-    const people = findPeople(s, raw, ctx.people || []);
-    const g = findGroup(people.rest, ctx.groups); out.group = g.id;
-    const tm = findTime(g.rest), dy = findDay(tm.rest);
+    const g = findGroup(s, ctx.groups, ctx.people || [], last); out.group = g.id || null;
+    const people = findPeople(g.rest, raw, ctx.people || []);
+    const tm = findTime(people.rest), dy = findDay(tm.rest);
     out.people = people.found; out.choices = people.choices; out.time = tm.time; out.day = dy.day;
     const q = dy.rest.replace(/\b(show|tell|give|let) me\b/g, '$1').replace(/\bcan you\b/g, '').replace(/\s+/g, ' ').trim();
     const has = (re) => re.test(q);
@@ -209,18 +254,22 @@
     if (out.time && out.time.kind === 'then'){ out.day = out.day || (last && last.day) || null; out.time = (last && last.time) || { kind: 'now' }; }
     const done = (intent, more) => Object.assign(out, { intent }, more);
 
+    // how to…
+    const asksHow = has(/^(please )?(how (do|can|to|does|should|did)|where (do|can|is|are)|help|open|i want to|i need to|can i|could i|show how|teach|guide|what does|explain|change|add|edit|delete|remove|install|scan|copy|share|clear|log|sign|create|make|turn|enable|disable|switch|set|setup|quick|use|find|invite|hide|send|report|paste|rename)\b/);
+    // groups: which one, one I don't know, or a question about all of them
+    if (/\b(what|which|show|list|see|my) (are )?(all )?(the |my )?groups\b/.test(s) && !/\b(how|make|create|add|delete|edit)\b/.test(s) || /\b(each|every) group\b/.test(s)) return done('groups');
+    if ((g.ids || g.unknown || g.any) && !/\b(how (do|can|to)|make|create|delete|edit|new group)\b/.test(s)) return done('whichgroup', { ids: g.ids, unknown: g.unknown });
+
     // which Arun?
     if (people.choices.length) return done('choose', { choices: people.choices[0] });
 
     // today-only changes
     if (has(/\b(undo|back to normal|cancel that)\b/) && !has(/\bclass\b.*\bcancel/)) return done('undo');
-    if (!has(/\bwho\b/) && !n && (has(/\b(cancel|cancelled|canceled|cancels|cancelling|called off|suspended|got free)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?(free|available)\b/) || has(/^i am (now )?free\b/) || has(/\b(teacher|sir|mam|maam|prof|professor|staff)\b.*\b(absent|not come|not coming|did not come|on leave|leave)\b/)))
+    if (!has(/\bwho\b/) && !n && !out.group && (has(/\b(cancel|cancelled|canceled|cancels|cancelling|called off|suspended|got free)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?(free|available)\b/) || has(/^i am (now )?free\b/) || has(/\b(teacher|sir|mam|maam|prof|professor|staff)\b.*\b(absent|not come|not coming|did not come|on leave|leave)\b/)))
       return done('free', { words: q });
     if (!n && (has(/\b(extra|additional|special|surprise|sudden) (class|period|lab|hour)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?busy\b/) || has(/^i am (now )?busy\b/))) return done('busy', { words: q });
 
-    // how to…
-    const asksHow = has(/^(please )?(how (do|can|to|does|should|did)|where (do|can|is|are)|help|open|i want to|i need to|can i|could i|show how|teach|guide|what does|explain|change|add|edit|delete|remove|install|scan|copy|share|clear|log|sign|create|make|turn|enable|disable|switch|set|setup|quick|use|find|invite|hide|send|report|paste|rename)\b/);
-    if (!n){
+    if (!n && !out.group){
       const topic = TOPICS.find(([, re]) => re.test(s));
       if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete'].includes(topic[0]))) {
         if (!(topic[0] === 'groups' && (free || busy || when))) return done('help', { topic: topic[0] });
@@ -233,8 +282,12 @@
     // people: what they're asking for
     if (out.group && !n){
       out.me = meWord;
-      if (when || (together && !out.time)) return done('common');
+      if (/\bmembers?\b/.test(s) || (/\bwho( all)? (is|are|all)\b/.test(s) && !free && !busy && !out.time && !out.day)) return done('members');
+      if (has(/\b(plan|meet|meetup|hang ?out)\b/) && out.time && out.time.kind !== 'now' && !when) return done('plan', { me: true });
+      if (when || (table && !free) || (together && !out.time && !who)) return done('common');
       if (free || busy || who) return done('who', { busy });
+      if (last && KEEPS.includes(last.intent)) return done(last.intent === 'common' ? 'common' : 'who', { busy: last.busy, day: out.day || last.day, time: out.time || last.time });
+      if (!asksHow) return done('who', { busy: false });
     }
     const about = n || (meWord && !who);
     if (n){
