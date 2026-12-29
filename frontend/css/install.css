@@ -16,3 +16,17 @@
 .fbi-later{display:block;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:var(--paper-dim);font:600 14.5px var(--font-body,inherit);cursor:pointer}
 .fbi-later:hover{color:var(--paper)}
 .fbi-later:focus-visible{outline:2px solid var(--free);outline-offset:-4px;border-radius:12px}
+/* Install button at the top: icon on phones, icon and words on wider screens */
+.fbi-top{color:var(--free)!important}
+.fbi-top svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fbi-top span{display:none}
+@media (min-width:900px){
+  .nl-iconbtn.fbi-top{width:auto;padding:0 14px;gap:7px;margin-right:4px;border-radius:999px;border:1px solid color-mix(in srgb,var(--free) 45%,transparent)!important}
+  .fbi-top svg{width:18px;height:18px}
+  .fbi-top span{display:inline;font:600 13.5px var(--font-body)}
+}
+/* Small phones: keep the date on one line beside four icons */
+@media (max-width:389px){
+  .nl-bar-acts:has(.fbi-top){gap:2px}
+  .nl-bar-acts:has(.fbi-top) .nl-iconbtn{width:38px}
+}

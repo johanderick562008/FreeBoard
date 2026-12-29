@@ -74,7 +74,7 @@
         ['Use a class link', 'Open the link and tap <b>Copy into my timetable</b>, or only fill your empty periods. No account yet? Sign in and it’s waiting for you.'],
         ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Privacy is one tap below.'],
         ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas or problems go straight to the developer.'],
-        ['Install in one tap', '<b>You → Install app</b> installs FreeBoard straight away in Chrome and Edge. On iPhone it shows the steps.'],
+        ['Install in one tap', '<b>You → Install app</b> or the <b>download icon</b> at the top installs FreeBoard straight away in Chrome and Edge. The icon goes away once it’s installed. On iPhone, You → Install app shows the steps.'],
       ],
     },
     {

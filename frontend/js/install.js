@@ -1,22 +1,30 @@
 // "Add FreeBoard to your home screen" (Dec 2026).
-// New users see it once, right after creating their account. It stays until they tap
-// "Got it". The steps match the browser they are using. It never shows when FreeBoard is
-// already opened from the home screen. You > Install app opens it again any time.
+// You > Install app opens it any time. It never shows inside the installed app.
 // Chrome, Edge and Samsung Internet can install directly: the browser hands us its own
 // Install box ("beforeinstallprompt") and one tap opens it. iPhones, Safari and Firefox
-// don't allow that, so they still get the steps.
+// don't allow that, so they still get the steps, once, right after creating an account.
+//
+// Reminders, only in browsers that can install directly and only while it isn't installed
+// (once it is, the browser stops sending that event, so nothing below shows):
+//   • an install button at the top, until they install
+//   • the popup: NEW_TIMES for a new account, OLD_TIMES for everyone else, one a day at most
 (function(){
+  const NEW_TIMES = 2, OLD_TIMES = 1;
   const KEY = 'freeboard-install-tip';            // 'pending' after sign-up, 'done' after "Got it"
+  const LEFT = 'freeboard-install-reminders';     // { left, day }: popups still to show, day of the last one
   const ua = navigator.userAgent || '';
   const esc = (t) => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   const installed = () => {
-    try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; }
+    try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true; }
     catch (_) { return false; }
   };
   const iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const android = /Android/.test(ua);
+  // "Desktop site" on an Android phone hides the word Android: a touch-only Linux screen is one too
+  const touchOnly = () => { try { return matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches; } catch (_) { return false; } };
+  const android = /Android/.test(ua) || (/Linux/.test(ua) && navigator.maxTouchPoints > 1 && touchOnly());
   const inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|LinkedInApp|Line\/|; wv\)/.test(ua) || (iOS && !/Safari\//.test(ua));
+  const canDirect = 'onbeforeinstallprompt' in window && !inApp && !iOS;
 
   const I = {
     dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
@@ -33,9 +41,10 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); ask = e;
     if (document.querySelector('.fbi-bg:not(.direct)')){ shut(); open(); }   // steps already showing: swap them for the button
+    topButton(true); remind();
   });
   window.addEventListener('appinstalled', () => {
-    ask = null; done(); shut();
+    ask = null; done(); shut(); topButton(false);
     if (typeof showToast === 'function') showToast('FreeBoard is installed');
   });
   // Opens the browser's Install box. Must run straight from a tap or click.
@@ -44,9 +53,9 @@
     try { await e.prompt(); }
     catch (_) { shut(); open(); return; }                 // the browser refused: show the steps instead
     let yes = false; try { yes = (await e.userChoice).outcome === 'accepted'; } catch (_) {}
-    if (yes){ done(); shut(); }
+    if (yes){ done(); shut(); topButton(false); }
   }
-  // You > Install app, and JD's Install button
+  // The top button, You > Install app, and JD's Install button
   function start(){
     if (installed()){ if (typeof showToast === 'function') showToast('FreeBoard is already installed'); return; }
     if (ask) direct(); else open();
@@ -94,7 +103,7 @@
     if (document.querySelector('.fbi-bg')) return;
     const [title, intro, steps, foot] = guide(), one = !!ask;
     const youTab = document.documentElement.getAttribute('data-layout') !== 'classic';
-    const tip = foot || (inApp ? '' : youTab ? 'You can find this again in You › Install app.' : '');
+    const tip = foot || (inApp ? '' : one ? 'Or use the install button at the top, any time.' : youTab ? 'You can find this again in You › Install app.' : '');
     const bg = document.createElement('div');
     bg.className = 'fbn-bg card fbi-bg' + (one ? ' direct' : '');                 // .fbn-bg: other popups and tips wait while this is open
     bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'fbiTitle');
@@ -117,16 +126,53 @@
   }
   window.fbOpenInstall = start;
 
-  // Show once to a new user, after the app has loaded and nothing else is open.
-  function maybeShow(tries = 0){
-    let state = null; try { state = localStorage.getItem(KEY); } catch (_) {}
-    if (state !== 'pending') return;
-    if (installed()){ done(); return; }
+  // The install button in the top bar (one for each page layout; CSS shows the right one)
+  function topButton(on){
+    document.querySelectorAll('.fbi-top').forEach(b => b.remove());
+    if (!on || installed()) return;
+    [document.querySelector('.nl-bar-acts'), document.querySelector('header.top')].forEach((box, i) => {
+      if (!box) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'nl-iconbtn fbi-top';
+      b.title = 'Install app'; b.setAttribute('aria-label', 'Install FreeBoard as an app');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.5M7.8 10l4.2 4.2 4.2-4.2"/><path d="M4 15.5v2.7a2.3 2.3 0 0 0 2.3 2.3h11.4a2.3 2.3 0 0 0 2.3-2.3v-2.7"/></svg><span>Install app</span>';
+      b.onclick = start;
+      if (i) box.insertBefore(b, box.querySelector('.me')); else box.prepend(b);
+    });
+  }
+
+  // Runs fn once the app has loaded and nothing else is open.
+  function whenClear(fn, tries = 0){
     const tabs = document.querySelector('nav.tabs');
     const ready = tabs && getComputedStyle(tabs).display !== 'none' && !document.documentElement.hasAttribute('data-splash')
       && !document.querySelector('.modal-bg.show, .fbn-bg');
-    if (ready) open();
-    else if (tries < 40) setTimeout(() => maybeShow(tries + 1), 500);
+    if (ready) fn();
+    else if (tries < 40) setTimeout(() => whenClear(fn, tries + 1), 500);
+  }
+
+  // The popup reminder, in browsers that can install directly
+  let waiting = false;
+  function remind(){
+    if (waiting || installed()) return;
+    let r = null, fresh = false;
+    try { r = JSON.parse(localStorage.getItem(LEFT)); fresh = localStorage.getItem(KEY) === 'pending'; } catch (_) {}
+    if (fresh || !r || typeof r.left !== 'number') r = { left: fresh ? NEW_TIMES : OLD_TIMES, day: '' };
+    const today = new Date().toDateString();
+    if (r.left < 1 || r.day === today) return;
+    waiting = true;
+    setTimeout(() => whenClear(() => {
+      if (!ask) return;                                   // installed or opened it meanwhile
+      try { localStorage.setItem(LEFT, JSON.stringify({ left: r.left - 1, day: today })); } catch (_) { return; }
+      done(); open();
+    }), 900);
+  }
+
+  // Other browsers: the steps, once, for a new account
+  function maybeShow(){
+    let state = null; try { state = localStorage.getItem(KEY); } catch (_) {}
+    if (state !== 'pending' || canDirect) return;
+    if (installed()){ done(); return; }
+    whenClear(open);
   }
   const boot = () => setTimeout(maybeShow, 900);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

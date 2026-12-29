@@ -347,7 +347,7 @@ function tickClock(){
   const now = new Date();
   document.getElementById('clockLine').textContent =
     now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) + ' · ' +
-    now.toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'short'});
+    now.toLocaleDateString('en-IN',{weekday: innerWidth < 480 ? 'short' : 'long', day:'numeric', month:'short'});
 }
 
 // The name to show for someone in Live Now / Browse: the nickname YOU gave them (People →
