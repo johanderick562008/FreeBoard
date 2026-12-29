@@ -7,17 +7,18 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
-    { id: 'timetable-tab-2026-12', target: 'nav.tabs button[data-tab=timetable]', title: 'Your timetable', text: 'It opens on today. Swipe the card to see other days.' },
+    { id: 'timetable-home-2026-12', target: 'nav.tabs button[data-tab=timetable]', title: 'Your timetable lives here now', text: 'See today, edit, copy or share it. It’s no longer in People.' },
+    { id: 'timetable-edit-2026-12', target: '#mtView .mt-edit', title: 'Edit it here', text: 'Tap the pencil, tap your periods, then tap a subject. More options are below the card.' },
     { id: 'ask-2026-12', target: '#askBtn', title: 'Meet JD', text: 'FreeBoard’s chatbot. Try “Who’s free after lunch?” or “When are we both free?”.' },
     { id: 'christmas-2026-12', target: '#nlTheme', title: 'Merry Christmas! 🎄', text: 'This special theme is here until 7 January. Tap here to change it any time. Your own theme comes back after that.', when: onXmas },
     { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.', when: () => !onXmas() },
     { id: 'your-subjects-2026-12', target: '#subjBar .sp-chip[data-s]', title: 'Tap, don’t type', text: 'Tap your periods, then tap a subject to fill them. ✎ Edit adds your subjects.' },
     { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
-    { id: 'share-link-2026-12', target: '#ttTools [data-t=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
-    { id: 'class-link-2026-12', target: '#ttTools [data-t=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
+    { id: 'share-link-2026-12', target: '#mtMenu [data-mt=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
+    { id: 'class-link-2026-12', target: '#mtMenu [data-mt=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
     { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send suggestions or problems straight to the developer.' },
     { id: 'free-today-2026-12', target: '#ftOpen', title: 'Class cancelled?', text: 'Tap here to show your friends you’re free. It resets at midnight.' },
-    { id: 'quick-setup-2026-12', target: '#ttTools [data-t=quick]', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
+    { id: 'quick-setup-2026-12', target: '#mtMenu [data-mt=quick]', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
     { id: 'gest-peek-2026-12',  target: '#nlStories .nl-story[data-uid]', title: 'Hold to peek',  text: 'Press and hold a friend’s circle to see their whole day. Double-tap a note to send ❤️.' },
     { id: 'gest-swipe-2026-12', target: '.gs-ind',                        title: 'Swipe to switch', text: 'Swipe left or right anywhere to move between tabs.' },
     { id: 'notes-2026-12',      target: '.fbn-me',               title: 'Leave a note',    text: 'A short line above your avatar, gone at midnight. You choose who sees it.' },
@@ -44,6 +45,11 @@
     if (!el) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  }
+  // Only point at something that's on screen now. Further down the page: wait until they scroll to it.
+  function inView(el){
+    const r = el.getBoundingClientRect(), nav = document.querySelector('nav.tabs'), bar = nav && !nav.contains(el) && innerWidth < 900 ? nav.offsetHeight : 0;
+    return r.top >= 0 && r.bottom <= innerHeight - bar;
   }
   function pageIsReady(){
     if (root.hasAttribute('data-splash')) return false;                 // Doomsday launch screen playing
@@ -105,7 +111,7 @@
     if (!pageIsReady()) return;
     for (const f of pending()){
       const el = document.querySelector(f.target);
-      if (visible(el)){ show(f, el); return; }
+      if (visible(el) && inView(el)){ show(f, el); return; }
     }
   }
 
@@ -131,6 +137,8 @@
       clearTimeout(timer); timer = setTimeout(tryShow, 700);
     }
   }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class', 'data-splash', 'style'] });
+
+  addEventListener('scroll', () => { if (!bubble){ clearTimeout(timer); timer = setTimeout(tryShow, 700); } }, { passive: true });
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bubble){ skippedThisLoad.add(current.id); finish(false); } });
 

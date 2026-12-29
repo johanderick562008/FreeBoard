@@ -403,13 +403,13 @@
 
   // topic → [answer, steps, buttons]
   const HELP = {
-    setup: ['The quickest way is <b>Quick setup</b>. It takes about a minute.', ['Open <b>People</b> and tap your own card', 'Tap <b>Quick setup</b>', 'Tap only your free periods, then save. The rest becomes “Class”'], [['Open Quick setup', { go: 'setup' }], ['I have a class link'], ['Copy a friend’s']]],
-    subjects: ['Add each subject once, then fill periods by tapping.', ['Open <b>People</b> and tap your own card', 'Under <b>Your subjects</b>, tap <b>✎ Edit</b> and add your subjects', 'Tap your periods, then tap the subject'], [['Open my timetable', { go: 'mine' }]]],
-    copy: ['If a friend in your section has set theirs, you can copy it.', ['Open <b>People</b> and tap your own card', 'Tap <b>Copy a friend’s</b>', 'Pick the friend. It replaces your timetable'], [['Open my timetable', { go: 'mine' }]]],
+    setup: ['The quickest way is <b>Quick setup</b>. It takes about a minute.', ['Open <b>Timetable</b>', 'Tap <b>Quick setup</b>', 'Tap only your free periods, then save. The rest becomes “Class”'], [['Open Quick setup', { go: 'setup' }], ['I have a class link'], ['Copy a friend’s']]],
+    subjects: ['Add each subject once, then fill periods by tapping.', ['Open <b>Timetable</b> and tap the <b>pencil</b>', 'Under <b>Your subjects</b>, tap <b>✎ Edit</b> and add your subjects', 'Tap your periods, then tap the subject'], [['Edit my timetable', { go: 'edit' }]]],
+    copy: ['If a friend in your section has set theirs, you can copy it.', ['Open <b>Timetable</b>', 'Tap <b>Copy a friend’s timetable</b>', 'Pick the friend. It replaces your timetable'], [['Open my timetable', { go: 'mine' }]]],
     classlink: ['Paste the link your class shared, and your timetable fills itself.', [], [['Paste the link', { go: 'paste' }]]],
     sharelink: ['Send your class a link. Classmates copy your timetable in one tap.', [], [['Share my timetable', { go: 'share' }]]],
-    clear: ['<b>Clear All</b> wipes your whole timetable. It asks you first.', ['Open <b>People</b> and tap your own card', 'Scroll to <b>Your subjects</b>', 'Tap <b>Clear All</b>'], [['Open my timetable', { go: 'mine' }]]],
-    timings: ['Set your college’s bell timings once, and every period shows the right time.', ['Open <b>You</b>, then <b>Period times</b>', 'Change the times, or add and remove periods', 'Tap <b>Save</b>'], [['Open Period times', { go: 'periods' }]]],
+    clear: ['<b>Clear timetable</b> wipes your whole week. It asks you first.', ['Open <b>Timetable</b>', 'Scroll to the bottom', 'Tap <b>Clear timetable</b>'], [['Open my timetable', { go: 'mine' }]]],
+    timings: ['Set your college’s bell timings once, and every period shows the right time.', ['Open <b>Timetable</b>, then <b>Period times</b>', 'Change the times, or add and remove periods', 'Tap <b>Save</b>'], [['Open Period times', { go: 'periods' }]]],
     addfriend: ['You see each other’s free periods after they accept.', ['Open <b>People</b>', 'Search their name or username', 'Tap <b>Send request</b>'], [['Search people', { go: 'people' }], ['Show my code', { go: 'code' }]]],
     requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. Tap Accept or Decline.', [], [['Open People', { go: 'people' }]]],
     scan: ['Friends can scan your FreeBoard code to add you.', [], [['Show my code', { go: 'code' }]]],
@@ -433,8 +433,8 @@
   const tab = (n) => document.querySelector(`nav.tabs button[data-tab="${n}"]`)?.click();
   const GO = {
     live: () => tab('live'), browse: () => tab('browse'), together: () => tab('together'), you: () => tab('you'),
-    mine: () => window.fbShowPerson && window.fbShowPerson(me.id), person: (o) => window.fbShowPerson && window.fbShowPerson(o.id),
-    setup: async () => { if (window.fbShowPerson) await window.fbShowPerson(me.id); setTimeout(() => document.querySelector('#qsStart')?.click(), 350); },
+    mine: () => window.fbOpenMyTimetable && window.fbOpenMyTimetable(), edit: () => window.fbOpenMyTimetable && window.fbOpenMyTimetable('edit'), person: (o) => window.fbShowPerson && window.fbShowPerson(o.id),
+    setup: () => window.fbOpenMyTimetable && window.fbOpenMyTimetable('quick'),
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
     periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),

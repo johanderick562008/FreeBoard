@@ -69,8 +69,9 @@ students open FreeBoard and see the answer instantly.
 
 ### 🗓️ Timetable
 
-- Tap cells to select them, then apply a subject or mark them **Free**.
-- Set your own **period times** (⚙), since colleges have different periods.
+- Your timetable has its own **Timetable** tab: day cards that always open on today, with the current period and the minutes left.
+- Tap the pencil, tap cells to select them, then tap a subject or **Free**.
+- Set your own **period times**, since colleges have different periods.
 - **Clear All**, with confirmation.
 - **Copy a classmate's timetable:** pick a friend from your board, preview their week, and copy their classes and period times in one tap. They aren't told, and their timetable never changes.
 - By default, only accepted friends can see your timetable.

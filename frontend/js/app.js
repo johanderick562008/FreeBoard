@@ -673,16 +673,17 @@ async function loadIncomingRequests(){
   });
 }
 
+// Friends only. My own timetable is in the Timetable tab (my-timetable.js).
 function renderPeopleGrid(){
   const el = document.getElementById('peopleGrid');
-  el.innerHTML = groupFilterBoard(board).map(p=>`
+  const friends = board.filter(p => p.id !== me.id), list = groupFilterBoard(friends);
+  el.innerHTML = friends.length && !list.length ? '<div class="empty-note" style="grid-column:1/-1">None of your friends are in this group yet.</div>' : list.map(p=>`
     <div class="person-card-wrap">
       <button class="person-btn ${p.id===selectedPersonId?'sel':''}" data-id="${p.id}">${typeof avatarHTML === 'function' ? avatarHTML(p, 40) : ''}<span class="pb-name">${escName(p.display_name)}</span></button>
-      ${p.id!==me.id ? `
-        <div class="person-card-actions">
-          <button data-rename="${p.id}" title="Rename for you only">✎</button>
-          <button class="remove-btn" data-remove="${p.id}" title="Remove from People">🗑</button>
-        </div>` : ''}
+      <div class="person-card-actions">
+        <button data-rename="${p.id}" title="Rename for you only">✎</button>
+        <button class="remove-btn" data-remove="${p.id}" title="Remove from People">🗑</button>
+      </div>
     </div>`).join('');
   el.querySelectorAll('button.person-btn').forEach(b=>b.onclick=async ()=>{
     selectedPersonId = parseInt(b.dataset.id);

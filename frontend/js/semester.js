@@ -65,7 +65,7 @@
     drawQuick();
     document.getElementById('personDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  function stopQuick(){ quick = null; document.querySelector('.qs-bar')?.remove(); renderDetail(); }
+  function stopQuick(){ quick = null; document.querySelector('.qs-bar')?.remove(); renderDetail(); if (window.fbQuickDone) window.fbQuickDone('cancel'); }
 
   function drawQuick(){
     const h = host(); if (!h) return;
@@ -125,6 +125,7 @@
         toast(b.dataset.a === 'class' && toClass ? `${toClass} periods marked as Class` : 'Free periods saved');
         await renderDetail();
         try { loadLive(); loadBrowse(); renderTogetherResults(); } catch (_) {}
+        if (window.fbQuickDone) window.fbQuickDone(b.dataset.a);       // my-timetable.js: back to the day cards
         if (b.dataset.a === 'self'){ window.fbOpenSubjects ? window.fbOpenSubjects() : document.getElementById('subjectInput')?.focus(); }
       } catch (e) { console.error(e); }
     });

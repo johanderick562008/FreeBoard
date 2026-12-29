@@ -6,19 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-timetable';
+  const UPDATES_VERSION = '2026-12-timetable-home';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
     {
-      tag: 'New', title: 'A Timetable tab of your own',
-      intro: 'Your whole week as day cards. Tap <b>Timetable</b> and today is already open.',
+      tag: 'New', title: 'Your timetable has its own tab',
+      intro: 'Everything about your timetable moved from People to the new <b>Timetable</b> tab. Nothing is lost, it’s just in one place.',
       points: [
-        ['Today first', 'It always opens on today, even if you were looking at another day before.'],
-        ['Swipe', 'Swipe the card left or right for other days, or tap the dots below it.'],
+        ['Today first', 'It always opens on today. Swipe the card left or right for other days, or tap the dots below it.'],
         ['Right now', 'The period going on now has an outline and shows how many minutes are left.'],
-        ['Edit', 'Tap the pencil to change your timetable. Your usual table is still in <b>People</b>.'],
+        ['Edit', 'Tap the <b>pencil</b>, tap your periods, then tap a subject. Tap <b>Done</b> to go back.'],
+        ['All options', 'Below the card: Quick setup, copy a friend’s, share with your class, use a class link, period times, who can see your subjects, and clear.'],
+        ['People', 'Now shows only your friends. Tap one to see their week.'],
       ],
     },
     {
@@ -51,7 +52,7 @@
       tag: 'New', title: 'Fill your timetable by tapping, not typing',
       intro: 'Type your subjects once. Then tap periods and pick a subject.',
       points: [
-        ['Your subjects', 'People → <b>My timetable</b> → <b>✎ Edit</b>. Add each subject once and tap <b>OK</b>.'],
+        ['Your subjects', '<b>Timetable</b> → <b>pencil</b> → <b>✎ Edit</b>. Add each subject once and tap <b>OK</b>.'],
         ['Tap periods, then a subject', 'Tap every Physics period, then tap <b>Physics</b>. They all fill and save at once. <b>Select all</b> and <b>Clear selection</b> are right below.'],
         ['Free is always there', 'Tap your free periods, then tap <b>Free</b>.'],
       ],
@@ -69,7 +70,7 @@
       tag: 'New', title: 'Share your class timetable with a link',
       intro: 'New semester? One person sets it up, the whole class copies it.',
       points: [
-        ['Share as link', 'People → <b>My timetable</b> → <b>Share as link</b> (or You → Share my timetable). Name it, like “Section E · Semester 2”, and send it to your class group.'],
+        ['Share as link', '<b>Timetable</b> → <b>Share with your class</b>. Name it, like “Section E · Semester 2”, and send it to your class group.'],
         ['Use a class link', 'Open the link and tap <b>Copy into my timetable</b>, or only fill your empty periods. No account yet? Sign in and it’s waiting for you.'],
         ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Privacy is one tap below.'],
         ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas or problems go straight to the developer.'],
@@ -89,7 +90,7 @@
       tag: 'New', title: 'Set up your timetable in a minute',
       intro: 'Tap only your free periods. FreeBoard fills in the rest as Class.',
       points: [
-        ['Quick setup', 'People → <b>My timetable</b> → <b>Quick setup</b>. Tap the free periods, tap Done, then “Mark the rest as Class”.'],
+        ['Quick setup', '<b>Timetable</b> → <b>Quick setup</b>. Tap the free periods, tap Done, then “Mark the rest as Class”.'],
       ],
     },
     {
@@ -128,7 +129,7 @@
       tag: 'New', title: 'Copy a classmate’s timetable',
       intro: 'Same section, same timetable. Copy a friend’s instead of filling every cell.',
       points: [
-        ['How', 'Open <b>People</b>, tap your own name, then <b>Copy</b>. Pick a friend, check the preview, and confirm.'],
+        ['How', 'Open <b>Timetable</b>, then tap <b>Copy a friend’s timetable</b>. Pick a friend, check the preview, and confirm.'],
         ['After', 'Their classes and period times become yours. Change any cell like before. They aren’t told.'],
       ],
     },
@@ -165,7 +166,7 @@
         ['Create', 'In <b>People</b>, tap <b>+ New group</b>, give it a name and tick people from your board. You can add yourself too.'],
         ['Live Now', 'Tap a group to see who in that group is free right now, and who is in class.'],
         ['Browse', 'Pick a day, a period and a group to see who in that group is free then.'],
-        ['People', 'Tap a group to show only its people. Your own card always stays, so you can still edit your timetable.'],
+        ['People', 'Tap a group to show only its people.'],
         ['Free Together', 'Tap a group to tick all its members at once and see when the whole group is free together.'],
         ['Edit', 'Tap <b>✎</b> next to a group to rename it, add or remove people, or delete it. Deleting a group never removes anyone from your board.'],
       ],
@@ -194,7 +195,7 @@
       id: 'timings', icon: '⚙', title: 'Match your college timings',
       text: 'Every college has a different bell schedule. Set yours once so every period shows the right time.',
       steps: [
-        'Tap <b>⚙</b> at the top of the page.',
+        'Open <b>Timetable</b> and tap <b>Period times</b>.',
         'Change any start or end time. Use <b>+ Add period</b> or <b>− Remove last period</b> if your day is longer or shorter (1–16 periods).',
         'Tap <b>Save</b>. <b>Reset to default</b> brings back the standard 8 periods.',
         'Your times are only for you — a friend at another college keeps theirs.',
@@ -209,12 +210,12 @@
       id: 'timetable', icon: '📅', title: 'Set your timetable',
       text: 'Your timetable tells FreeBoard when you’re free. Fill it once a semester.',
       steps: [
-        'Open <b>People</b> and tap <b>your own card</b> (it says “(you)”).',
+        'Open <b>Timetable</b> and tap the <b>pencil</b>.',
         'Under <b>Your subjects</b>, tap <b>✎ Edit</b>, type each subject once and tap <b>OK</b>.',
         'Tap every period of one subject (tap again to un-select), then tap that subject, like <b>Physics</b>. They all fill and save at once.',
         'Tap your free periods, lunch or anything you skip, then tap <b>Free</b>. Empty periods count as <i>in class</i>, so mark your free ones.',
-        '<b>Select all</b> picks every period, <b>Clear selection</b> un-picks them. <b>Clear All</b> wipes your whole timetable (it asks first).',
-        'Faster: the buttons above your timetable. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s</b>, or <b>Use a class link</b> someone shared.',
+        '<b>Select all</b> picks every period, <b>Clear selection</b> un-picks them. Every change saves by itself. Tap <b>Done</b> to go back to your cards.',
+        'Faster: the options below the card. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s timetable</b>, or <b>Use a class link</b> someone shared.',
       ],
       pic: shot(`
         <table class="tt ab-tt">
@@ -231,7 +232,7 @@
         'Tap <b>Timetable</b>. It always opens on today. On weekends it opens on Monday.',
         'Swipe the card left or right to see another day, or tap the dots below it. On a laptop you see all five days together.',
         'The outlined period is the one going on now, with the minutes left.',
-        'Tap the <b>pencil</b> to edit your timetable.',
+        'Tap the <b>pencil</b> to edit. Scroll down for the rest: Quick setup, copy, share, class link, period times, who can see your subjects, and <b>Clear timetable</b>.',
       ],
       pic: shot(`
         <div class="ab-title">Wednesday <span class="ab-dim">Today</span></div>
@@ -295,7 +296,7 @@
     },
     {
       id: 'people', icon: '👥', title: 'People',
-      text: 'Everyone on your board, plus you.',
+      text: 'Everyone on your board. Your own timetable is in the <b>Timetable</b> tab.',
       steps: [
         'Tap someone’s card to see their whole week.',
         '<b>✎</b> gives them a nickname only you can see (e.g. “Cap” for Steve).',
@@ -305,7 +306,6 @@
       pic: shot(`
         <div class="ab-cards ab-people">
           ${['Tony','Natasha','Cap','Peter'].map(n => `<div class="ab-person">${n}<span class="ab-tools">✎ 🗑</span></div>`).join('')}
-          <div class="ab-person">Bruce (you)</div>
         </div>`),
     },
     {
@@ -353,7 +353,7 @@
       id: 'share', icon: '🔗', title: 'Share your timetable with your class',
       text: 'Same section, same timetable. Set it up once and send everyone a link.',
       steps: [
-        'Open <b>People</b> → your card → <b>Share as link</b>, or <b>You → Share my timetable</b>.',
+        'Open <b>Timetable</b> and tap <b>Share with your class</b>.',
         'Give it a name, like “Section E · Semester 2”, and tap <b>Share to WhatsApp</b> or <b>Copy link</b>.',
         'Classmates open it, see the timetable, and tap <b>Copy into my timetable</b>. It works for people new to FreeBoard too.',
         'They only see your subjects and period times, never your friends or notes. Fix a mistake and the link shows the fix. <b>Stop sharing</b> turns the link off.',

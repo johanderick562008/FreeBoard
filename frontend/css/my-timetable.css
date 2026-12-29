@@ -49,3 +49,13 @@ html[data-layout="new"] nav.tabs button[data-tab="you"]{order:6}
   .mt-sk{flex:0 0 310px}
 }
 @media (prefers-reduced-motion:reduce){.mt-card,.mt-dots button::before{transition:none}}
+
+/* options under the cards, and editing (the usual table, lent to this tab) */
+.mt-menu{max-width:560px;margin:14px auto 20px}
+.mt-menu .nl-ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mt-menu .nl-ico.sm{width:16px;height:16px}
+#mtView[hidden],#mtEdit[hidden]{display:none}
+.mt-done{flex:none;min-height:44px;padding-inline:20px}
+body:has(.qs-bar) .mt-done{display:none}
+#mtEdit .detail{margin-top:14px;scroll-margin-top:150px}
+#mtEdit .dhead,#mtEdit #ttTools,#mtEdit #pvLine{display:none!important}
