@@ -2,6 +2,9 @@
 // New users see it once, right after creating their account. It stays until they tap
 // "Got it". The steps match the browser they are using. It never shows when FreeBoard is
 // already opened from the home screen. You > Install app opens it again any time.
+// Chrome, Edge and Samsung Internet can install directly: the browser hands us its own
+// Install box ("beforeinstallprompt") and one tap opens it. iPhones, Safari and Firefox
+// don't allow that, so they still get the steps.
 (function(){
   const KEY = 'freeboard-install-tip';            // 'pending' after sign-up, 'done' after "Got it"
   const ua = navigator.userAgent || '';
@@ -22,6 +25,32 @@
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   const k = (label, icon) => `<span class="fbi-k">${icon || ''}${label ? esc(label) : ''}</span>`;
+
+  // The browser's own Install box, kept until it's needed. It can be opened once.
+  let ask = null;
+  const done = () => { try { localStorage.setItem(KEY, 'done'); } catch (_) {} };
+  const shut = () => document.querySelector('.fbi-bg')?.remove();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); ask = e;
+    if (document.querySelector('.fbi-bg:not(.direct)')){ shut(); open(); }   // steps already showing: swap them for the button
+  });
+  window.addEventListener('appinstalled', () => {
+    ask = null; done(); shut();
+    if (typeof showToast === 'function') showToast('FreeBoard is installed');
+  });
+  // Opens the browser's Install box. Must run straight from a tap or click.
+  async function direct(){
+    const e = ask; ask = null;
+    try { await e.prompt(); }
+    catch (_) { shut(); open(); return; }                 // the browser refused: show the steps instead
+    let yes = false; try { yes = (await e.userChoice).outcome === 'accepted'; } catch (_) {}
+    if (yes){ done(); shut(); }
+  }
+  // You > Install app, and JD's Install button
+  function start(){
+    if (installed()){ if (typeof showToast === 'function') showToast('FreeBoard is already installed'); return; }
+    if (ask) direct(); else open();
+  }
 
   // [title, intro, steps (HTML), footnote]
   function guide(){
@@ -63,40 +92,42 @@
 
   function open(){
     if (document.querySelector('.fbi-bg')) return;
-    const [title, intro, steps, foot] = guide();
+    const [title, intro, steps, foot] = guide(), one = !!ask;
     const youTab = document.documentElement.getAttribute('data-layout') !== 'classic';
     const tip = foot || (inApp ? '' : youTab ? 'You can find this again in You › Install app.' : '');
     const bg = document.createElement('div');
-    bg.className = 'fbn-bg card fbi-bg';                 // .fbn-bg: other popups and tips wait while this is open
+    bg.className = 'fbn-bg card fbi-bg' + (one ? ' direct' : '');                 // .fbn-bg: other popups and tips wait while this is open
     bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'fbiTitle');
     bg.innerHTML = `<div class="fbn-sheet fbi">
       <img class="fbi-logo" src="/icons/logo-192.png" width="64" height="64" alt="FreeBoard">
       <h2 id="fbiTitle">${esc(title)}</h2><p class="fbi-intro">${esc(intro)}</p>
-      <ol class="fbi-steps">${steps.map((s, i) => `<li><span class="fbi-n">${i + 1}</span><span>${s}</span></li>`).join('')}</ol>
-      <button type="button" class="fbn-btn fbi-ok">Got it</button>
+      ${one ? `<button type="button" class="fbn-btn fbi-go">Install</button>
+      <button type="button" class="fbi-ok fbi-later">Not now</button>`
+      : `<ol class="fbi-steps">${steps.map((s, i) => `<li><span class="fbi-n">${i + 1}</span><span>${s}</span></li>`).join('')}</ol>
+      <button type="button" class="fbn-btn fbi-ok">Got it</button>`}
       ${tip ? `<p class="fbi-tip">${esc(tip)}</p>` : ''}</div>`;
-    // Only "Got it" closes it: no tapping outside, no Escape.
+    // Only its own buttons close it: no tapping outside, no Escape.
     bg.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); }, true);
     bg.querySelector('.fbi-ok').onclick = () => {
-      try { localStorage.setItem(KEY, 'done'); } catch (_) {}
-      bg.remove();
+      done(); bg.remove();
     };
+    if (one) bg.querySelector('.fbi-go').onclick = () => { if (ask) direct(); else { shut(); open(); } };
     document.body.append(bg);
-    bg.querySelector('.fbi-ok').focus();
+    bg.querySelector(one ? '.fbi-go' : '.fbi-ok').focus();
   }
-  window.fbOpenInstall = open;
+  window.fbOpenInstall = start;
 
   // Show once to a new user, after the app has loaded and nothing else is open.
   function maybeShow(tries = 0){
     let state = null; try { state = localStorage.getItem(KEY); } catch (_) {}
     if (state !== 'pending') return;
-    if (installed()){ try { localStorage.setItem(KEY, 'done'); } catch (_) {} return; }
+    if (installed()){ done(); return; }
     const tabs = document.querySelector('nav.tabs');
     const ready = tabs && getComputedStyle(tabs).display !== 'none' && !document.documentElement.hasAttribute('data-splash')
       && !document.querySelector('.modal-bg.show, .fbn-bg');
     if (ready) open();
     else if (tries < 40) setTimeout(() => maybeShow(tries + 1), 500);
   }
-  const start = () => setTimeout(maybeShow, 900);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  const boot = () => setTimeout(maybeShow, 900);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

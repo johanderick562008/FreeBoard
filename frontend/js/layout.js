@@ -214,7 +214,7 @@
           <span><b>Gestures</b><small>Swipe sideways to change tab</small></span>
           <span class="nl-sw" style="flex:none;width:42px;height:24px;border-radius:999px;position:relative;transition:background .15s;background:${window.fbGestures.get() ? 'var(--free)' : 'var(--line-soft)'}"><i style="position:absolute;top:3px;left:${window.fbGestures.get() ? 21 : 3}px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.4)"></i></span>
         </button>` : ''}
-        <button type="button" data-go="install">${svg('phone')}<span><b>Install app</b><small>Add FreeBoard to your home screen</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="install">${svg('phone')}<span><b>Install app</b><small>Open FreeBoard like an app, in one tap</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="suggest">${svg('bulb')}<span><b>Send a suggestion</b><small>Ideas, problems, anything. Goes to the developer</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="about">${svg('info')}<span><b>Guide &amp; what’s new</b><small>How to use FreeBoard</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="delete" class="nl-danger">${svg('trash')}<span><b>Delete account</b><small>Erase your FreeBoard account forever</small></span></button>

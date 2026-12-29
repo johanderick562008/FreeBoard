@@ -11,3 +11,8 @@
 .fbi-k{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:1px 7px;font-weight:600;white-space:nowrap;vertical-align:middle}
 .fbi-k svg{width:15px;height:15px;flex:none}
 .fbi-tip{font-size:12.5px;color:var(--paper-dim);margin:14px 0 0;text-align:center}
+/* One-tap install (Chrome, Edge) */
+.fbi-bg.direct .fbi-intro{margin-bottom:20px}
+.fbi-later{display:block;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:var(--paper-dim);font:600 14.5px var(--font-body,inherit);cursor:pointer}
+.fbi-later:hover{color:var(--paper)}
+.fbi-later:focus-visible{outline:2px solid var(--free);outline-offset:-4px;border-radius:12px}
