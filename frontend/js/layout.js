@@ -1,5 +1,5 @@
 // New layout (Instagram / YouTube style).
-//   Phone:  top bar (logo, 🔔 requests, ⓘ) + bottom tab bar: Live · Browse · Together · People · You
+//   Phone:  top bar (logo, 🔔 requests, ⓘ) + bottom tab bar: Live · Browse · Together · Timetable · People · You
 //   Laptop: menu down the left side, content in the middle.
 // Every feature stays where it was in the code; this file only rearranges the page and adds
 // the "You" profile tab and the 🔔 requests sheet. It does nothing in the classic layout.
@@ -12,6 +12,7 @@
     live: '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17"/>',
     browse: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     together: '<circle cx="8.5" cy="12" r="5.5"/><circle cx="15.5" cy="12" r="5.5"/>',
+    timetable: '<rect x="6.5" y="3.5" width="11" height="17" rx="2.6"/><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3M3 7v10M21 7v10"/>',
     people: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.8-3.4 3.3-5.3 6.2-5.3s5.4 1.9 6.2 5.3"/><path d="M15.8 5.4a3.2 3.2 0 0 1 0 6.2M18 14.4c1.9.6 3.1 2.3 3.6 5"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
@@ -28,7 +29,7 @@
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   };
   const svg = (k, cls = 'nl-ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-  const SHORT = { live: 'Live', browse: 'Browse', together: 'Together', people: 'People' };
+  const SHORT = { live: 'Live', browse: 'Browse', together: 'Together', timetable: 'Timetable', people: 'People' };
 
   const wrap = $('.wrap');
   const nav = $('nav.tabs');

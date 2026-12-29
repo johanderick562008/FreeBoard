@@ -49,8 +49,8 @@
     setTimeout(syncIndicator, 300);
   }
 
-  // Fields, the circles row and the bar never swipe tabs.
-  const never = (el) => !!(el.closest && el.closest('input, textarea, select, [contenteditable], .nl-stories, nav.tabs'));
+  // Fields, the circles row, the Timetable day cards and the bar never swipe tabs.
+  const never = (el) => !!(el.closest && el.closest('input, textarea, select, [contenteditable], .nl-stories, .mt-deck, nav.tabs'));
   // A wide table that scrolls sideways scrolls first; once it's at its edge, the swipe changes tab.
   function sideScroller(el){
     for (let n = el; n && n !== document.body; n = n.parentElement){

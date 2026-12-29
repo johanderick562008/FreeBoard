@@ -61,6 +61,7 @@
     if (ch.has('board') || ch.has('timetables')){
       jobs.push(loadLive());
       if (onTab('browse')) jobs.push(loadBrowse());
+      if (onTab('timetable') && window.fbMyTimetable) jobs.push(window.fbMyTimetable.refresh());   // only shows it, so redrawing is safe
       // never redraw my own timetable: I might be in the middle of editing it
       if (onTab('people') && selectedPersonId !== me.id) jobs.push(renderDetail());
       if (onTab('together') && typeof renderTogetherResults === 'function') jobs.push(renderTogetherResults());

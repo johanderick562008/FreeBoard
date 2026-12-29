@@ -7,6 +7,7 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
+    { id: 'timetable-tab-2026-12', target: 'nav.tabs button[data-tab=timetable]', title: 'Your timetable', text: 'It opens on today. Swipe the card to see other days.' },
     { id: 'ask-2026-12', target: '#askBtn', title: 'Meet JD', text: 'FreeBoard’s chatbot. Try “Who’s free after lunch?” or “When are we both free?”.' },
     { id: 'christmas-2026-12', target: '#nlTheme', title: 'Merry Christmas! 🎄', text: 'This special theme is here until 7 January. Tap here to change it any time. Your own theme comes back after that.', when: onXmas },
     { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.', when: () => !onXmas() },

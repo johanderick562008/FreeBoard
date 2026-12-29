@@ -47,7 +47,7 @@
     if (idx + 1 < SLOTS.length){
       try { next = groupFilterLive(await Api.live(scheduleDay, idx + 1)); } catch (_) { next = null; }
     }
-    if (!on() || last.idx !== idx) return;
+    if (!on() || !last || last.idx !== idx) return;
 
     const free = data.free;
     let html = '';

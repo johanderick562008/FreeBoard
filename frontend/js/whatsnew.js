@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-ask';
+  const UPDATES_VERSION = '2026-12-timetable';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'A Timetable tab of your own',
+      intro: 'Your whole week as day cards. Tap <b>Timetable</b> and today is already open.',
+      points: [
+        ['Today first', 'It always opens on today, even if you were looking at another day before.'],
+        ['Swipe', 'Swipe the card left or right for other days, or tap the dots below it.'],
+        ['Right now', 'The period going on now has an outline and shows how many minutes are left.'],
+        ['Edit', 'Tap the pencil to change your timetable. Your usual table is still in <b>People</b>.'],
+      ],
+    },
     {
       tag: 'New', title: 'Meet JD, FreeBoard’s chatbot',
       intro: 'A round button above the tabs. Tap it and ask JD in your own words.',
@@ -86,7 +96,7 @@
       tag: 'New', title: 'Swipe, double-tap and peek',
       intro: 'FreeBoard now works with the gestures you already know from Instagram.',
       points: [
-        ['Swipe', 'On your phone, swipe left or right anywhere to move between <b>Live, Browse, Together, People</b> and <b>You</b>.'],
+        ['Swipe', 'On your phone, swipe left or right to move between <b>Live, Browse, Together, Timetable, People</b> and <b>You</b>. Turn it on in <b>You → Gestures</b>.'],
         ['Double-tap', 'Tap a friend’s note twice quickly to send ❤️. Double-tap again to take it back.'],
         ['Peek', 'Press and hold a friend’s circle on Live to see their whole day. Let go to close, or slide up to open their timetable.'],
         ['Always there', 'Everyone on your board now stays in the circles row. The coloured ring means they’re free right now.'],
@@ -107,7 +117,7 @@
       tag: 'New', title: 'A new look, and avatars',
       intro: 'FreeBoard now works like the apps you use every day. Everything you had is still here.',
       points: [
-        ['Tabs', 'On phones the sections are at the bottom: <b>Live, Browse, Together, People</b> and <b>You</b>. On a laptop they’re in a menu on the left.'],
+        ['Tabs', 'On phones the sections are at the bottom: <b>Live, Browse, Together, Timetable, People</b> and <b>You</b>. On a laptop they’re in a menu on the left.'],
         ['🔔 Requests', 'Friend requests have their own bell at the top, with a count when someone’s waiting.'],
         ['You', 'Your profile: avatar, board counts, your timetable, period times, appearance, the guide and log out.'],
         ['Avatars', 'Tap <b>Edit profile</b> to pick a cute animal or a sticker instead of your initials.'],
@@ -213,6 +223,20 @@
           <tr><td class="day">Tuesday</td><td class="cell busy">C Lab</td><td class="cell busy">C Lab</td><td class="cell busy sel-cell">Maths</td></tr>
         </table>
         <div class="ab-btns"><span class="sp-chip" style="--c:#7fb3ff"><i></i>Physics</span><span class="sp-chip on" style="--c:#c59bff"><i></i>Maths</span><span class="sp-chip fr" style="--c:var(--free)"><i></i>Free</span></div>`),
+    },
+    {
+      id: 'mytimetable', icon: '🗒️', title: 'See your timetable',
+      text: 'The <b>Timetable</b> tab shows your week, one card for each day.',
+      steps: [
+        'Tap <b>Timetable</b>. It always opens on today. On weekends it opens on Monday.',
+        'Swipe the card left or right to see another day, or tap the dots below it. On a laptop you see all five days together.',
+        'The outlined period is the one going on now, with the minutes left.',
+        'Tap the <b>pencil</b> to edit your timetable.',
+      ],
+      pic: shot(`
+        <div class="ab-title">Wednesday <span class="ab-dim">Today</span></div>
+        ${[['8:45','Physics'],['9:45','Maths'],['11:00','Free']].map(([t, n]) =>
+          `<div class="ab-row"><span class="ab-mono">${t}</span><span${n === 'Free' ? ' style="color:var(--free)"' : ''}>${n}</span></div>`).join('')}`),
     },
     {
       id: 'friends', icon: '🤝', title: 'Add friends',
