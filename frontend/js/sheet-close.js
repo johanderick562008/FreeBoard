@@ -4,13 +4,14 @@
 //  • Back (Android button or swipe) closes the pop-up on top instead of leaving FreeBoard.
 //    Each pop-up adds one step to the browser history while it's open; closing it removes it.
 (function(){
-  const SKIP = '#usernameModalBg';                 // signing up: must pick a username first
+  const SKIP = '#usernameModalBg, #xeSheet';       // must pick a username when signing up, and a theme when Christmas ends
   const isPopup = (el) => el instanceof HTMLElement && !el.matches(SKIP) &&
     (el.classList.contains('fbn-bg') || (el.classList.contains('modal-bg') && el.classList.contains('show')));
   const openPopups = () => [...document.querySelectorAll('.fbn-bg, .modal-bg.show')].filter(isPopup);
 
   // ---- add the ✕
   function addX(bg){
+    if (bg.matches(SKIP)) return;
     const sheet = bg.querySelector('.fbn-sheet');
     if (!sheet || sheet.querySelector('.fbn-x, .sc-x')) return;
     const x = document.createElement('button');

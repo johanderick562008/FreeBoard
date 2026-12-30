@@ -27,6 +27,7 @@
       write('christmas');
     } else if (!window.FB_XMAS_ON && p.theme === 'christmas'){
       write((x && x.prev) || 'classic');
+      localStorage.setItem('freeboard-xmas-ended', 'ask');   // appearance.js asks them to pick a theme, once
     }
   } catch(e) {}
   var theme = p.theme || 'classic';

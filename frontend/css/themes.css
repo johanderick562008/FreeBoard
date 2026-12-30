@@ -271,3 +271,11 @@ html[data-splash] .wrap,html[data-splash] .made-by-wrap{visibility:hidden}
 .qt-tile:focus-visible{outline:none}.qt-tile:focus-visible .qt-art{outline:2px solid var(--free);outline-offset:2px}
 .qt-note{font-size:12px;color:var(--mint);margin:14px 0 0}
 .qt-sheet .fbn-label{margin:18px 0 9px}
+
+/* "The Christmas theme has ended": choose the next one (appearance.js) */
+.fbn-sheet.qt-sheet{background:linear-gradient(var(--panel),var(--panel)),var(--black)}   /* some editions have see-through panels */
+.xe{padding-top:20px;outline:none}
+.xe h2{font:700 21px/1.25 var(--font-display);margin:0 0 6px;color:var(--paper);letter-spacing:-.01em}
+.xe-sub{margin:0;color:var(--paper-dim);font-size:14px;line-height:1.45}
+.xe-use{width:100%;margin-top:20px}
+.xe-note{font-size:12.5px;color:var(--paper-dim);text-align:center;margin:12px 0 0}

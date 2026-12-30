@@ -10,7 +10,7 @@
     { id: 'timetable-home-2026-12', target: 'nav.tabs button[data-tab=timetable]', title: 'Your timetable lives here now', text: 'See today, edit, copy or share it. It’s no longer in People.' },
     { id: 'timetable-edit-2026-12', target: '#mtView .mt-edit', title: 'Edit it here', text: 'Tap the pencil, tap your periods, then tap a subject. More options are below the card.' },
     { id: 'ask-2026-12', target: '#askBtn', title: 'Meet JD', text: 'FreeBoard’s chatbot. Try “Who’s free after lunch?” or “When are we both free?”.' },
-    { id: 'christmas-2026-12', target: '#nlTheme', title: 'Merry Christmas! 🎄', text: 'This special theme is here until 7 January. Tap here to change it any time. Your own theme comes back after that.', when: onXmas },
+    { id: 'christmas-2026-12', target: '#nlTheme', title: 'Merry Christmas! 🎄', text: 'This special theme is here until 7 January. Tap here to change it any time. After that, you choose your next one.', when: onXmas },
     { id: 'quick-theme-2026-12', target: '#nlTheme', title: 'Change theme fast', text: 'Tap here to switch themes in one tap, like the new Premiere edition.', when: () => !onXmas() },
     { id: 'your-subjects-2026-12', target: '#subjBar .sp-chip[data-s]', title: 'Tap, don’t type', text: 'Tap your periods, then tap a subject to fill them. ✎ Edit adds your subjects.' },
     { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },

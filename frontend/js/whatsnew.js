@@ -41,7 +41,7 @@
         ['Aurora', 'Northern lights over the mountains. The F draws itself in rainbow light, and taps send out a ring of stars.'],
         ['Nebula', 'A purple galaxy with a ringed planet. A moon orbits the F at launch, and taps leave an orbit and stardust.'],
         ['Premiere', 'Black and red, like opening night. A red F slams in at launch, your free friends on Live show as posters, and taps leave a red ring.'],
-        ['Christmas', 'Snow, twinkling serial lights and Santa hats on your free friends. Santa flies past when you open FreeBoard, and taps burst into snowflakes. It is on for everyone until 7 January, then your own theme comes back. Change it any time from the theme icon.'],
+        ['Christmas', 'Snow, twinkling serial lights and Santa hats on your free friends. Santa flies past when you open FreeBoard, and taps burst into snowflakes. It is on for everyone until 7 January. After that, FreeBoard asks you to choose your next theme. Change it any time from the theme icon.'],
         ['Try them', 'Go to You → <b>Appearance</b> and pick one under Special edition. Your other themes stay as they were.'],
         ['Best time to meet', 'On <b>Together</b>, the week grid now rings your best free period and lists it on top. Tap it to see who’s free.'],
         ['Calmer swiping', 'On phones, swiping between tabs is now off unless you turn it on in You → <b>Gestures</b>. It only switches after a proper swipe, not a small slip.'],

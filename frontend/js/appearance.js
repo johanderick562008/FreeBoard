@@ -409,19 +409,72 @@
   // Dec 2026: a palette button left of the bell (new layout) opens a sheet to switch theme in
   // one tap. Same saved choice as the Appearance panel; "Fonts and more" opens that panel.
   const SPECIAL_LIST = [['doomsday', 'Doomsday', sigil(false)], ...EDITION_LIST.map(([k, t, d, art]) => [k, t.charAt(0) + t.slice(1).toLowerCase(), art])];
+  const tile = (k, cls, inner, name) => `<button type="button" class="qt-tile ${cls}" data-qt="${k}" aria-pressed="false"><span class="qt-art">${inner}<span class="qt-ck" aria-hidden="true">✓</span></span><span class="qt-name">${name}</span></button>`;
+  const tiles = () => `<p class="fbn-label">Special editions</p>
+      <div class="qt-grid">${SPECIAL_LIST.map(([k, n, art]) => tile(k, 'qt-sp qt-' + k, art, n)).join('')}</div>
+      <p class="fbn-label">Themes</p>
+      <div class="qt-grid">${THEMES.map(([k, n, bgc, panel, line, free]) => tile(k, 'qt-th', `<span class="qt-sw" style="background:${bgc};border-color:${line}"><i style="background:${free}"></i><i style="background:${panel}"></i></span>`, n)).join('')}
+        ${tile('custom', 'qt-th', '<span class="qt-sw qt-cu"><b style="background:#ff6b6b"></b><b style="background:#ffd166"></b><b style="background:#06d6a0"></b><b style="background:#118ab2"></b></span>', 'Custom…')}</div>`;
+  // Colours for the Custom theme are picked in the full panel
+  function openCustom(){ open(); draft.theme = 'custom'; apply(draft); sync(); }
+  // A special edition plays its launch screen once when it's picked
+  function launch(key){
+    if (reduceMotion()) return;
+    if (key === 'doomsday'){ root.setAttribute('data-splash', ''); runSplash(); }
+    else if ((window.FB_EDITIONS || []).includes(key)) window.fbEditionSplash && window.fbEditionSplash(key);
+  }
+
+  // Christmas is over (theme-boot.js already brought their earlier theme back): ask once which
+  // theme they want next. Tapping one shows it straight away; only the button closes it, so it
+  // comes back on the next open until they choose. No ✕ and no Back button: see sheet-close.js.
+  const ENDED = 'freeboard-xmas-ended';
+  function askNextTheme(){
+    const before = saved.theme; let pick = before;
+    const bg = document.createElement('div');
+    bg.className = 'fbn-bg'; bg.id = 'xeSheet';
+    bg.innerHTML = `<div class="fbn-sheet qt-sheet xe" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="xeTitle">
+      <h2 id="xeTitle">The Christmas theme has ended</h2>
+      <p class="xe-sub">Hope you liked it. Choose your next theme: tap one to see it on FreeBoard.</p>
+      ${tiles()}
+      <button type="button" class="fbn-btn xe-use"></button><p class="xe-note"></p></div>`;
+    const show = () => {
+      bg.querySelectorAll('[data-qt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qt === pick)));
+      const name = bg.querySelector(`[data-qt="${pick}"] .qt-name`).textContent.replace('…', '');
+      bg.querySelector('.xe-use').textContent = pick === 'custom' && before !== 'custom' ? 'Choose my colours' : 'Use ' + name;
+      bg.querySelector('.xe-note').textContent = pick === before ? 'This is your theme from before Christmas.' : 'You can change it any time with the theme icon.';
+    };
+    if (!bg.querySelector(`[data-qt="${pick}"]`)) pick = 'classic';
+    show();
+    document.body.appendChild(bg);
+    bg.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-qt]');
+      if (t){ pick = t.dataset.qt; apply({ ...saved, theme: pick }); show(); return; }
+      if (!e.target.closest('.xe-use')) return;
+      try { localStorage.removeItem(ENDED); } catch (_) {}
+      bg.remove();
+      if (pick === 'custom' && before !== 'custom'){ apply(saved); openCustom(); return; }
+      saved = { ...load(), theme: pick }; save(saved); apply(saved);
+      if (pick !== before) launch(pick);
+    });
+    bg.querySelector('.xe').focus({ preventScroll: true });
+  }
+  // Waits until they're signed in, the launch screen is over and nothing else is open.
+  function maybeAskTheme(){
+    let on = false; try { on = localStorage.getItem(ENDED) === 'ask' && !window.FB_XMAS_ON; } catch (_) {}
+    if (!on || document.getElementById('xeSheet')) return;
+    const tabs = document.querySelector('nav.tabs');
+    const clear = tabs && getComputedStyle(tabs).display !== 'none' && !root.hasAttribute('data-splash') && !document.querySelector('.modal-bg.show, .fbn-bg, .se-intro');
+    if (clear) askNextTheme(); else setTimeout(maybeAskTheme, 500);
+  }
+
   function openQuick(){
     if (document.getElementById('qtSheet')) return;
     const bg = document.createElement('div');
     bg.className = 'fbn-bg';
     bg.id = 'qtSheet';
-    const tile = (k, cls, inner, name) => `<button type="button" class="qt-tile ${cls}" data-qt="${k}" aria-pressed="false"><span class="qt-art">${inner}<span class="qt-ck" aria-hidden="true">✓</span></span><span class="qt-name">${name}</span></button>`;
     bg.innerHTML = `<div class="fbn-sheet qt-sheet" role="dialog" aria-modal="true" aria-labelledby="qtTitle"><div class="fbn-grab"></div>
       <div class="qt-head"><h3 class="ft-h" id="qtTitle">Theme</h3><button type="button" class="qt-more" id="qtMore">Fonts and more ›</button></div>
-      <p class="fbn-label">Special editions</p>
-      <div class="qt-grid">${SPECIAL_LIST.map(([k, n, art]) => tile(k, 'qt-sp qt-' + k, art, n)).join('')}</div>
-      <p class="fbn-label">Themes</p>
-      <div class="qt-grid">${THEMES.map(([k, n, bgc, panel, line, free]) => tile(k, 'qt-th', `<span class="qt-sw" style="background:${bgc};border-color:${line}"><i style="background:${free}"></i><i style="background:${panel}"></i></span>`, n)).join('')}
-        ${tile('custom', 'qt-th', '<span class="qt-sw qt-cu"><b style="background:#ff6b6b"></b><b style="background:#ffd166"></b><b style="background:#06d6a0"></b><b style="background:#118ab2"></b></span>', 'Custom…')}</div>
+      ${tiles()}
       <p class="qt-note">Tap a theme to switch straight away. It stays on this device only.</p></div>`;
     document.body.appendChild(bg);
     const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); document.getElementById('nlTheme')?.focus(); };
@@ -436,8 +489,7 @@
       if (!t) return;
       const key = t.dataset.qt;
       if (key === 'custom'){                         // colours are picked in the full panel
-        close(); open();
-        draft.theme = 'custom'; apply(draft); sync();
+        close(); openCustom();
         return;
       }
       const was = saved.theme;
@@ -446,9 +498,7 @@
       apply(saved);
       mark();
       if (key === was) return;
-      // A special edition plays its launch screen once, like picking it in Appearance.
-      if (key === 'doomsday' && !reduceMotion()){ close(); root.setAttribute('data-splash', ''); runSplash(); }
-      else if ((window.FB_EDITIONS || []).includes(key) && !reduceMotion()){ close(); window.fbEditionSplash && window.fbEditionSplash(key); }
+      if (!reduceMotion() && (key === 'doomsday' || (window.FB_EDITIONS || []).includes(key))){ close(); launch(key); }
     });
     setTimeout(() => bg.querySelector('[aria-pressed="true"]')?.focus(), 30);
   }
@@ -482,6 +532,7 @@
     decoratePage();
     addButton();
     runSplash();
+    setTimeout(maybeAskTheme, 600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
