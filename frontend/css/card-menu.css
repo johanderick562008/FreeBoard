@@ -1,0 +1,22 @@
+/* Three-dot menu on friends' cards in People (js/card-menu.js) */
+.person-card-actions{top:2px;right:2px}
+.person-card-actions .pc-dots{width:34px;height:36px;padding:0;display:grid;place-items:center;background:none;border-radius:10px;color:var(--paper-dim)}
+.pc-dots svg{width:18px;height:18px;fill:currentColor}
+.person-card-actions .pc-dots:hover,.person-card-actions .pc-dots[aria-expanded=true]{background:color-mix(in srgb,var(--paper) 14%,transparent);color:var(--paper)}
+.person-btn.sel + .person-card-actions .pc-dots{color:#20260c}
+.pc-dots:focus-visible{outline:2px solid var(--free);outline-offset:-2px}
+/* pinned friends: a small pin beside the name */
+.pb-name .pin-ico{display:inline-block;vertical-align:-1px;margin-right:4px;color:var(--free)}
+.person-btn.sel .pb-name .pin-ico{color:inherit}
+
+.pc-layer{position:fixed;inset:0;z-index:240;touch-action:none}
+.pc-menu{position:fixed;width:148px;padding:5px;background:linear-gradient(var(--panel-2),var(--panel-2)),var(--black);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 34px rgba(0,0,0,.4);
+  font-family:var(--font-body),system-ui,sans-serif;transform-origin:top right;animation:pc-in .13s ease-out}
+.pc-menu.up{transform-origin:bottom right}
+.pc-menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:0 11px;background:none;border:0;border-radius:9px;color:var(--paper);font:inherit;font-size:14.5px;font-weight:500;text-align:left;cursor:pointer}
+.pc-menu button:hover,.pc-menu button:focus-visible{background:color-mix(in srgb,var(--paper) 11%,transparent);outline:none}
+.pc-menu svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pc-menu .pin-ico[data-on]{fill:currentColor}
+.pc-menu .pc-del{color:var(--busy)}
+@keyframes pc-in{from{opacity:0;transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){.pc-menu{animation:none}}

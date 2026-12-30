@@ -6,8 +6,8 @@
 (function(){
   const SKIP = '#usernameModalBg, #xeSheet';       // must pick a username when signing up, and a theme when Christmas ends
   const isPopup = (el) => el instanceof HTMLElement && !el.matches(SKIP) &&
-    (el.classList.contains('fbn-bg') || (el.classList.contains('modal-bg') && el.classList.contains('show')));
-  const openPopups = () => [...document.querySelectorAll('.fbn-bg, .modal-bg.show')].filter(isPopup);
+    (el.classList.contains('fbn-bg') || el.classList.contains('pc-layer') || (el.classList.contains('modal-bg') && el.classList.contains('show')));
+  const openPopups = () => [...document.querySelectorAll('.fbn-bg, .modal-bg.show, .pc-layer')].filter(isPopup);
 
   // ---- add the ✕
   function addX(bg){
@@ -59,6 +59,8 @@
     }
     later();
   }).observe(document.body, { childList: true, subtree: false });
+  // the three-dot menu on friends' cards sits beside <body> (card-menu.js)
+  new MutationObserver(later).observe(document.documentElement, { childList: true });
   // modals in app.html open and close by toggling the "show" class
   new MutationObserver(later).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
   document.querySelectorAll('.fbn-bg').forEach(addX);

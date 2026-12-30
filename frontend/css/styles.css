@@ -347,7 +347,7 @@ table.tt td.cell.sel-cell{
 .ab-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;}
 .ab-pills .pill{padding:5px 11px;font-size:12px;}
 .ab-people .ab-person{position:relative;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center;font-weight:600;color:var(--paper-dim);}
-.ab-tools{position:absolute;top:3px;right:6px;font-size:9px;opacity:.75;}
+.ab-tools{position:absolute;top:2px;right:7px;font-size:14px;opacity:.85;}
 .ab-groupbar{margin:0;}
 .ab-shot .who-chip{display:inline-flex;}
 @media (max-width:480px){

@@ -681,28 +681,16 @@ function renderPeopleGrid(){
   const friends = board.filter(p => p.id !== me.id), list = groupFilterBoard(friends);
   el.innerHTML = friends.length && !list.length ? '<div class="empty-note" style="grid-column:1/-1">None of your friends are in this group yet.</div>' : list.map(p=>`
     <div class="person-card-wrap">
-      <button class="person-btn ${p.id===selectedPersonId?'sel':''}" data-id="${p.id}">${typeof avatarHTML === 'function' ? avatarHTML(p, 40) : ''}<span class="pb-name">${escName(p.display_name)}</span></button>
+      <button class="person-btn ${p.id===selectedPersonId?'sel':''}" data-id="${p.id}"${p.pin ? ` aria-label="${escName(p.display_name)}, pinned"` : ''}>${typeof avatarHTML === 'function' ? avatarHTML(p, 40) : ''}<span class="pb-name">${p.pin ? fbPinIcon(true) : ''}${escName(p.display_name)}</span></button>
       <div class="person-card-actions">
-        <button data-rename="${p.id}" title="Rename for you only">✎</button>
-        <button class="remove-btn" data-remove="${p.id}" title="Remove from People">🗑</button>
+        <button class="pc-dots" data-more="${p.id}" aria-haspopup="menu" aria-expanded="${fbCardMenuId() === p.id}" aria-label="Options for ${escName(p.display_name)}" title="Pin, edit or delete"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
       </div>
-      ${p.id === me.id ? '' : `<div class="person-card-actions pin-side"><button data-pin="${p.id}" aria-pressed="${!!p.pin}" aria-label="Pin ${escName(p.display_name)}" title="${p.pin ? 'Unpin' : 'Pin to the top'}">${fbPinIcon(p.pin)}</button></div>`}
     </div>`).join('');
-  el.querySelectorAll('button[data-pin]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); fbTogglePin(parseInt(b.dataset.pin)); });
+  el.querySelectorAll('button[data-more]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); fbOpenCardMenu(parseInt(b.dataset.more)); });   // card-menu.js
   el.querySelectorAll('button.person-btn').forEach(b=>b.onclick=async ()=>{
     selectedPersonId = parseInt(b.dataset.id);
     renderPeopleGrid();
     await renderDetail();
-  });
-  el.querySelectorAll('button[data-rename]').forEach(b=>b.onclick=(e)=>{
-    e.stopPropagation();
-    const person = board.find(p=>p.id===parseInt(b.dataset.rename));
-    openNicknameModal(person);
-  });
-  el.querySelectorAll('button[data-remove]').forEach(b=>b.onclick=(e)=>{
-    e.stopPropagation();
-    const person = board.find(p=>p.id===parseInt(b.dataset.remove));
-    openRemoveModal(person);
   });
 }
 

@@ -23,7 +23,7 @@
     const was = p.pin || null, on = !was;
     p.pin = on ? Math.max(0, ...board.map(x => x.pin || 0)) + 1 : null;
     redraw();
-    document.querySelector(`#peopleGrid [data-pin="${id}"]`)?.focus({ preventScroll: true });
+    document.querySelector(`#peopleGrid [data-more="${id}"]`)?.focus({ preventScroll: true });
     try {
       const r = await (on ? Api.pin(id) : Api.unpin(id));
       const now = board.find(x => x.id === id); if (now) now.pin = r.pin;
