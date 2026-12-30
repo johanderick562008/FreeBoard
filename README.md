@@ -57,6 +57,7 @@ students open FreeBoard and see the answer instantly.
 - Search people by name or username and send a request.
 - Buttons show **Send request → Requested → ✓ Accepted**, and a pending request can be **unsent**.
 - Accept or decline incoming requests.
+- **Notifications for new requests**, even when FreeBoard is closed: a switch in the bell, off by default and separate for each device.
 - Give anyone on your board a **nickname**. Only you see it, and it's used in Live Now, Browse, People and Free Together.
 - Remove people from your board.
 
@@ -248,6 +249,7 @@ FreeBoard/
 | `period_settings` | Each person's period times (JSON) |
 | `board_groups` | Groups (shortcuts): owner and name |
 | `board_group_members` | Who is in each group |
+| `push_subscriptions` | Devices that switched on request notifications (created on first use) |
 
 `schema.sql` contains the first three tables. The other three were created directly in the database.
 
@@ -425,6 +427,9 @@ POST   /users/connections/requests/{request_id}/decline
 PATCH  /users/connections/{other_user_id}/nickname
 GET    /users/me/network                                 # my private board counts and lists
 DELETE /users/me/viewers/{other_user_id}                 # stop someone seeing my timetable
+GET    /push/key                                         # public key for notifications
+POST   /push/on                                          # notify this device about new requests
+POST   /push/off
 ```
 
 ### Timetable

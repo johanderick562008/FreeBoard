@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-timetable-home';
+  const UPDATES_VERSION = '2026-12-request-push';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Notifications for friend requests',
+      intro: 'Know as soon as someone wants to add you, even when FreeBoard is closed.',
+      points: [
+        ['Switch it on', 'Tap the <b>bell</b> at the top and switch on <b>Notify me</b>. Your browser asks for permission once.'],
+        ['Tap to answer', 'The notification opens FreeBoard with the request ready to accept or decline.'],
+        ['Each device', 'Your phone and laptop have their own switch. Logging out switches it off on that device.'],
+        ['iPhone', 'Add FreeBoard to your Home Screen first, then open it from there and switch it on.'],
+      ],
+    },
     {
       tag: 'New', title: 'Your timetable has its own tab',
       intro: 'Everything about your timetable moved from People to the new <b>Timetable</b> tab. Nothing is lost, it’s just in one place.',
@@ -246,7 +256,8 @@
         'In <b>People</b>, search a name or username and tap <b>Send request</b>.',
         'The button turns into <b>Requested</b> while you wait. Changed your mind? Tap <b>Requested</b> → <b>Yes, unsend</b>.',
         'When they accept, it shows <b>✓ Accepted</b> and they appear on your board.',
-        'Requests sent to you show under <b>Requests waiting on you</b> — tap <b>Accept</b> or <b>Decline</b>.',
+        'Requests sent to you show under the <b>bell</b> at the top. Tap <b>Accept</b> or <b>Decline</b>.',
+        'Want to hear about them when FreeBoard is closed? Open the bell and switch on <b>Notify me</b>.',
       ],
       pic: shot(`
         <div class="ab-search">Search by username or name…</div>

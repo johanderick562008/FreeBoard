@@ -411,7 +411,7 @@
     clear: ['<b>Clear timetable</b> wipes your whole week. It asks you first.', ['Open <b>Timetable</b>', 'Scroll to the bottom', 'Tap <b>Clear timetable</b>'], [['Open my timetable', { go: 'mine' }]]],
     timings: ['Set your college’s bell timings once, and every period shows the right time.', ['Open <b>Timetable</b>, then <b>Period times</b>', 'Change the times, or add and remove periods', 'Tap <b>Save</b>'], [['Open Period times', { go: 'periods' }]]],
     addfriend: ['You see each other’s free periods after they accept.', ['Open <b>People</b>', 'Search their name or username', 'Tap <b>Send request</b>'], [['Search people', { go: 'people' }], ['Show my code', { go: 'code' }]]],
-    requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. Tap Accept or Decline.', [], [['Open People', { go: 'people' }]]],
+    requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. To hear about them when FreeBoard is closed, open the bell and switch on <b>Notify me</b>.', [], [['Open People', { go: 'people' }]]],
     scan: ['Friends can scan your FreeBoard code to add you.', [], [['Show my code', { go: 'code' }]]],
     nickname: ['Give a friend a name only you can see.', ['Open <b>People</b>', 'Tap <b>✎</b> on their card', 'Type the nickname and save'], [['Open People', { go: 'people' }]]],
     unfriend: ['You can take someone off your board any time.', ['Open <b>People</b>', 'Tap <b>🗑</b> on their card', 'Confirm'], [['Open People', { go: 'people' }]]],

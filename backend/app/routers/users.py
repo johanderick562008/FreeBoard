@@ -12,6 +12,7 @@ from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup
                         create_access_token, set_session_cookie, clear_signup_cookie)
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from .push import notify_request
 
 router = APIRouter(prefix="/users", tags=["users"])
 limiter = Limiter(key_func=get_remote_address)
@@ -142,9 +143,11 @@ def send_connection_request(other_user_id: int, db: Session = Depends(get_db), u
             # "request sent", and the receiver never sees an Accept/Decline prompt.
             existing.status = "pending"
             db.commit()
+            notify_request(db, user.id, user.display_name, other_user_id)
         return {"status": existing.status, "user": UserOut.model_validate(target)}
     db.add(Connection(owner_user_id=user.id, other_user_id=other_user_id, status="pending"))
     db.commit()
+    notify_request(db, user.id, user.display_name, other_user_id)
     return {"status": "pending", "user": UserOut.model_validate(target)}
 
 

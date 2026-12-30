@@ -17,7 +17,7 @@ const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-i
 // no signal FreeBoard shows the last-known view with a banner instead of an empty screen.
 // Saved under "fbc:" keys and wiped on log out, sign out and account delete.
 const FBC = "fbc:";
-const FBC_SKIP = /^\/(status|users\/search|users\/code\/|users\/me\/code|shares\/)/;
+const FBC_SKIP = /^\/(status|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
 const fbcKey = (path) => FBC + path;
 function fbcSave(path, data) {
   if (FBC_SKIP.test(path) || (path === "/auth/me" && (!data || data.pending))) return;
@@ -75,6 +75,7 @@ async function api(path, options = {}) {
     fbcClear();
     // someone who was signed in sees "You've been signed out"; a new visitor just gets the sign-in page
     let was = false; try { was = !!localStorage.getItem("freeboard-signed-in"); } catch (_) {}
+    if (window.fbPushDrop) await window.fbPushDrop(false);      // signed out: no more notifications here
     return fbGo(was ? `/signed-out` : "/");
   }
   if (res.status === 403 && res.headers.get("X-FB-Paused")) { fbcClear(); return fbGo("/paused"); }
@@ -111,7 +112,7 @@ async function api(path, options = {}) {
 
 const Api = {
   me: () => api("/auth/me"),
-  logout: () => { fbSignedIn(false); fbcClear(); return fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }); },
+  logout: async () => { if (window.fbPushDrop) await window.fbPushDrop(true); fbSignedIn(false); fbcClear(); return fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "include" }); },
   setUsername: (username, display_name) => api("/users/username", { method: "POST", body: JSON.stringify(display_name ? { username, display_name } : { username }) }),
   updateMyName: (display_name) => api("/users/me", { method: "PATCH", body: JSON.stringify({ display_name }) }),
   setAvatar: (avatar) => api("/users/me/avatar", { method: "PATCH", body: JSON.stringify({ avatar }) }),   // "" = initials
@@ -141,6 +142,11 @@ const Api = {
   createGroup: (name, member_ids) => api("/groups", { method: "POST", body: JSON.stringify({ name, member_ids }) }),
   updateGroup: (id, name, member_ids) => api(`/groups/${id}`, { method: "PUT", body: JSON.stringify({ name, member_ids }) }),
   deleteGroup: (id) => api(`/groups/${id}`, { method: "DELETE" }),
+
+  // Friend request notifications (push.js)
+  pushKey: () => api("/push/key"),
+  pushOn: (device) => api("/push/on", { method: "POST", body: JSON.stringify(device) }),
+  pushOff: (endpoint) => api("/push/off", { method: "POST", body: JSON.stringify({ endpoint }) }),
 
   sync: () => api("/sync"),   // fingerprints of what changed (sync.js)
 

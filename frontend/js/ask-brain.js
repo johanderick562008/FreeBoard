@@ -32,7 +32,7 @@
     ['myname',    /\b(change|edit|update)\b.*\b(my )?(name|username|avatar|photo|picture|profile|pic)\b/],
     ['unfriend',  /\b(remove|delete|unfriend|block)\b.*\b(friend|person|someone|people)\b/],
     ['addfriend', /\b(add|find|invite|search)\b.*\b(friend|friends|people|person|someone|classmate|classmates)\b|\bsend\b.*\brequest\b/],
-    ['requests',  /\b(friend )?requests?\b/],
+    ['requests',  /\b(friend )?requests?\b|\bnotif(y|ication|ications)\b/],
     ['groups',    /\bgroups?\b/],
     ['notes',     /\bnotes?\b/],
     ['theme',     /\b(themes?|colou?rs?|dark mode|light mode|fonts?|text size|appearance|look|christmas|doomsday)\b/],

@@ -138,7 +138,8 @@
       root.querySelector('[data-act=contact]').onclick = () => window.open(DEV, '_blank', 'noopener');
       root.querySelector('[data-act=signout]').onclick = async () => {
         try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch (_) {}
-        try { localStorage.removeItem('freeboard-signed-in'); } catch (_) {}
+        try { localStorage.removeItem('freeboard-signed-in'); localStorage.removeItem('freeboard-push'); } catch (_) {}
+        try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (_) {}
         location.replace('/');
       };
     },

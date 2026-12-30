@@ -49,6 +49,7 @@
           throw new Error(r.status === 401 ? 'You were signed out. Sign in again, then try.' : r.status === 503 ? 'FreeBoard is under maintenance. Try again later.' : (typeof j.detail === 'string' ? j.detail : "Couldn't delete your account. Try again."));
         }
         try {
+          if (window.fbPushDrop) await window.fbPushDrop(false);
           localStorage.removeItem('freeboard-signed-in');
           localStorage.removeItem('freeboard-pending-share');
           localStorage.removeItem('freeboard-install-tip');

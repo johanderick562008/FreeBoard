@@ -1,0 +1,120 @@
+"""Notifications for friend requests (Dec 2026): the "Notify me" switch in the 🔔 window.
+
+Each phone or laptop that switches it on is one row in push_subscriptions (created on first
+use). Sending a request then notifies every device of the person who gets it. A device's row
+goes when they switch it off, log out, delete their account, or the browser says it's gone.
+"""
+
+import hashlib
+import logging
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..guard import hit, limit
+from ..models import User
+from ..security import get_current_user
+from ..services import web_push
+
+router = APIRouter(prefix="/push", tags=["push"])
+log = logging.getLogger(__name__)
+MAX_DEVICES = 6
+_ready = False
+
+
+def ensure(db: Session) -> None:
+    global _ready
+    if not _ready:
+        db.execute(text("""CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id CHAR(64) NOT NULL PRIMARY KEY, user_id BIGINT NOT NULL, endpoint TEXT NOT NULL,
+            p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, created_at DATETIME NOT NULL,
+            INDEX ix_push_user (user_id))"""))
+        db.commit()
+        _ready = True
+
+
+def _id(endpoint: str) -> str:
+    return hashlib.sha256(endpoint.encode()).hexdigest()
+
+
+class DeviceIn(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2000)
+    p256dh: str = Field(min_length=80, max_length=100)
+    auth: str = Field(min_length=20, max_length=30)
+
+
+class DeviceOut(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2000)
+
+
+@router.get("/key")
+def push_key(me: User = Depends(get_current_user)):
+    return {"key": web_push.PUBLIC_KEY}
+
+
+@router.post("/on", dependencies=[Depends(limit("push_on", 20, 600))])
+def push_on(body: DeviceIn, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), web_push.b64d(body.p256dh))
+        good = len(web_push.b64d(body.auth)) == 16 and web_push.allowed_endpoint(body.endpoint)
+    except ValueError:
+        good = False
+    if not good:
+        raise HTTPException(400, "This browser can't get notifications from FreeBoard.")
+    uid = me.id
+    ensure(db)
+    # One owner per device: whoever switched it on last.
+    db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": _id(body.endpoint)})
+    old = db.execute(text("SELECT id FROM push_subscriptions WHERE user_id = :u ORDER BY created_at DESC"), {"u": uid}).fetchall()
+    for row in old[MAX_DEVICES - 1:]:
+        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": row[0]})
+    db.execute(text("""INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at)
+                       VALUES (:i, :u, :e, :p, :a, :t)"""),
+               {"i": _id(body.endpoint), "u": uid, "e": body.endpoint, "p": body.p256dh, "a": body.auth,
+                "t": datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)})
+    db.commit()
+    return {"on": True}
+
+
+@router.post("/off")
+def push_off(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
+    uid = me.id
+    ensure(db)
+    db.execute(text("DELETE FROM push_subscriptions WHERE id = :i AND user_id = :u"), {"i": _id(body.endpoint), "u": uid})
+    db.commit()
+    return {"on": False}
+
+
+def notify_request(db: Session, from_id: int, from_name: str, to_id: int) -> None:
+    """Tells `to_id` that `from_name` sent a friend request. Never raises: the request itself is
+    already saved, and a notification problem must not turn it into an error."""
+    try:
+        ensure(db)
+        rows = db.execute(text("SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = :u"), {"u": to_id}).fetchall()
+        if not rows:
+            return
+        try:
+            hit(db, f"push_req:{from_id}:{to_id}", 1, 3600)      # send, unsend, send again: one notification an hour
+        except HTTPException:
+            return
+        message = {"type": "request", "from": from_id, "title": "New friend request",
+                   "body": f"{from_name} wants to add you to their board. Tap to accept or decline."}
+        with ThreadPoolExecutor(max_workers=len(rows)) as pool:
+            codes = list(pool.map(lambda r: web_push.send(r[1], r[2], r[3], message), rows))
+        gone = [r[0] for r, c in zip(rows, codes) if c in (404, 410)]
+        for i in gone:
+            db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": i})
+        if gone:
+            db.commit()
+        bad = [c for c in codes if c not in (200, 201, 202, 404, 410)]
+        if bad:
+            log.warning("push not accepted: %s", bad)
+    except Exception:
+        db.rollback()
+        log.exception("push failed")
