@@ -93,6 +93,7 @@ class ConnectionOut(BaseModel):
     id: int
     user: UserOut
     nickname: Optional[str] = None
+    pin: Optional[int] = None          # order of my pinned friends (1 = first pinned)
 
 
 class PingOut(BaseModel):

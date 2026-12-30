@@ -12,6 +12,7 @@ from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup
                         create_access_token, set_session_cookie, clear_signup_cookie)
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from .alerts import forget_friend, pins_of
 from .push import notify_request
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -153,8 +154,10 @@ def send_connection_request(other_user_id: int, db: Session = Depends(get_db), u
 
 @router.delete("/connections/{other_user_id}")
 def remove_connection(other_user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    db.query(Connection).filter_by(owner_user_id=user.id, other_user_id=other_user_id).delete()
+    uid = user.id
+    db.query(Connection).filter_by(owner_user_id=uid, other_user_id=other_user_id).delete()
     db.commit()
+    forget_friend(db, uid, other_user_id)
     return {"status": "removed"}
 
 
@@ -175,12 +178,13 @@ def unsend_request(other_user_id: int, db: Session = Depends(get_db), user: User
 @router.get("/connections", response_model=list[ConnectionOut])
 def list_connections(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """My board — only accepted requests, with my private nickname for each person if I set one."""
+    pins = pins_of(db, user.id)
     rows = db.query(Connection).filter_by(owner_user_id=user.id, status="accepted").all()
     if not rows:
         return []
     users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_([r.other_user_id for r in rows])).all()}
     return [
-        ConnectionOut(id=r.id, user=UserOut.model_validate(users_by_id[r.other_user_id]), nickname=r.nickname)
+        ConnectionOut(id=r.id, user=UserOut.model_validate(users_by_id[r.other_user_id]), nickname=r.nickname, pin=pins.get(r.other_user_id))
         for r in rows if r.other_user_id in users_by_id
     ]
 

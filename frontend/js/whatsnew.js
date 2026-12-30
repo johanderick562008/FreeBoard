@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-request-push';
+  const UPDATES_VERSION = '2026-12-friends-free';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Know when friends are free, and pin friends',
+      intro: 'Choose the friends you care about most, and FreeBoard tells you when they’re free.',
+      points: [
+        ['Choose friends', 'Tap the <b>bell</b>, then <b>Choose</b> next to <b>When friends are free</b>. They aren’t told.'],
+        ['When it comes', 'As their free time starts, or as soon as they mark a class as cancelled. Friends free at the same time share one notification.'],
+        ['Only when I’m free too', 'On by default, so it doesn’t disturb you in class. There’s also <b>Pause for today</b> for holidays.'],
+        ['Pin friends', 'In <b>People</b>, tap the <b>pin</b> on a card. Pinned friends come first in every list. Only you can see your pins.'],
+      ],
+    },
     {
       tag: 'New', title: 'Notifications for friend requests',
       intro: 'Know as soon as someone wants to add you, even when FreeBoard is closed.',
@@ -272,6 +282,7 @@
         '<b>Free right now</b> lists who is free; <b>In class right now</b> shows who is busy and with what.',
         'The badge tells you the moment: <b>CLASSES ON</b>, <b>BREAK</b> between periods, or <b>WEEKEND</b>.',
         'On a Saturday it asks if it’s a <b>holiday</b> or a <b>working day</b> — and which weekday’s timetable it follows.',
+        'Want a notification when certain friends are free? Tap the <b>bell</b>, then <b>Choose</b> next to <b>When friends are free</b>.',
         'It refreshes by itself every 20 seconds.',
       ],
       pic: shot(`
@@ -310,6 +321,7 @@
       text: 'Everyone on your board. Your own timetable is in the <b>Timetable</b> tab.',
       steps: [
         'Tap someone’s card to see their whole week.',
+        'The <b>pin</b> keeps them first in People, Live and Browse. Tap it again to unpin.',
         '<b>✎</b> gives them a nickname only you can see (e.g. “Cap” for Steve).',
         '<b>🗑</b> removes them from your board.',
         'Tap your own name at the top (<b>✎</b>) to change how your name shows to others.',

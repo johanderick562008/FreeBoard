@@ -25,7 +25,9 @@ function activeGroup(){ return GROUPS.find(g => g.id === activeGroupId) || null;
 // ---- used by app.js while rendering --------------------------------------
 function groupFilterLive(data){              // {free:[], busy:[]} from /schedule/live
   const g = activeGroup();
-  if (!g || !data) return data;
+  if (!data) return data;
+  data = { ...data, free: fbPinSort(data.free, p => p.user_id), busy: fbPinSort(data.busy, p => p.user_id) };   // pinned first
+  if (!g) return data;
   const keep = p => g.member_ids.includes(p.user_id);
   return { free: data.free.filter(keep), busy: data.busy.filter(keep) };
 }

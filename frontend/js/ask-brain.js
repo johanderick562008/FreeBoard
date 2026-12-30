@@ -32,6 +32,7 @@
     ['myname',    /\b(change|edit|update)\b.*\b(my )?(name|username|avatar|photo|picture|profile|pic)\b/],
     ['unfriend',  /\b(remove|delete|unfriend|block)\b.*\b(friend|person|someone|people)\b/],
     ['addfriend', /\b(add|find|invite|search)\b.*\b(friend|friends|people|person|someone|classmate|classmates)\b|\bsend\b.*\brequest\b/],
+    ['pin',       /\b(un)?pin(ned|ning|s)?\b/],
     ['requests',  /\b(friend )?requests?\b|\bnotif(y|ication|ications)\b/],
     ['groups',    /\bgroups?\b/],
     ['notes',     /\bnotes?\b/],
@@ -290,6 +291,8 @@
       return done('free', { words: q });
     if (!n && (has(/\b(extra|additional|special|surprise|sudden) (class|period|lab|hour)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?busy\b/) || has(/^i am (now )?busy\b/))) return done('busy', { words: q });
 
+    // "notify me when Wanda is free": a setting, not a question about now
+    if (has(/\b(notify|notified|notifications?|alert|alerts|remind)\b/) && has(/\bfree\b/)) return done('help', { topic: 'freealert' });
     if (!n && !out.group){
       const topic = TOPICS.find(([, re]) => re.test(s));
       if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete'].includes(topic[0]))) {

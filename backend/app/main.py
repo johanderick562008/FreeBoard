@@ -16,7 +16,7 @@ from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
-from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push
+from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts
 
 # Creates tables if they don't exist yet — schema.sql is the source of truth for
 # production migrations, this is just a dev-convenience fallback.
@@ -61,6 +61,7 @@ app.include_router(friend_codes.router)
 app.include_router(account.router)
 app.include_router(subjects.router)
 app.include_router(push.router)
+app.include_router(alerts.router)
 app.include_router(status_router.router)
 
 
@@ -71,7 +72,7 @@ app.include_router(status_router.router)
 #     answers with a short code (FB-1A2B) that the error page shows and the admin page lists.
 #   • The Google sign-in links are opened by the browser itself (not by the app), so for those
 #     the user is sent to a proper page instead of seeing raw JSON.
-OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/docs", "/openapi.json")
+OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/alerts/tick", "/docs", "/openapi.json")
 
 
 def _page(name: str, **params):

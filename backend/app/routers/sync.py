@@ -6,7 +6,7 @@ short fingerprint for each part of the app. When a fingerprint changes, the app 
 just that part. One small request replaces the old 20-second Live refresh.
 
 Parts:
-  board       my friends, nicknames, who can see me, and their names/avatars
+  board       my friends, nicknames, who can see me, and their names/avatars, my pins
   requests    friend requests waiting for me
   timetables  timetables and period times of me + everyone on my board
   notes       notes I can see, and the views/reactions on my own note
@@ -80,8 +80,13 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     except Exception:            # notes tables not created yet
         db.rollback(); notes = []
 
+    try:
+        pins = db.execute(text("SELECT friend_id, pos FROM pinned_friends WHERE owner_id = :u ORDER BY pos"), {"u": me}).fetchall()
+    except Exception:            # table not created yet
+        db.rollback(); pins = []
+
     return {
-        "board": _fp([(c.id, c.owner_user_id, c.other_user_id, c.status, c.nickname) for c in conns if c.status != "pending" or c.owner_user_id == me] + list(profiles)),
+        "board": _fp([(c.id, c.owner_user_id, c.other_user_id, c.status, c.nickname) for c in conns if c.status != "pending" or c.owner_user_id == me] + list(profiles) + list(pins)),
         "requests": _fp(requests),
         "timetables": _fp(list(timetables) + list(periods) + extra),
         "notes": _fp(notes),

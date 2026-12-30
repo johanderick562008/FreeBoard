@@ -143,6 +143,13 @@ const Api = {
   updateGroup: (id, name, member_ids) => api(`/groups/${id}`, { method: "PUT", body: JSON.stringify({ name, member_ids }) }),
   deleteGroup: (id) => api(`/groups/${id}`, { method: "DELETE" }),
 
+  // Pinned friends (pins.js) and "when friends are free" (friends-free.js)
+  pin: (id) => api(`/pins/${id}`, { method: "PUT" }),
+  unpin: (id) => api(`/pins/${id}`, { method: "DELETE" }),
+  alerts: () => api("/alerts"),
+  setAlerts: (friends, both_free) => api("/alerts", { method: "PUT", body: JSON.stringify({ friends, both_free }) }),
+  pauseAlerts: (paused) => api("/alerts/pause", { method: "PUT", body: JSON.stringify({ paused }) }),
+
   // Friend request notifications (push.js)
   pushKey: () => api("/push/key"),
   pushOn: (device) => api("/push/on", { method: "POST", body: JSON.stringify(device) }),

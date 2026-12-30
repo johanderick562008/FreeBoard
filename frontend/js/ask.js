@@ -411,6 +411,8 @@
     clear: ['<b>Clear timetable</b> wipes your whole week. It asks you first.', ['Open <b>Timetable</b>', 'Scroll to the bottom', 'Tap <b>Clear timetable</b>'], [['Open my timetable', { go: 'mine' }]]],
     timings: ['Set your college’s bell timings once, and every period shows the right time.', ['Open <b>Timetable</b>, then <b>Period times</b>', 'Change the times, or add and remove periods', 'Tap <b>Save</b>'], [['Open Period times', { go: 'periods' }]]],
     addfriend: ['You see each other’s free periods after they accept.', ['Open <b>People</b>', 'Search their name or username', 'Tap <b>Send request</b>'], [['Search people', { go: 'people' }], ['Show my code', { go: 'code' }]]],
+    freealert: ['FreeBoard can notify you when chosen friends are free, or when their class gets cancelled.', ['Tap the <b>bell</b> at the top', 'Next to <b>When friends are free</b>, tap <b>Choose</b>', 'Tick your friends and save'], [['Choose friends', { go: 'freealert' }]]],
+    pin: ['Pinned friends come first everywhere. Only you can see your pins.', ['Open <b>People</b>', 'Tap the <b>pin</b> on a friend’s card', 'Tap it again to unpin'], [['Open People', { go: 'people' }]]],
     requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. To hear about them when FreeBoard is closed, open the bell and switch on <b>Notify me</b>.', [], [['Open People', { go: 'people' }]]],
     scan: ['Friends can scan your FreeBoard code to add you.', [], [['Show my code', { go: 'code' }]]],
     nickname: ['Give a friend a name only you can see.', ['Open <b>People</b>', 'Tap <b>✎</b> on their card', 'Type the nickname and save'], [['Open People', { go: 'people' }]]],
@@ -438,6 +440,7 @@
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
     periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
+    freealert: () => window.fbOpenFriendsFree && window.fbOpenFriendsFree(),
     theme: () => document.getElementById('nlTheme')?.click(), appearance: () => document.getElementById('appearanceBtn')?.click(), about: () => document.getElementById('whatsNewBtn')?.click(),
   };
 

@@ -91,30 +91,43 @@ def push_off(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(
     return {"on": False}
 
 
+def deliver(db: Session, messages) -> None:
+    """Sends [(user_id, message)] to every device those people switched on, and forgets devices the
+    browser says are gone."""
+    if not messages:
+        return
+    ids = ",".join(str(int(u)) for u in {m[0] for m in messages})
+    devices = {}
+    for r in db.execute(text(f"SELECT id, endpoint, p256dh, auth, user_id FROM push_subscriptions WHERE user_id IN ({ids})")):
+        devices.setdefault(r[4], []).append(r)
+    jobs = [(r, m) for u, m in messages for r in devices.get(u, [])]
+    if not jobs:
+        return
+    with ThreadPoolExecutor(max_workers=min(20, len(jobs))) as pool:
+        codes = list(pool.map(lambda j: web_push.send(j[0][1], j[0][2], j[0][3], j[1]), jobs))
+    gone = {j[0][0] for j, c in zip(jobs, codes) if c in (404, 410)}
+    for i in gone:
+        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": i})
+    if gone:
+        db.commit()
+    bad = [c for c in codes if c not in (200, 201, 202, 404, 410)]
+    if bad:
+        log.warning("push not accepted: %s", bad)
+
+
 def notify_request(db: Session, from_id: int, from_name: str, to_id: int) -> None:
     """Tells `to_id` that `from_name` sent a friend request. Never raises: the request itself is
     already saved, and a notification problem must not turn it into an error."""
     try:
         ensure(db)
-        rows = db.execute(text("SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = :u"), {"u": to_id}).fetchall()
-        if not rows:
+        if not db.execute(text("SELECT 1 FROM push_subscriptions WHERE user_id = :u LIMIT 1"), {"u": to_id}).first():
             return
         try:
             hit(db, f"push_req:{from_id}:{to_id}", 1, 3600)      # send, unsend, send again: one notification an hour
         except HTTPException:
             return
-        message = {"type": "request", "from": from_id, "title": "New friend request",
-                   "body": f"{from_name} wants to add you to their board. Tap to accept or decline."}
-        with ThreadPoolExecutor(max_workers=len(rows)) as pool:
-            codes = list(pool.map(lambda r: web_push.send(r[1], r[2], r[3], message), rows))
-        gone = [r[0] for r, c in zip(rows, codes) if c in (404, 410)]
-        for i in gone:
-            db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": i})
-        if gone:
-            db.commit()
-        bad = [c for c in codes if c not in (200, 201, 202, 404, 410)]
-        if bad:
-            log.warning("push not accepted: %s", bad)
+        deliver(db, [(to_id, {"type": "request", "tag": f"request-{from_id}", "title": "New friend request",
+                              "body": f"{from_name} wants to add you to their board. Tap to accept or decline."})])
     except Exception:
         db.rollback()
         log.exception("push failed")

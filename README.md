@@ -58,6 +58,8 @@ students open FreeBoard and see the answer instantly.
 - Buttons show **Send request → Requested → ✓ Accepted**, and a pending request can be **unsent**.
 - Accept or decline incoming requests.
 - **Notifications for new requests**, even when FreeBoard is closed: a switch in the bell, off by default and separate for each device.
+- **When friends are free:** choose friends privately and get a notification when their free time starts or their class gets cancelled, optionally only when you're free too.
+- **Pin friends** to keep them first in every list. Private to you.
 - Give anyone on your board a **nickname**. Only you see it, and it's used in Live Now, Browse, People and Free Together.
 - Remove people from your board.
 
@@ -249,7 +251,9 @@ FreeBoard/
 | `period_settings` | Each person's period times (JSON) |
 | `board_groups` | Groups (shortcuts): owner and name |
 | `board_group_members` | Who is in each group |
-| `push_subscriptions` | Devices that switched on request notifications (created on first use) |
+| `push_subscriptions` | Devices that switched on notifications (created on first use) |
+| `pinned_friends` | Each person's pinned friends, in order (created on first use) |
+| `free_alerts`, `free_alert_settings`, `free_alert_sent`, `free_alert_tick` | Who wants to hear when which friends are free, their options, and what was already sent (created on first use) |
 
 `schema.sql` contains the first three tables. The other three were created directly in the database.
 
@@ -430,6 +434,11 @@ DELETE /users/me/viewers/{other_user_id}                 # stop someone seeing m
 GET    /push/key                                         # public key for notifications
 POST   /push/on                                          # notify this device about new requests
 POST   /push/off
+PUT    /pins/{friend_id}                                 # pin a friend (DELETE unpins)
+GET    /alerts                                           # friends I want to hear about
+PUT    /alerts
+PUT    /alerts/pause
+GET    /alerts/tick                                      # opened once a minute by cron-job.org (see Deployment)
 ```
 
 ### Timetable
@@ -508,6 +517,12 @@ Both parts are deployed on Vercel from this repository.
 | Frontend | https://freeboard.website/ (domain from GoDaddy, connected in Vercel) |
 | Frontend (Vercel address) | https://freeboard-phi.vercel.app/ |
 | Backend | https://free-board-ashen.vercel.app/ |
+
+---
+
+### Timer for "When friends are free"
+
+Vercel's free plan can't run something every minute, so a free [cron-job.org](https://cron-job.org) job opens `https://<backend>/alerts/tick` once a minute on weekdays during college hours (crontab `* 8-18 * * 1-5`, time zone Asia/Kolkata). The address isn't secret: it returns nothing useful, works at most once every 40 seconds, and never sends the same notification twice. Without it, only the "free now" notifications stop.
 
 ---
 

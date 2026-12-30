@@ -40,7 +40,7 @@
   bar.id = 'nlBar';
   bar.innerHTML = `<div class="nl-bar-brand"></div>
     <div class="nl-bar-acts">
-      <button type="button" class="nl-iconbtn" id="nlBell" aria-label="Friend requests" title="Friend requests">${svg('bell')}<span class="nl-badge" id="nlBellBadge" hidden>0</span></button>
+      <button type="button" class="nl-iconbtn" id="nlBell" aria-label="Notifications" title="Notifications">${svg('bell')}<span class="nl-badge" id="nlBellBadge" hidden>0</span></button>
     </div>`;
   wrap.insertBefore(bar, wrap.firstChild);
   const brand = $('header.top .brand');
@@ -76,7 +76,7 @@
   reqBg.className = 'modal-bg';
   reqBg.id = 'nlReqBg';
   reqBg.innerHTML = `<div class="modal nl-req-modal" role="dialog" aria-modal="true" aria-labelledby="nlReqTitle">
-      <div class="modal-head"><h3 id="nlReqTitle">Friend requests</h3><button class="modal-close" type="button" aria-label="Close">✕</button></div>
+      <div class="modal-head"><h3 id="nlReqTitle">Notifications</h3><button class="modal-close" type="button" aria-label="Close">✕</button></div>
       <p class="section-sub">People who want to add you to their board. Accepting lets them see your timetable.</p>
       <div id="nlReqHost"></div>
       <div class="empty-note" id="nlReqEmpty">No requests right now.</div>
@@ -112,7 +112,7 @@
     const n = rows.length;
     const badge = document.getElementById('nlBellBadge');
     badge.hidden = n === 0; badge.textContent = n > 9 ? '9+' : String(n);
-    document.getElementById('nlBell').setAttribute('aria-label', n ? `Friend requests, ${n} waiting` : 'Friend requests');
+    document.getElementById('nlBell').setAttribute('aria-label', n ? `Notifications, ${n} friend request${n > 1 ? 's' : ''} waiting` : 'Notifications');
     document.getElementById('nlReqEmpty').hidden = n > 0;
     strip.hidden = n === 0;
     if (n){
@@ -152,12 +152,13 @@
       .filter(p => !me || p.id !== me.id)
       .map(p => ({ user_id: p.id, display_name: p.realName || p.display_name, free: freeIds.has(p.id), inClass: inClass.has(p.id) }))
       .sort((a, b) => (b.free - a.free) || a.display_name.localeCompare(b.display_name));
+    const order = fbPinSort(people, p => p.user_id);             // pinned friends first, then free ones
     if (!people.length){ stories.innerHTML = ''; stories.hidden = true; return; }
     stories.hidden = false;
-    stories.innerHTML = people.map(p => {
+    stories.innerHTML = order.map(p => {
       const first = (typeof shownName === 'function' ? shownName(p) : p.display_name).split(' ')[0];
       return `<button type="button" class="nl-story ${p.free ? 'free' : 'busy'}" data-uid="${p.user_id}" title="${p.free ? 'Free now' : p.inClass ? 'In class' : 'Not free right now'}">
-        <span class="nl-ring">${typeof avatarFor === 'function' ? avatarFor(p.user_id, 58, p.display_name) : ''}</span><small>${first}</small></button>`;
+        <span class="nl-ring">${typeof avatarFor === 'function' ? avatarFor(p.user_id, 58, p.display_name) : ''}${fbIsPinned(p.user_id) ? `<span class="nl-pin">${fbPinIcon(true)}</span>` : ''}</span><small>${first}</small></button>`;
     }).join('');
     stories.querySelectorAll('.nl-story').forEach(b => b.onclick = () => showPerson(parseInt(b.dataset.uid)));
   };

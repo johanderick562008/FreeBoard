@@ -375,7 +375,9 @@ async function refreshBoard(){
     realName: c.user.display_name,
     nickname: c.nickname,
     avatar_url: c.user.avatar_url,
+    pin: c.pin || null,
   }));
+  board = fbPinSort(board);                                 // pinned friends first, everywhere (pins.js)
   board.push({ id: me.id, username: me.username, display_name: me.display_name + ' (you)', avatar_url: me.avatar_url, realName: me.display_name });
   if (typeof loadNetwork === 'function') loadNetwork();   // keep counts + MUTUAL tags in step
 }
@@ -684,7 +686,9 @@ function renderPeopleGrid(){
         <button data-rename="${p.id}" title="Rename for you only">✎</button>
         <button class="remove-btn" data-remove="${p.id}" title="Remove from People">🗑</button>
       </div>
+      ${p.id === me.id ? '' : `<div class="person-card-actions pin-side"><button data-pin="${p.id}" aria-pressed="${!!p.pin}" aria-label="Pin ${escName(p.display_name)}" title="${p.pin ? 'Unpin' : 'Pin to the top'}">${fbPinIcon(p.pin)}</button></div>`}
     </div>`).join('');
+  el.querySelectorAll('button[data-pin]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); fbTogglePin(parseInt(b.dataset.pin)); });
   el.querySelectorAll('button.person-btn').forEach(b=>b.onclick=async ()=>{
     selectedPersonId = parseInt(b.dataset.id);
     renderPeopleGrid();

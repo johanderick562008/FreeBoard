@@ -1,4 +1,4 @@
-// Notifications for friend requests (Dec 2026): the "Notify me" switch in the 🔔 window.
+// Notifications (Dec 2026), for friend requests and chosen friends' free time: the "Notify me" switch in the 🔔 window.
 // Off until they switch it on. Each phone or laptop has its own switch. The message arrives
 // even when FreeBoard is closed: the server sends it (backend push.py) and sw.js shows it.
 (function(){
@@ -53,7 +53,7 @@
     if (Notification.permission === 'denied') return ['blocked', app
       ? `Notifications are blocked. Open your ${here}’s settings, allow notifications for FreeBoard, then come back.`
       : 'Notifications are blocked. Tap the icon beside the web address, allow notifications, then come back.'];
-    return [isOn() ? 'on' : 'off', 'Get a notification for new requests, even when FreeBoard is closed'];
+    return [isOn() ? 'on' : 'off', 'For new requests and friends you choose, even when FreeBoard is closed'];
   }
   function draw(){
     const [s, text] = state(), sw = s === 'on' || s === 'off';
@@ -62,22 +62,30 @@
       (sw ? `<button type="button" class="fbp-sw" role="switch" aria-checked="${s === 'on'}" aria-labelledby="fbpT" aria-describedby="fbpS"${busy ? ' disabled' : ''}><i></i></button>`
         : s === 'ios' ? '<button type="button" class="btn ghost fbp-how">Show me how</button>' : '');
   }
-  row.addEventListener('click', async (e) => {
-    if (e.target.closest('.fbp-how')){ window.fbOpenInstall && window.fbOpenInstall(); return; }
-    if (!e.target.closest('.fbp-sw') || busy) return;
-    const turnOn = !isOn();
+  // Must run straight from a tap, or the browser refuses to ask for permission.
+  async function set(on){
+    if (busy) return isOn();
     busy = true;
     try {
-      if (turnOn){
-        const p = Notification.requestPermission();       // straight from the tap, or the browser refuses to ask
+      if (on){
+        const p = Notification.requestPermission();
         draw();
-        if (await p === 'granted'){ await connect(); showToast('You’ll be notified about new requests'); }
-      } else { draw(); await disconnect(true); showToast('Notifications are off'); }
+        if (await p === 'granted') await connect();
+      } else { draw(); await disconnect(true); }
     } catch (err){
       console.error(err);
       showToast(err && err.name === 'AbortError' ? 'This browser has notifications switched off. Try Chrome.' : (err && err.message) || 'That didn’t work. Try again.');
-    } finally { busy = false; draw(); row.querySelector('.fbp-sw')?.focus({ preventScroll: true }); }
+    } finally { busy = false; draw(); }
+    return isOn();
+  }
+  row.addEventListener('click', async (e) => {
+    if (e.target.closest('.fbp-how')){ window.fbOpenInstall && window.fbOpenInstall(); return; }
+    if (!e.target.closest('.fbp-sw') || busy) return;
+    const want = !isOn(), now = await set(want);
+    if (now === want) showToast(now ? 'Notifications are on' : 'Notifications are off');
+    row.querySelector('.fbp-sw')?.focus({ preventScroll: true });
   });
+  window.fbPush = { state: () => state()[0], on: () => set(true) };          // friends-free.js
   const sheet = document.querySelector('.nl-req-modal');
   if (sheet) sheet.append(row);
   else document.getElementById('requestsBlock')?.after(row);          // classic layout: in People
@@ -90,7 +98,7 @@
     const bell = document.getElementById('nlBell');
     if (bell) bell.click(); else document.querySelector('nav.tabs [data-tab=people]')?.click();
   }
-  if (can) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'fb-requests') show(); });
+  if (can) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'fb-requests') show(); if (e.data && e.data.type === 'fb-live') document.querySelector('nav.tabs [data-tab=live]')?.click(); });
   const fromTap = new URLSearchParams(location.search).get('requests') === '1';
   if (fromTap) history.replaceState(history.state, '', location.pathname);
 

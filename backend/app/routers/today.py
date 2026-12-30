@@ -108,11 +108,17 @@ def set_today(body: TodayIn, user: User = Depends(get_current_user), db: Session
     slots = sorted(set(body.slots))
     if any(s < 0 or s >= MAX_SLOTS for s in slots):
         raise HTTPException(400, "That period doesn't exist.")
+    uid = user.id
+    before = free_today_map(db, [uid]).get(uid, set())
     db.execute(text("DELETE FROM today_free WHERE user_id = :u AND (on_date = :d OR on_date < :d)"), {"u": user.id, "d": today()})
     for s in slots:
         db.execute(text("INSERT INTO today_free (user_id, on_date, slot_index) VALUES (:u, :d, :s)"), {"u": user.id, "d": today(), "s": s})
     db.commit()
-    return _mine(db, user.id)
+    new = [s for s in slots if s not in before]
+    if new:
+        from .alerts import class_cancelled
+        class_cancelled(db, uid, new)          # friends who asked to hear when I'm free
+    return _mine(db, uid)
 
 
 @router.delete("")

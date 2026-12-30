@@ -55,20 +55,23 @@ self.addEventListener('fetch', (e) => {
   })());
 });
 
-// Friend request notifications (push.js switches them on, the backend's push.py sends them)
+// Notifications (push.js switches them on; the backend's push.py and alerts.py send them)
 self.addEventListener('push', (e) => {
   let m = {}; try { m = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(m.title || 'New friend request', {
-    body: m.body || 'Someone wants to add you to their board.',
+  e.waitUntil(self.registration.showNotification(m.title || 'FreeBoard', {
+    body: m.body || 'Open FreeBoard to see what’s new.',
     icon: '/icons/logo-192.png',
-    tag: 'request-' + (m.from || ''),                     // asking again replaces the old one
+    tag: m.tag || 'request-' + (m.from || ''),            // the same thing again replaces the old one
+    renotify: true,
+    data: { type: m.type || 'request' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const request = !e.notification.data || e.notification.data.type !== 'free';       // free time opens Live
   e.waitUntil((async () => {
     const open = (await self.clients.matchAll({ type: 'window' })).find(c => /^\/app(\.html)?$/.test(new URL(c.url).pathname));
-    if (open){ open.postMessage({ type: 'fb-requests' }); try { return await open.focus(); } catch (_) {} }
-    return self.clients.openWindow('/app?requests=1');
+    if (open){ open.postMessage({ type: request ? 'fb-requests' : 'fb-live' }); try { return await open.focus(); } catch (_) {} }
+    return self.clients.openWindow(request ? '/app?requests=1' : '/app');
   })());
 });

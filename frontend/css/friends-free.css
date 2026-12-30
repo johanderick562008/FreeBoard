@@ -1,0 +1,28 @@
+/* Pinned friends (pins.js) */
+.pin-ico{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.pin-ico[data-on]{fill:currentColor}
+.person-card-actions.pin-side{right:auto;left:6px}
+.person-card-actions.pin-side button{position:relative;padding:4px 5px}
+.person-card-actions.pin-side button::after{content:"";position:absolute;inset:-7px -8px -9px -7px}      /* easier to tap */
+.person-card-actions.pin-side button[aria-pressed=true]{background:var(--free);color:var(--black)}
+.nl-ring{position:relative}
+.nl-pin{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--free);color:var(--black);border:2px solid var(--black)}
+.nl-pin .pin-ico{width:11px;height:11px}
+.nl-story:has(.fbn-myr) .nl-pin{right:auto;left:-1px}                                                    /* your reaction sits on the right */
+
+/* "When friends are free" (friends-free.js) */
+.ff-row{margin-top:14px}
+.ff-open{flex:none}
+.ff-modal{max-width:460px}
+.ff-modal .fbp-push{margin-top:12px;padding-top:12px}
+.ff-find{width:100%;margin:4px 0 12px}
+.ff-quick{display:flex;gap:8px;margin:2px 0 6px}
+.ff-list{max-height:min(38vh,330px);overflow:auto;overscroll-behavior:contain;margin:0 -8px}
+.ff-item{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px;background:none;border:0;border-radius:12px;color:var(--paper);text-align:left;cursor:pointer;font:inherit}
+.ff-item[hidden]{display:none}
+.ff-item b{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:15px;overflow-wrap:anywhere}
+.ff-item .pin-ico{flex:none;color:var(--free)}
+.ff-ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;font-style:normal;font-weight:700;color:transparent}
+.ff-item[aria-checked=true] .ff-ck{background:var(--free);border-color:var(--free);color:var(--black)}
+.ff-item:focus-visible{outline:2px solid var(--free);outline-offset:-2px}
+.ff-save{width:100%;margin-top:16px;min-height:46px}
