@@ -5,6 +5,7 @@ body{margin:0;background:radial-gradient(120% 50% at 50% 0%,#1b3328 0%,var(--bg)
 .lg{max-width:720px;margin:0 auto;padding:28px 22px calc(60px + env(safe-area-inset-bottom))}
 .lg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}
 .lg-brand{display:flex;align-items:center;gap:9px;font:700 19px 'Space Grotesk',sans-serif;color:var(--paper);text-decoration:none}
+.fb-word{display:block;height:20px;width:auto}
 .lg-brand i{width:10px;height:10px;border-radius:50%;background:var(--free);box-shadow:0 0 10px var(--free)}
 .lg-top nav{display:flex;gap:6px}
 .lg-top nav a{color:var(--dim);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid transparent}

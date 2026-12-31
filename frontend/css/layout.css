@@ -115,7 +115,7 @@ html[data-layout="new"] .wrap{padding-bottom:110px}
   html[data-layout="new"] nav.tabs{top:0;right:auto;width:236px;flex-direction:column;justify-content:flex-start;align-items:stretch;
     gap:4px;padding:24px 14px 18px;border-top:0;border-right:1px solid var(--line-soft);background:var(--black)}
   html[data-layout="new"] .nl-side-brand{display:block;padding:0 12px 22px}
-  html[data-layout="new"] .nl-side-brand .mark{font-size:23px}
+  html[data-layout="new"] .nl-side-brand .mark{font-size:25px}
   html[data-layout="new"] nav.tabs button[data-tab]{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;
     padding:12px 12px!important;font-size:15px!important;color:var(--paper-dim)!important}
   html[data-layout="new"] nav.tabs button[data-tab].active{background:var(--panel)!important;color:var(--paper)!important}

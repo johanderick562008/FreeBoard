@@ -61,7 +61,7 @@
   nav.appendChild(you);
   const sideBrand = document.createElement('div');
   sideBrand.className = 'brand nl-side-brand';
-  sideBrand.innerHTML = '<div class="mark">FreeBoard</div>';
+  sideBrand.innerHTML = `<div class="mark">${brand ? brand.querySelector('.mark').innerHTML : 'FreeBoard'}</div>`;   // the same drawing as app.html
   nav.insertBefore(sideBrand, nav.firstChild);
 
   // ---- "You" panel ------------------------------------------------------------------

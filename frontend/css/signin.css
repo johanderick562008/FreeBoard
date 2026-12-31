@@ -2,6 +2,7 @@
 .si{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:26px 20px calc(28px + env(safe-area-inset-bottom));text-align:center;
   background:radial-gradient(90% 60% at 50% 30%,#1b3226 0%,var(--black) 70%)}
 .si-mark{display:inline-flex;align-items:center;gap:9px;font:700 22px var(--font-display);letter-spacing:-.01em;color:var(--paper)}
+.si-mark .fb-word{height:24px}
 .si-mark .dot{width:10px;height:10px;border-radius:50%;background:var(--free);box-shadow:0 0 0 4px rgba(255,210,63,.18)}
 .si-cloud{position:relative;width:100%;max-width:360px;height:336px;margin:24px 0 6px;flex:none}
 .si-p{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(8px) scale(.92);animation:siIn .5s cubic-bezier(.2,.8,.2,1) forwards}

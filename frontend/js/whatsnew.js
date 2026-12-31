@@ -6,11 +6,18 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-card-menu';
+  const UPDATES_VERSION = '2026-12-clock-name';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'A new FreeBoard name',
+      intro: 'The name at the top has its own design now, with a small clock as the “o”.',
+      points: [
+        ['Same for everyone', 'It keeps its shape whichever font you pick in <b>Appearance</b>. Its colours follow your theme.'],
+      ],
+    },
     {
       tag: 'New', title: 'Cleaner cards in People',
       intro: 'The three icons on each friend’s card are now one <b>⋮</b> button.',
