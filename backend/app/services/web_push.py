@@ -85,6 +85,16 @@ def send(endpoint: str, p256dh: str, auth: str, message: dict, ttl: int = 86400)
     contact = settings.FRONTEND_ORIGIN if settings.FRONTEND_ORIGIN.startswith("https://") else "https://freeboard.website"
     token = jwt.encode({"aud": f"https://{u.netloc}", "exp": int(time.time()) + 12 * 3600, "sub": contact},
                        _vapid, algorithm="ES256")
+    code = 0
+    for wait in (0, 0.5):                       # a hiccup at the delivery service: try once more
+        time.sleep(wait)
+        code = _post(endpoint, token, p256dh, auth, message, ttl)
+        if code != 0 and code < 500:
+            break
+    return code
+
+
+def _post(endpoint: str, token: str, p256dh: str, auth: str, message: dict, ttl: int) -> int:
     try:
         body = encrypt(json.dumps(message, ensure_ascii=False).encode(), b64d(p256dh), b64d(auth))
         r = httpx.post(endpoint, content=body, timeout=3.0, follow_redirects=False, headers={

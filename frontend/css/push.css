@@ -11,6 +11,9 @@
 .fbp-sw:disabled{opacity:.55;cursor:default}
 .fbp-sw:focus-visible{outline:2px solid var(--free);outline-offset:1px;border-radius:12px}
 .fbp-how{flex:none}
+.fbp-test{display:block;min-height:36px;margin:4px 0 -8px;padding:0;background:none;border:0;color:var(--free);font:600 13.5px var(--font-body);cursor:pointer}
+.fbp-test:disabled{opacity:.6;cursor:default}
+.fbp-test:focus-visible{outline:2px solid var(--free);outline-offset:2px;border-radius:6px}
 /* classic layout: the rows sit in People */
 #panel-people > .fbp-push{margin-top:0;padding:14px 0;max-width:560px}
 #panel-people > .ff-row{margin-bottom:20px;border-bottom:1px solid var(--line-soft)}

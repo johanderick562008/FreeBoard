@@ -435,6 +435,7 @@ GET    /users/me/network                                 # my private board coun
 DELETE /users/me/viewers/{other_user_id}                 # stop someone seeing my timetable
 GET    /push/key                                         # public key for notifications
 POST   /push/on                                          # notify this device about new requests
+POST   /push/test                                        # a test notification to this device
 POST   /push/off
 PUT    /pins/{friend_id}                                 # pin a friend (DELETE unpins)
 GET    /alerts                                           # friends I want to hear about

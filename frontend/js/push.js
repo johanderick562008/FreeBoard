@@ -3,6 +3,7 @@
 // even when FreeBoard is closed: the server sends it (backend push.py) and sw.js shows it.
 (function(){
   const KEY = 'freeboard-push';                       // { uid, day }: whose notifications this device gets
+  const WANT = 'freeboard-push-want';                 // accounts that switched it on here: back on when they sign in again
   const ua = navigator.userAgent || '';
   const iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const touchOnly = () => { try { return matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches; } catch (_) { return false; } };
@@ -13,6 +14,8 @@
 
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
   const write = (v) => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (_) {} };
+  const wants = () => { try { return JSON.parse(localStorage.getItem(WANT)) || []; } catch (_) { return []; } };
+  const want = (id, on) => { try { localStorage.setItem(WANT, JSON.stringify([...wants().filter(x => x !== id), ...(on ? [id] : [])].slice(-5))); } catch (_) {} };
   const myId = () => (typeof me !== 'undefined' && me && !me.pending) ? me.id : null;
   const isOn = () => can && Notification.permission === 'granted' && myId() !== null && read().uid === myId();
   const late = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('That took too long. Try again.')), ms));
@@ -29,13 +32,14 @@
     if (!sub) sub = await pm.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
     await Api.pushOn({ endpoint: sub.endpoint, p256dh: b64(sub.getKey('p256dh')), auth: b64(sub.getKey('auth')) });
     write({ uid: myId(), day: new Date().toDateString() });
+    want(myId(), true);
   }
+  const mySub = async () => { const reg = await navigator.serviceWorker.getRegistration(); return (reg && reg.pushManager && await reg.pushManager.getSubscription()) || null; };
   // Stops notifications on this device. `tell`: also take it off the server (needs to be signed in).
   async function disconnect(tell){
     write(null);
     if (!can) return;
-    const reg = await navigator.serviceWorker.getRegistration();
-    const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    const sub = await mySub();
     if (!sub) return;
     if (tell) await Api.pushOff(sub.endpoint).catch(() => {});
     await sub.unsubscribe();
@@ -58,7 +62,7 @@
   function draw(){
     const [s, text] = state(), sw = s === 'on' || s === 'off';
     row.dataset.s = s;
-    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small></span>` +
+    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small>${s === 'on' ? '<button type="button" class="fbp-test">Send a test</button>' : ''}</span>` +
       (sw ? `<button type="button" class="fbp-sw" role="switch" aria-checked="${s === 'on'}" aria-labelledby="fbpT" aria-describedby="fbpS"${busy ? ' disabled' : ''}><i></i></button>`
         : s === 'ios' ? '<button type="button" class="btn ghost fbp-how">Show me how</button>' : '');
   }
@@ -71,18 +75,34 @@
         const p = Notification.requestPermission();
         draw();
         if (await p === 'granted') await connect();
-      } else { draw(); await disconnect(true); }
+      } else { draw(); want(myId(), false); await disconnect(true); }
     } catch (err){
       console.error(err);
       showToast(err && err.name === 'AbortError' ? 'This browser has notifications switched off. Try Chrome.' : (err && err.message) || 'That didn’t work. Try again.');
     } finally { busy = false; draw(); }
     return isOn();
   }
+  // "Send a test": a real notification to this device, so nobody has to guess whether it works.
+  async function test(b){
+    busy = true; b.disabled = true; b.textContent = 'Sending…';
+    try {
+      const send = async () => { const sub = await mySub(); return sub ? Api.pushTest(sub.endpoint) : { sent: false, again: true }; };
+      let r = await send();
+      if (!r.sent && r.again){                              // the sign-up was lost: make a new one and try once more
+        const old = await mySub(); if (old) await old.unsubscribe();
+        await connect(); r = await send();
+      }
+      showToast(r.sent ? `Sent. Nothing in a few seconds? Check notifications for ${app ? 'FreeBoard' : 'your browser'} in your ${here}’s settings` : 'The test couldn’t be delivered. Try again in a minute');
+    } catch (err){ showToast(err.message); }
+    finally { busy = false; draw(); }
+  }
   row.addEventListener('click', async (e) => {
+    const t = e.target.closest('.fbp-test');
+    if (t){ if (!busy) test(t); return; }
     if (e.target.closest('.fbp-how')){ window.fbOpenInstall && window.fbOpenInstall(); return; }
     if (!e.target.closest('.fbp-sw') || busy) return;
-    const want = !isOn(), now = await set(want);
-    if (now === want) showToast(now ? 'Notifications are on' : 'Notifications are off');
+    const to = !isOn(), now = await set(to);
+    if (now === to) showToast(now ? 'Notifications are on' : 'Notifications are off');
     row.querySelector('.fbp-sw')?.focus({ preventScroll: true });
   });
   window.fbPush = { state: () => state()[0], on: () => set(true) };          // friends-free.js
@@ -102,13 +122,25 @@
   const fromTap = new URLSearchParams(location.search).get('requests') === '1';
   if (fromTap) history.replaceState(history.state, '', location.pathname);
 
-  // Once signed in: draw the real state, and keep this device's sign-up fresh (once a day).
+  // Once signed in: draw the real state and repair it if needed.
+  //  • on: make sure this browser still has its sign-up, and send it again once a day
+  //  • someone else used this device: stop theirs
+  //  • I had it on here before I was signed out: switch it back on
+  async function repair(){
+    const r = read();
+    if (!can) return;
+    if (r.uid !== undefined && (r.uid !== myId() || Notification.permission !== 'granted')) await disconnect(false).catch(() => {});
+    if (Notification.permission !== 'granted') return;
+    if (isOn() ? (r.day !== new Date().toDateString() || !(await mySub())) : wants().includes(myId())){
+      try { await connect(); }
+      catch (_) { if (!(await mySub().catch(() => null))) write(null); }      // don't show "on" when nothing can arrive
+    }
+  }
   (function ready(tries){
     if (myId() === null) return void (tries < 120 && setTimeout(ready, 500, tries + 1));
     if (fromTap) show();
-    const r = read();
-    if (r.uid !== undefined && (r.uid !== myId() || (can && Notification.permission !== 'granted'))) disconnect(false).catch(() => {}).then(draw);
-    else if (isOn() && r.day !== new Date().toDateString()) connect().catch(() => {}).then(draw);
+    if (isOn() && !wants().includes(myId())) want(myId(), true);              // switched on before this was remembered
+    repair().catch(() => {}).then(draw);
     draw();
   })(0);
 })();

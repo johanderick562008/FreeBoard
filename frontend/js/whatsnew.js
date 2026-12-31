@@ -42,7 +42,7 @@
       points: [
         ['Switch it on', 'Tap the <b>bell</b> at the top and switch on <b>Notify me</b>. Your browser asks for permission once.'],
         ['Tap to answer', 'The notification opens FreeBoard with the request ready to accept or decline.'],
-        ['Each device', 'Your phone and laptop have their own switch. Logging out switches it off on that device.'],
+        ['Each device', 'Your phone and laptop have their own switch. Logging out stops them until you sign in again. Tap <b>Send a test</b> to check they arrive.'],
         ['iPhone', 'Add FreeBoard to your Home Screen first, then open it from there and switch it on.'],
       ],
     },

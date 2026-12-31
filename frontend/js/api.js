@@ -153,6 +153,7 @@ const Api = {
   // Friend request notifications (push.js)
   pushKey: () => api("/push/key"),
   pushOn: (device) => api("/push/on", { method: "POST", body: JSON.stringify(device) }),
+  pushTest: (endpoint) => api("/push/test", { method: "POST", body: JSON.stringify({ endpoint }) }),
   pushOff: (endpoint) => api("/push/off", { method: "POST", body: JSON.stringify({ endpoint }) }),
 
   sync: () => api("/sync"),   // fingerprints of what changed (sync.js)

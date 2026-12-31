@@ -91,6 +91,27 @@ def push_off(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(
     return {"on": False}
 
 
+@router.post("/test", dependencies=[Depends(limit("push_test", 6, 600))])
+def push_test(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
+    """"Send a test": one notification to this device only. `again`: the sign-up is lost, so the
+    app should make a new one."""
+    uid = me.id
+    ensure(db)
+    row = db.execute(text("SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE id = :i AND user_id = :u"),
+                     {"i": _id(body.endpoint), "u": uid}).first()
+    if not row:
+        return {"sent": False, "again": True}
+    code = web_push.send(row[1], row[2], row[3], {"type": "test", "tag": "test", "title": "Notifications are working",
+                                                  "body": "You’ll hear about new requests like this."})
+    if code in (400, 401, 403, 404, 410):          # gone, or made with an old key
+        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": row[0]})
+        db.commit()
+        return {"sent": False, "again": True}
+    if code not in (200, 201, 202):
+        log.warning("test push not accepted: %s", code)
+    return {"sent": code in (200, 201, 202), "again": False}
+
+
 def deliver(db: Session, messages) -> None:
     """Sends [(user_id, message)] to every device those people switched on, and forgets devices the
     browser says are gone."""
