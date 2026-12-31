@@ -102,7 +102,7 @@ def _turn() -> asyncio.Semaphore:
 async def guard_requests(request: Request, call_next):
     """Takes a turn, answers, and counts the request for the admin site's usage boxes."""
     async with _turn():
-        total = usage.start()
+        total = usage.start(request.method, request.url.path)
         try:
             return await _answer(request, call_next)
         finally:

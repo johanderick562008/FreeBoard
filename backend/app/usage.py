@@ -7,17 +7,20 @@ Table usage_daily, one row per day (India time) and kind:
   opens    how many times the app was opened (GET /auth/me)
   ru       TiDB request units those requests used, estimated
 
-Counting is cheap: totals wait in memory and are saved every 20 requests or 20 seconds.
+Counting is cheap: totals wait in memory and are saved every 20 requests or 5
+seconds, so the admin site can show them live.
 Vercel can close a copy of the backend before its last few are saved, so the numbers can be
 slightly low.
 
 Request units: right after a query, TiDB tells how many it used (@@tidb_last_query_info).
-Asking after every query would double the work, so 1 request in SAMPLE is measured and counted
-SAMPLE times. TiDB Cloud's own Usage page is the exact number.
+Asking after every query would double the work, so each kind of request is measured the first
+two times and then 1 time in SAMPLE. The ones in between are counted at that kind's usual cost, so
+the total still rises with every request. TiDB Cloud's own Usage page is the exact number.
 """
 
 import json
 import random
+import re
 import threading
 import time
 from collections import Counter
@@ -30,7 +33,7 @@ from .database import engine
 
 IST = timezone(timedelta(hours=5, minutes=30))
 SAMPLE = 20
-EVERY_N, EVERY_S = 20, 20
+EVERY_N, EVERY_S = 20, 5
 ASK = "SELECT @@tidb_last_query_info"
 
 _lock = threading.Lock()
@@ -38,6 +41,7 @@ _waiting: Counter = Counter()
 _n = 0
 _saved_at = 0.0
 _ready = False
+_usual: dict = {}                                 # kind of request -> (times measured, usual cost)
 _ru_works = True                                  # off for good on a database that isn't TiDB
 _measuring: ContextVar = ContextVar("measuring", default=None)
 
@@ -61,9 +65,27 @@ def _measure(conn, cursor, statement, parameters, context, executemany):
             cur.close()
 
 
-def start() -> list | None:
+def _kind(method: str, path: str) -> str:
+    """'GET /timetable/12' -> 'GET /timetable/*', so every person's timetable is one kind."""
+    kind = method + " " + "/".join(p if re.fullmatch(r"[a-z_-]{1,24}", p) else "*" for p in path.strip("/").split("/")[:4])
+    return kind if kind in _usual or len(_usual) < 200 else "other"
+
+
+def _learn(kind: str, cost: float) -> float:
+    n, usual = _usual.get(kind, (0, 0.0))
+    n += 1
+    if n <= 2:                                    # the first one includes one-time setup work, so the
+        usual = cost                              # second replaces it
+    else:
+        usual += (cost - usual) * max(1 / (n - 1), 0.1)     # newer ones matter more
+    _usual[kind] = (n, usual)
+    return cost
+
+
+def start(method: str, path: str) -> list | None:
     """Call before answering a request. Returns the running total if this request is measured."""
-    total = [0.0] if _ru_works and random.randrange(SAMPLE) == 0 else None
+    measure = _ru_works and (_usual.get(_kind(method, path), (0, 0.0))[0] < 2 or random.randrange(SAMPLE) == 0)
+    total = [0.0] if measure else None
     _measuring.set(total)
     return total
 
@@ -76,8 +98,9 @@ def count(method: str, path: str, total: list | None) -> bool:
         _waiting[(day, "server")] += 1
         if method == "GET" and path == "/auth/me":
             _waiting[(day, "opens")] += 1
-        if total is not None:
-            _waiting[(day, "ru")] += total[0] * SAMPLE
+        if _ru_works:
+            kind = _kind(method, path)
+            _waiting[(day, "ru")] += _learn(kind, total[0]) if total is not None else _usual.get(kind, (0, 0.0))[1]
         _n += 1
         return _n >= EVERY_N or time.monotonic() - _saved_at >= EVERY_S
 
@@ -86,12 +109,14 @@ def save() -> None:
     """Adds the waiting totals to the table. Never raises: counting must not break FreeBoard."""
     global _n, _saved_at, _ready
     with _lock:
-        batch = dict(_waiting)
-        _waiting.clear()
+        batch = {k: int(v) for k, v in _waiting.items() if v >= 1}
+        for k, v in batch.items():
+            _waiting[k] -= v                      # a part of a unit waits for the next time
         _n, _saved_at = 0, time.monotonic()
-    batch = {k: round(v) for k, v in batch.items() if round(v) > 0}
     if not batch:
         return
+    total = [0.0] if _ru_works and (_usual.get("save", (0, 0.0))[0] < 2 or random.randrange(SAMPLE) == 0) else None
+    _measuring.set(total)
     try:
         with engine.begin() as conn:
             if not _ready:
@@ -102,6 +127,9 @@ def save() -> None:
             for (day, kind), n in sorted(batch.items()):
                 conn.execute(text("""INSERT INTO usage_daily (day, kind, n) VALUES (:d, :k, :n)
                                      ON DUPLICATE KEY UPDATE n = n + :n"""), {"d": day, "k": kind, "n": n})
+        if _ru_works:                             # saving costs a little too
+            with _lock:
+                _waiting[(datetime.now(IST).date(), "ru")] += _learn("save", total[0]) if total is not None else _usual["save"][1]
     except Exception as exc:
         print("usage not saved:", type(exc).__name__)
         with _lock:                               # try again with the next batch
