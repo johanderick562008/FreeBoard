@@ -1,4 +1,6 @@
+import asyncio
 import traceback
+from weakref import WeakKeyDictionary
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -10,6 +12,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
+from . import usage
 from .config import settings
 from .guard import error_code, log_problem, user_id_of
 from .routers import status as status_router
@@ -81,8 +84,33 @@ def _page(name: str, **params):
     return RedirectResponse(f"{settings.FRONTEND_ORIGIN}/{name}{q}", status_code=302)
 
 
+# At most this many requests use the database at the same time in one copy of the backend. The
+# rest wait their turn here, without holding a connection (database.py allows 12, so there are
+# always enough and requests can't get stuck waiting for each other).
+MAX_AT_ONCE = 10
+_turns = WeakKeyDictionary()
+
+
+def _turn() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    if loop not in _turns:
+        _turns[loop] = asyncio.Semaphore(MAX_AT_ONCE)
+    return _turns[loop]
+
+
 @app.middleware("http")
 async def guard_requests(request: Request, call_next):
+    """Takes a turn, answers, and counts the request for the admin site's usage boxes."""
+    async with _turn():
+        total = usage.start()
+        try:
+            return await _answer(request, call_next)
+        finally:
+            if usage.count(request.method, request.url.path, total):
+                await run_in_threadpool(usage.save)
+
+
+async def _answer(request: Request, call_next):
     path = request.url.path
     browser_link = request.method == "GET" and path.startswith("/auth/google/")
     if request.method != "OPTIONS" and path != "/" and not path.startswith(OPEN_PATHS):

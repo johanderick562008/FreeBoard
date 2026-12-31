@@ -13,8 +13,12 @@ _connect_args = {} if _db_host in (None, "localhost", "127.0.0.1") else {"ssl": 
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=_connect_args,
-    pool_size=1,          # serverless: one connection per warm invocation, not a big pool
-    max_overflow=0,       # don't let it try to open extra connections under load
+    # Vercel sends several requests to one copy of the backend at the same time. With a single
+    # connection, 60 at once got stuck waiting for each other for 30 seconds and failed. Now up
+    # to 10 can work together, and main.py lets the rest wait their turn (MAX_AT_ONCE).
+    pool_size=3,          # kept open
+    max_overflow=9,       # opened only when busy, then closed (2 spare for usage.py)
+    pool_timeout=10,      # an error after 10 seconds is better than hanging
     pool_pre_ping=False,  # skip the extra round-trip — a fresh/warm connection doesn't need a health check
     pool_recycle=300,     # recycle idle connections before the database host closes them
 )

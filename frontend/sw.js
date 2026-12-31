@@ -41,6 +41,11 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
+    // joined files (build.mjs) never change under the same name: no need to ask the internet again
+    if (url.origin === self.location.origin && url.pathname.startsWith('/build/')){
+      const kept = await cache.match(req);
+      if (kept) return kept;
+    }
     try {
       const res = await fetch(req);
       if (res.ok || res.type === 'opaque') cache.put(req, res.clone()).catch(() => {});

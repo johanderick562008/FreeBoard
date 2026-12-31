@@ -162,6 +162,7 @@ FreeBoard/
 │   │   ├── copy-timetable.js
 │   │   ├── spotlight.js        # new-feature pointers
 │   │   └── whatsnew.js         # ⓘ guide and "What's new"
+│   ├── build.mjs               # joins the css and js files when Vercel deploys
 │   └── vercel.json
 │
 └── README.md
@@ -253,6 +254,7 @@ FreeBoard/
 | `board_group_members` | Who is in each group |
 | `push_subscriptions` | Devices that switched on notifications (created on first use) |
 | `pinned_friends` | Each person's pinned friends, in order (created on first use) |
+| `usage_daily` | Daily totals only: requests, app opens and estimated TiDB request units. Shown on the admin site (created on first use) |
 | `free_alerts`, `free_alert_settings`, `free_alert_sent`, `free_alert_tick` | Who wants to hear when which friends are free, their options, and what was already sent (created on first use) |
 
 `schema.sql` contains the first three tables. The other three were created directly in the database.
@@ -511,6 +513,8 @@ Both parts are deployed on Vercel from this repository.
 ### Frontend
 
 - `frontend/vercel.json` enables clean URLs, so the app is served at `/app`.
+- At every deploy, Vercel runs `frontend/build.mjs`. It joins the app's 70 or so style and script files into 4, so opening FreeBoard uses far fewer requests. You keep editing the separate files in `css/` and `js/`, and there's nothing to run yourself. If a deploy fails, the message in Vercel's build log says which file to fix, and the old version stays online.
+- Load a new script **after** `js/app.js` in `app.html`, and keep its code inside `(function(){ … })();`.
 
 | | URL |
 |---|---|

@@ -1,7 +1,7 @@
 """Live updates without refreshing the page.
 
 Vercel's free serverless backend can't keep a connection open (no WebSockets), so the app
-asks this endpoint every few seconds: "has anything I can see changed?". It answers with a
+asks this endpoint every 15 seconds: "has anything I can see changed?". It answers with a
 short fingerprint for each part of the app. When a fingerprint changes, the app reloads
 just that part. One small request replaces the old 20-second Live refresh.
 

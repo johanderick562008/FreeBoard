@@ -1,11 +1,11 @@
-// Live updates: FreeBoard checks for changes every few seconds and redraws only what changed,
+// Live updates: FreeBoard checks for changes every 15 seconds and redraws only what changed,
 // so a friend's new note, timetable edit, name or avatar shows up without refreshing.
-//   Using the app:      every 6 seconds
-//   Idle for 3 minutes: every 30 seconds (back to 6 the moment you touch the screen)
+//   Using the app:      every 15 seconds
+//   Idle for 3 minutes: every 30 seconds (back to 15 the moment you touch the screen)
 //   Tab in background:  paused, checks straight away when you come back
 // (Vercel's free backend can't hold a live connection open, so this asks a tiny /sync endpoint.)
 (function(){
-  const FAST = 6000, SLOW = 30000, IDLE_AFTER = 180000;
+  const FAST = 15000, SLOW = 30000, IDLE_AFTER = 180000;
   let last = null, timer = null, running = false, stopped = false;
   let lastActive = Date.now(), lastSlotKey = null;
 

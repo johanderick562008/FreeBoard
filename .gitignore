@@ -21,3 +21,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Made by Vercel at every deploy (frontend/build.mjs)
+frontend/dist/
+.vercel/
