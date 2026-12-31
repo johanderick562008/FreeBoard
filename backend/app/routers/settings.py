@@ -45,10 +45,13 @@ class PeriodSlotsUpdate(BaseModel):
 
 
 @router.get("/periods/{user_id}")
-def get_periods_for_user(user_id: int, db: Session = Depends(get_db), _user: User = Depends(get_current_user)):
+def get_periods_for_user(user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Each person's own period structure — how many periods they have and what
     times they run, exactly as they set it. Falls back to the default 8 if that
-    person never customized it."""
+    person never customized it. Same rule as their timetable: only people who may see it."""
+    if user_id != user.id:
+        from .timetable import _visible_or_404
+        _visible_or_404(db, user, user_id)
     row = db.execute(
         text("SELECT slots_json FROM period_settings WHERE user_id = :uid"), {"uid": user_id}
     ).fetchone()

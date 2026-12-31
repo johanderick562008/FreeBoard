@@ -35,7 +35,8 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Required by Authlib's OAuth state handling during the Google login redirect
-app.add_middleware(SessionMiddleware, secret_key=settings.JWT_SECRET, same_site="lax")
+app.add_middleware(SessionMiddleware, secret_key=settings.JWT_SECRET, same_site="lax",
+                   https_only=settings.ENV != "development")
 
 app.add_middleware(
     CORSMiddleware,
