@@ -17,6 +17,7 @@
 
   // Help questions. Checked top to bottom, so put narrow ones first.
   const TOPICS = [
+    ['report',    /\b(not|isnt|doesnt|dont|stopped|never) work(s|ing)?\b|\breport (a |an |this )?(problem|bug|issue)\b/],
     ['delete',    /\b(delete|erase|remove)\b.*\baccount\b/],
     ['logout',    /\b(log ?out|sign ?out)\b/],
     ['seen',      /\bwho (can|will|all)?\s*(see|view)s? (my|mine|me)\b|\b(hide|private|privacy)\b/],
@@ -42,7 +43,8 @@
     ['mutual',    /\bmutuals?\b|\b(friends?|people) in common\b|\bcommon friends?\b/],
     ['addback',   /\b(add|follow)( them| him| her| someone| people)? back\b/],
     ['developer', /\bwho (is |has |have )?(made|make|makes|built|build|created|create|developed|develop|coded|designed|owns|own) (this|it|you|jd|free ?board|the (app|site|website))\b|\bwho is (the |your )?(developer|creator|owner|maker)\b|\babout (the )?developer\b|\b(portfolio|linkedin|github)\b/],
-    ['suggest',   /\b(suggestion|suggest|feedback|bug|report|complain|problem|developer|contact)\b/],
+    ['report',    /\b(bugs?|report|complain|complaint|problems?|issues?|broken|(not|isnt|doesnt|dont|stopped) work(s|ing)?)\b/],
+    ['suggest',   /\b(suggestion|suggest|feedback|idea|ideas|developer|contact)\b/],
     ['offline',   /\b(offline|no internet|without internet)\b/],
     ['together',  /\bfree together\b/],
     ['browse',    /\bbrowse\b/],

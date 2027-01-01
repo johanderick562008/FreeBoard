@@ -104,6 +104,12 @@ students open FreeBoard and see the answer instantly.
 - **Doomsday Edition** (special): smoke and forged-iron styling, a launch screen with a clock that lights up, a spark effect on every tap, and an original villain, *The Warden*, watching from the background.
 - Saved per device. Launch and tap effects turn off automatically if the device is set to reduce motion.
 
+### 🛟 Help and announcements
+
+- **Report a problem** (You page): pick what it's about and describe it. The report carries the phone type, page, app version and last error code. The developer's reply shows in the same place, with a notification.
+- **Announcements:** news from the developer at the top of Live until you close it.
+- **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, new accounts) without closing the whole app. Nothing is deleted.
+
 ### ⓘ Guide and updates
 
 - **How to use FreeBoard:** an illustrated guide to every feature.
@@ -258,6 +264,9 @@ FreeBoard/
 | `push_subscriptions` | Devices that switched on notifications (created on first use) |
 | `mutual_hidden` | People who switched off "Show me in mutual friends" (created on first use) |
 | `friend_features`, `mutual_hidden_admin` | Set on FreeBoard admin: mutual friends and suggestions on or off, how many mutual friends a suggestion needs, and students the admin hid (created on first use) |
+| `problem_reports` | Problems students reported, their status and the reply (created on first use) |
+| `announcements`, `announcement_seen` | Announcements written on FreeBoard admin, and who got or closed them (created on first use) |
+| `feature_switches` | Parts of FreeBoard paused from FreeBoard admin (created on first use) |
 | `people_hidden` | Suggestions someone removed with ✕ (created on first use) |
 | `pinned_friends` | Each person's pinned friends, in order (created on first use) |
 | `usage_daily` | Daily totals only: requests, app opens and estimated TiDB request units. Shown on the admin site (created on first use) |
@@ -448,6 +457,11 @@ GET    /alerts                                           # friends I want to hea
 PUT    /alerts
 PUT    /alerts/pause
 GET    /alerts/tick                                      # opened once a minute by cron-job.org (see Deployment)
+GET    /reports                                          # my problem reports and the replies
+POST   /reports
+GET    /app-info                                         # paused features, announcements, unread replies
+POST   /news/{id}/close                                  # close an announcement
+GET    /outbox/send                                      # sends notifications the admin site asked for
 ```
 
 ### Timetable

@@ -10,6 +10,7 @@ Parts:
   requests    friend requests waiting for me
   timetables  timetables and period times of me + everyone on my board
   notes       notes I can see, and the views/reactions on my own note
+  app         paused features, announcements, and replies to my problem reports (see news.py)
 Nothing here reveals content; it's only fingerprints of what this user is already allowed to see.
 """
 
@@ -85,7 +86,14 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     except Exception:            # table not created yet
         db.rollback(); pins = []
 
+    try:
+        from .news import fingerprint
+        app = _fp([fingerprint(db, me)])
+    except Exception:            # never lets a problem here stop the rest
+        db.rollback(); app = None
+
     return {
+        "app": app,
         "board": _fp([(c.id, c.owner_user_id, c.other_user_id, c.status, c.nickname) for c in conns if c.status != "pending" or c.owner_user_id == me] + list(profiles) + list(pins)),
         "requests": _fp(requests),
         "timetables": _fp(list(timetables) + list(periods) + extra),

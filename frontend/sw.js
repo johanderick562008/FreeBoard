@@ -75,10 +75,11 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const request = !e.notification.data || e.notification.data.type !== 'free';       // free time opens Live
+  const t = (e.notification.data && e.notification.data.type) || 'request';           // free time and announcements open Live
+  const go = t === 'report' ? ['fb-reports', '/app?reports=1'] : t === 'free' || t === 'news' ? ['fb-live', '/app'] : ['fb-requests', '/app?requests=1'];
   e.waitUntil((async () => {
     const open = (await self.clients.matchAll({ type: 'window' })).find(c => /^\/app(\.html)?$/.test(new URL(c.url).pathname));
-    if (open){ open.postMessage({ type: request ? 'fb-requests' : 'fb-live' }); try { return await open.focus(); } catch (_) {} }
-    return self.clients.openWindow(request ? '/app?requests=1' : '/app');
+    if (open){ open.postMessage({ type: go[0] }); try { return await open.focus(); } catch (_) {} }
+    return self.clients.openWindow(go[1]);
   })());
 });

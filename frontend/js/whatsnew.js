@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-people-known';
+  const UPDATES_VERSION = '2027-01-report';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Report a problem, and get a reply',
+      intro: 'Something not working? Tell me from inside FreeBoard, and see the answer there too.',
+      points: [
+        ['Where', 'Open <b>You</b> and tap <b>Report a problem</b>. Pick what it’s about and describe what happened.'],
+        ['The reply', 'It shows in the same place, and as a notification if you switched those on. You also see when it’s fixed.'],
+        ['What’s sent', 'Your message, your name, phone type, app version, the page you were on and your last error code.'],
+        ['Announcements', 'Important news now shows at the top of <b>Live</b>. Tap <b>✕</b> and it doesn’t come back.'],
+      ],
+    },
     {
       tag: 'New', title: 'People you may know',
       intro: 'Find classmates faster. <b>People</b> now suggests students who share friends with you.',
@@ -134,7 +144,7 @@
         ['Share as link', '<b>Timetable</b> → <b>Share with your class</b>. Name it, like “Section E · Semester 2”, and send it to your class group.'],
         ['Use a class link', 'Open the link and tap <b>Copy into my timetable</b>, or only fill your empty periods. No account yet? Sign in and it’s waiting for you.'],
         ['Tidier My timetable', 'Quick setup, Copy a friend’s and Share now sit in three big buttons. Privacy is one tap below.'],
-        ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas or problems go straight to the developer.'],
+        ['Send a suggestion', '<b>You → Send a suggestion</b>: ideas go straight to the developer.'],
         ['Install in one tap', '<b>You → Install app</b> or the <b>download icon</b> at the top installs FreeBoard straight away in Chrome and Edge. The icon goes away once it’s installed. On iPhone, You → Install app shows the steps.'],
       ],
     },
@@ -434,7 +444,8 @@
         '<b>You → Timetable privacy</b> decides who sees your subjects, and whether you show in mutual friends and suggestions.',
         'Nicknames and groups are private — only you see them.',
         '<b>log out</b> is under your name at the top right.',
-        'Ideas or problems? <b>You → Send a suggestion</b> goes straight to the developer.',
+        'Something not working? <b>You → Report a problem</b>. The reply shows in the same place.',
+        'Got an idea? <b>You → Send a suggestion</b> goes straight to the developer.',
         'Want to leave? <b>You → Delete account</b> erases everything for good. It asks you to type your username first.',
       ],
     },

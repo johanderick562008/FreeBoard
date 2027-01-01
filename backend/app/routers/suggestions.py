@@ -54,7 +54,7 @@ class SuggestionIn(BaseModel):
     reply_ok: bool = False
 
 
-def send_email(category: str, message: str, user: User, reply_ok: bool, when: datetime) -> bool:
+def send_email(category: str, message: str, user: User, reply_ok: bool, when: datetime, note: str = "") -> bool:
     """Emails one suggestion. Returns False (never raises) if email isn't set up or fails."""
     sender = settings.SMTP_USER.strip()
     password = settings.SMTP_PASSWORD.replace(" ", "")
@@ -64,7 +64,7 @@ def send_email(category: str, message: str, user: User, reply_ok: bool, when: da
     icon, label = LABEL[category]
     stamp = when.astimezone(IST).strftime("%-d %b, %-I:%M %p")
     who = f"{user.display_name} (@{user.username})"
-    reply_line = (f"Press Reply to answer {user.display_name} at {user.email}." if reply_ok
+    reply_line = note or (f"Press Reply to answer {user.display_name} at {user.email}." if reply_ok
                   else f"{user.display_name} didn't ask for a reply.")
     msg = EmailMessage()
     msg["Subject"] = f"[FreeBoard] {icon} {label} from @{user.username}"

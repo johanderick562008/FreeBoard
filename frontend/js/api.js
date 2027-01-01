@@ -174,6 +174,10 @@ const Api = {
   stopShare: () => api("/shares/mine", { method: "DELETE" }),
   openShare: (code) => api("/shares/" + encodeURIComponent(code)),
   copyShare: (code, mode) => api("/shares/" + encodeURIComponent(code) + "/copy", { method: "POST", body: JSON.stringify({ mode }) }),
+  sendReport: (area, message, info) => api("/reports", { method: "POST", body: JSON.stringify({ area, message, info }) }),   // You > Report a problem
+  reports: () => api("/reports"),                                                // mine, with the replies
+  appInfo: () => api("/app-info"),                                               // paused features, announcements, waiting replies (news.js)
+  closeNews: (id) => api(`/news/${id}/close`, { method: "POST" }),
   sendSuggestion: (category, message, reply_ok) => api("/suggestions", { method: "POST", body: JSON.stringify({ category, message, reply_ok }) }),
 
   // Notes: a short line above your avatar, gone at midnight

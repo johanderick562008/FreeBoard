@@ -314,7 +314,11 @@ def tick(db: Session = Depends(get_db)):
     """Opened once a minute by cron-job.org."""
     from .status import state
     from .today import IST, today_weekday
-    if today_weekday() is None or state()["maintenance"]:
+    if state()["maintenance"]:
+        return {"ok": True}
+    from .news import send_waiting
+    send_waiting(db)                                        # anything the admin site asked to send
+    if today_weekday() is None:
         return {"ok": True}
     ensure(db)
     at = int(time.time())

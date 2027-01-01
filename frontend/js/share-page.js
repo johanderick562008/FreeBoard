@@ -46,7 +46,7 @@
     if (!code) return gone();
     let d;
     try { d = await call('/shares/' + encodeURIComponent(code)); }
-    catch (e){ if (e.message !== 'maintenance') gone(e.status === 404 ? e.message : "Couldn't open this link. Check your internet and try again."); return; }
+    catch (e){ if (e.message !== 'maintenance') gone(e.status === 404 || e.status === 503 ? e.message : "Couldn't open this link. Check your internet and try again."); return; }
     document.title = d.name + ' · FreeBoard';
     let me = null; try { me = await call('/auth/me'); } catch (_) {}
     const copies = d.copies ? ` · ${d.copies === 1 ? '1 classmate uses it' : d.copies + ' classmates use it'}` : '';

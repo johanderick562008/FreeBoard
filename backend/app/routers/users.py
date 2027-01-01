@@ -7,6 +7,7 @@ from slowapi.util import get_remote_address
 from ..database import get_db
 from ..guard import limit
 from ..models import User, Connection
+from ..switches import MESSAGES
 from ..mutual import hide_suggestion, mutual_friends, short, suggestions
 from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut, AvatarUpdate
 from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup,
@@ -62,6 +63,9 @@ def _finish_signup(request: Request, body: UsernameSetup, db: Session):
         raise HTTPException(status_code=422, detail="Enter your display name.")
     user = db.query(User).filter(User.google_sub == pending["gsub"]).first()   # e.g. a double tap
     if not user:
+        from .status import state
+        if "signup" in state()["paused"]:                   # switched off on the admin site
+            raise HTTPException(status_code=503, detail=MESSAGES["signup"])
         if db.query(User).filter(User.username == body.username).first():
             raise HTTPException(status_code=409, detail="That username is already taken.")
         user = User(google_sub=pending["gsub"], email=pending["email"], username=body.username,

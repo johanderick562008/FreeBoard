@@ -115,7 +115,8 @@ def push_test(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends
 def deliver(db: Session, messages) -> None:
     """Sends [(user_id, message)] to every device those people switched on, and forgets devices the
     browser says are gone."""
-    if not messages:
+    from .status import state
+    if not messages or "push" in state()["paused"]:          # switched off on the admin site
         return
     ids = ",".join(str(int(u)) for u in {m[0] for m in messages})
     devices = {}

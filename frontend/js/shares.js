@@ -26,7 +26,9 @@
   }
 
   /* ------------------------------------------------------------ my link */
+  const paused = () => !!window.fbPausedSheet && window.fbPausedSheet('links');      // switched off on the admin site
   async function openShare(){
+    if (paused()) return;
     const bg = sheet('shMine', 'Share your timetable', '<p class="sh-p">Loading…</p>');
     let share = null;
     try { share = (await Api.myShare()).share; } catch (e) { bg.querySelector('.sh-body').innerHTML = `<p class="fbn-err">${esc(e.message)}</p>`; return; }
@@ -85,6 +87,7 @@
 
   /* ------------------------------------------------------------ paste a link */
   function openPaste(){
+    if (paused()) return;
     const bg = sheet('shPaste', 'Use a class timetable link', `
       <p class="sh-p">Paste the link someone shared, like freeboard-phi.vercel.app/t/k7q2xm</p>
       <input class="sh-in" id="shPasteIn" placeholder="Paste link here" autocomplete="off" inputmode="url">

@@ -3,8 +3,8 @@
 (function(){
   const MAX = 1000;
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const CATS = [['idea', '💡', 'Idea'], ['problem', '🐞', 'Problem'], ['other', '💬', 'Other']];
-  const HINT = { idea: 'What would make FreeBoard better for you?', problem: 'What went wrong? What did you expect?', other: 'Anything you want to tell the developer.' };
+  const CATS = [['idea', '💡', 'Idea'], ['other', '💬', 'Other']];            // problems have their own form: report.js
+  const HINT = { idea: 'What would make FreeBoard better for you?', other: 'Anything you want to tell the developer.' };
   let draft = { category: 'idea', message: '', reply_ok: true };   // kept if the sheet is closed by mistake
 
   function open(){

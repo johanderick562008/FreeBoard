@@ -427,7 +427,8 @@
     mutual: ['Mutual friends are people on your board who are on someone else’s board too. You’ll see them in search, in friend requests and on a friend’s page.', ['Tap <b>mutual friends</b> under a name to see who they are', 'To hide yourself, switch off <b>Show me in mutual friends</b> in <b>You → Timetable privacy</b>'], [['Open People', { go: 'people' }], ['Open privacy', { go: 'privacy' }]]],
     addback: ['After you accept someone, you can ask to see their timetable too.', ['Open the <b>bell</b> and accept their request', 'Tap <b>Add back</b>', 'Later on, use <b>You → Can see mine</b>'], []],
     developer: ['FreeBoard is made by <b>Johan Derick</b>. His portfolio, LinkedIn and GitHub are in <b>You → About the developer</b>.', [], [['About the developer', { go: 'developer' }]]],
-    suggest: ['Send ideas or problems straight to the developer.', [], [['Send a suggestion', { go: 'suggest' }]]],
+    report: ['Tell the developer what went wrong. The reply shows in FreeBoard too.', ['Open <b>You</b> and tap <b>Report a problem</b>', 'Pick what it’s about and describe it', 'Look in the same place for the reply'], [['Report a problem', { go: 'report' }]]],
+    suggest: ['Send ideas straight to the developer.', [], [['Send a suggestion', { go: 'suggest' }]]],
     offline: ['FreeBoard still opens without internet and shows the last timetables it saved on this phone. Changes need internet.', []],
     together: ['<b>Together</b> shows when a whole group is free.', ['Open <b>Together</b>', 'Tick two or more people, or tap a group', 'See every period you share'], [['Open Together', { go: 'together' }]]],
     browse: ['<b>Browse</b> shows who’s free on any day and period.', [], [['Open Browse', { go: 'browse' }]]],
@@ -444,6 +445,7 @@
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
     periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), developer: () => window.fbOpenDeveloper && window.fbOpenDeveloper(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
+    report: () => window.fbOpenReport && window.fbOpenReport(),
     freealert: () => window.fbOpenFriendsFree && window.fbOpenFriendsFree(),
     theme: () => document.getElementById('nlTheme')?.click(), appearance: () => document.getElementById('appearanceBtn')?.click(), about: () => document.getElementById('whatsNewBtn')?.click(),
   };
@@ -481,7 +483,7 @@
     const v = y > .2 ? '#17170c' : '#ffffff'; if (root.style.getPropertyValue('--ak-ink') !== v) root.style.setProperty('--ak-ink', v);
   }
   function open(){
-    if (isOpen()) return;
+    if (isOpen() || (window.fbPausedSheet && window.fbPausedSheet('jd'))) return;
     if (!bg) build(); else if (!log.querySelector('.ak-q')) log.innerHTML = starters();
     document.body.append(bg); document.addEventListener('keydown', onKey); fit();
     if (innerWidth >= 900) input.focus();                       // on a phone, don't cover the questions with the keyboard

@@ -25,6 +25,8 @@ def ensure(conn) -> None:
     conn.execute(text("""CREATE TABLE IF NOT EXISTS app_status (
         id TINYINT PRIMARY KEY, maintenance BOOLEAN NOT NULL DEFAULT FALSE, back_by DATETIME NULL,
         message VARCHAR(200) NULL, bypass VARCHAR(500) NULL, updated_at DATETIME NULL)"""))
+    conn.execute(text("""CREATE TABLE IF NOT EXISTS feature_switches (
+        name VARCHAR(20) PRIMARY KEY, paused BOOLEAN NOT NULL DEFAULT FALSE, updated_at DATETIME NULL)"""))      # see switches.py
 
 
 def _iso(dt):
@@ -32,20 +34,22 @@ def _iso(dt):
 
 
 def state(force: bool = False) -> dict:
-    """{maintenance, back_by, message, bypass:set(ids)}. Never raises: if the database can't
+    """{maintenance, back_by, message, bypass:set(ids), paused:set(names)}. Never raises: if the database can't
     be read, FreeBoard stays open (maintenance must never lock everyone out by accident)."""
     now = time.monotonic()
     if not force and _cache["state"] is not None and now - _cache["at"] < TTL:
         return _cache["state"]
-    st = {"maintenance": False, "back_by": None, "message": None, "bypass": set()}
+    st = {"maintenance": False, "back_by": None, "message": None, "bypass": set(), "paused": set()}
     try:
         from ..guard import _engine
         with _engine().begin() as conn:
             ensure(conn)
             row = conn.execute(text("SELECT maintenance, back_by, message, bypass FROM app_status WHERE id = 1")).first()
+            off = {r[0] for r in conn.execute(text("SELECT name FROM feature_switches WHERE paused"))}
         if row:
             st = {"maintenance": bool(row[0]), "back_by": _iso(row[1]), "message": row[2] or None,
-                  "bypass": {int(x) for x in (row[3] or "").split(",") if x.strip().isdigit()}}
+                  "bypass": {int(x) for x in (row[3] or "").split(",") if x.strip().isdigit()}, "paused": set()}
+        st["paused"] = off
     except Exception:
         import traceback; traceback.print_exc()
     _cache.update(at=now, state=st)

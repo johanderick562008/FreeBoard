@@ -12,14 +12,14 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from . import usage
+from . import switches, usage
 from .config import settings
 from .guard import error_code, log_problem, user_id_of
 from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
-from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts
+from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts, news, reports
 
 # Creates tables if they don't exist yet — schema.sql is the source of truth for
 # production migrations, this is just a dev-convenience fallback.
@@ -66,6 +66,8 @@ app.include_router(account.router)
 app.include_router(subjects.router)
 app.include_router(push.router)
 app.include_router(alerts.router)
+app.include_router(news.router)
+app.include_router(reports.router)
 app.include_router(status_router.router)
 
 
@@ -119,6 +121,10 @@ async def _answer(request: Request, call_next):
         if st["maintenance"] and user_id_of(request) not in st["bypass"]:
             return JSONResponse({"detail": "FreeBoard is under maintenance. Back soon!", "maintenance": True,
                                  **status_router.public(st)}, status_code=503, headers={"Retry-After": "30"})
+        # One part paused from the admin site (Feature switches)
+        part = switches.blocked(st["paused"], request.method, path)
+        if part and user_id_of(request) not in st["bypass"]:
+            return JSONResponse({"detail": switches.MESSAGES[part], "paused": part}, status_code=503, headers={"Retry-After": "60"})
     try:
         response = await call_next(request)
     except Exception as exc:

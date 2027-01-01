@@ -7,6 +7,7 @@
   let data = null;            // { mine, notes:[{id,user_id,text,created_at,my_reaction}], reactions:[] }
   let lastFetch = 0, fetching = false, lastLive = { free: [], busy: [] };
   const seenSent = new Set();
+  const off = () => !!window.fbPaused && window.fbPaused('notes');      // paused on the admin site (news.js)
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const reactions = () => (data && data.reactions) || ['👍','❤️','😂','😮','😢','🔥'];
   const friend = (id) => (typeof board !== 'undefined' && board.find(x => x.id === id)) || null;
@@ -24,6 +25,7 @@
   // ---------------------------------------------------------------- data
   async function refresh(force){
     if (typeof me === 'undefined' || !me || fetching) return;
+    if (off()){ data = null; lastFetch = 0; return decorate(); }
     if (!force && Date.now() - lastFetch < 15000) return;
     fetching = true;
     try { data = await Api.notes(); lastFetch = Date.now(); decorate(); }
@@ -96,14 +98,14 @@
 
   function decorate(){
     const r = row();
-    if (!r || !data || typeof me === 'undefined' || !me) return;
+    if (!r || (!data && !off()) || typeof me === 'undefined' || !me) return;
     r.querySelectorAll('.fbn-me, .fbn-extra').forEach(n => n.remove());
     r.querySelectorAll('.fbn-nb, .fbn-chip, .fbn-myr').forEach(n => n.remove());
     r.hidden = false;
     r.classList.add('fbn-on');
 
     // other people's notes, newest first, right after mine
-    const notes = [...data.notes].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    const notes = off() ? [] : [...data.notes].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     notes.forEach(n => {
       let b = r.querySelector(`.nl-story[data-uid="${n.user_id}"]`);
       if (!b){
@@ -120,19 +122,19 @@
     });
 
     // me first
-    const m = data.mine;
+    const m = off() ? null : data.mine;
     const meBtn = document.createElement('button');
     meBtn.type = 'button'; meBtn.className = 'nl-story fbn-me';
-    meBtn.setAttribute('aria-label', m ? 'Your note: ' + m.text : 'Leave a note');
+    meBtn.setAttribute('aria-label', m ? 'Your note: ' + m.text : off() ? 'Notes are paused' : 'Leave a note');
     meBtn.innerHTML = `<span class="nl-ring">${avatarHTML(me, 58)}${m ? '' : '<span class="fbn-plus">+</span>'}</span><small>Your note</small>`;
-    meBtn.prepend(bubble(m ? m.text : 'Leave a note…', m ? '' : 'add'));
+    meBtn.prepend(bubble(m ? m.text : off() ? 'Notes paused' : 'Leave a note…', m ? '' : 'add'));
     if (m && m.reactions.length){
       const chip = document.createElement('span');
       chip.className = 'fbn-chip';
       chip.textContent = [...new Set(m.reactions.map(x => x.emoji))].slice(0, 3).join('') + ' ' + m.reactions.length;
       meBtn.querySelector('.nl-ring').append(chip);
     }
-    meBtn.onclick = () => (data.mine ? openMine() : openCompose());
+    meBtn.onclick = () => off() ? window.fbPausedSheet('notes') : (data.mine ? openMine() : openCompose());
     r.prepend(meBtn);
   }
 

@@ -40,6 +40,7 @@
         if (changed.size) await apply(changed);
       }
       if (s) last = s;
+      if (s && window.fbAppInfo) window.fbAppInfo(s.app);          // announcements and paused features (news.js)
     } catch (e) {
       if (/isn.t available/i.test(e.message)) stopped = true;      // backend without /sync yet
     } finally {

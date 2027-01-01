@@ -7,6 +7,7 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
+    { id: 'report-2027-01', target: '[data-go=report]', title: 'Something not working?', text: 'Report it here. The reply shows in the same place.' },
     { id: 'people-known-2027-01', target: '#sgRow .sg-h', title: 'People you may know', text: 'Students who share friends with you. Add them, or tap ✕ to remove one.' },
     { id: 'mutual-2027-01', target: '#mfDetail .mf', title: 'Mutual friends', text: 'People on your board who are on theirs too. Tap to see who.' },
     { id: 'developer-2027-01', target: '[data-go=developer]', title: 'Who made FreeBoard?', text: 'Tap here for the developer’s portfolio, LinkedIn and GitHub.' },
@@ -22,7 +23,7 @@
     { id: 'extra-class-2026-12', target: '#ftCard .td-pill[data-open=busy]', title: 'Extra class?', text: 'Free period got a class today? Show your friends you’re busy.' },
     { id: 'share-link-2026-12', target: '#mtMenu [data-mt=share]', title: 'Share with your class', text: 'Send your class a link. Classmates copy your timetable in one tap.' },
     { id: 'class-link-2026-12', target: '#mtMenu [data-mt=paste]', title: 'Got a class link?', text: 'Paste the link your class shared to copy that timetable.' },
-    { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send suggestions or problems straight to the developer.' },
+    { id: 'suggest-2026-12',    target: '[data-go=suggest]',        title: 'Got an idea?',        text: 'Send it straight to the developer.' },
     { id: 'free-today-2026-12', target: '#ftOpen', title: 'Class cancelled?', text: 'Tap here to show your friends you’re free. It resets at midnight.' },
     { id: 'quick-setup-2026-12', target: '#mtMenu [data-mt=quick]', title: 'Quick setup', text: 'Tap only your free periods. Everything else becomes “Class” in one tap.' },
     { id: 'gest-peek-2026-12',  target: '#nlStories .nl-story[data-uid]', title: 'Hold to peek',  text: 'Press and hold a friend’s circle to see their whole day. Double-tap a note to send ❤️.' },
