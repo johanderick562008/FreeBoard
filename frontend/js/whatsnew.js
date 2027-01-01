@@ -6,11 +6,20 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-developer';
+  const UPDATES_VERSION = '2027-01-mutual';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Mutual friends, and Add back',
+      intro: 'See who you both know before you add or accept someone, and add them back in one tap.',
+      points: [
+        ['Mutual friends', 'They show under a name in search, in friend requests and on a friend’s page. Tap the line to see who they are. You only see people already on your board.'],
+        ['Add back', 'After you accept a request, tap <b>Add back</b> to ask to see their timetable too. Tap <b>Requested</b> to unsend it.'],
+        ['Your choice', 'Don’t want to appear in other people’s mutual friends? Switch off <b>Show me in mutual friends</b> in <b>You → Timetable privacy</b>.'],
+      ],
+    },
     {
       tag: 'New', title: 'About the developer',
       intro: 'See who made FreeBoard, and open his portfolio, LinkedIn and GitHub.',
@@ -185,7 +194,7 @@
     },
     {
       tag: 'New', title: 'Board counts',
-      intro: 'Under your name you’ll now see two counts. Tap either one to see the list. <b>Only you can see them</b>, nobody else.',
+      intro: 'Under your name you’ll now see two counts. Tap either one to see the list. <b>Only you can see these lists</b>, nobody else.',
       points: [
         ['On my board', 'People whose timetable you can see. Remove anyone from here.'],
         ['Can see mine', 'People who can see your timetable. Tap <b>Add back</b> to see theirs too, or <b>Remove</b> to stop them seeing yours. They aren’t told.'],
@@ -344,6 +353,7 @@
       steps: [
         'Tap someone’s card to see their whole week.',
         'Tap <b>⋮</b> on a card for the options below.',
+        'Tap <b>mutual friends</b> under a name to see who you both know.',
         '<b>Pin</b> keeps them first in People, Live and Browse. <b>Unpin</b> undoes it.',
         '<b>Edit</b> gives them a nickname only you can see (e.g. “Cap” for Steve).',
         '<b>Delete</b> removes them from your board, after you confirm.',
@@ -410,6 +420,7 @@
       text: '',
       steps: [
         'Only people you have <b>accepted</b> can see your timetable.',
+        '<b>You → Timetable privacy</b> decides who sees your subjects, and whether you show in mutual friends.',
         'Nicknames and groups are private — only you see them.',
         '<b>log out</b> is under your name at the top right.',
         'Ideas or problems? <b>You → Send a suggestion</b> goes straight to the developer.',

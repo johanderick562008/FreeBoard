@@ -1,0 +1,25 @@
+/* Mutual friends and Add back (Jan 2027) */
+.mf{display:flex;align-items:center;gap:7px;margin:3px 0 -4px;padding:4px 0;border:0;background:none;color:var(--paper);font:600 12.5px/1.3 var(--font-body);text-align:left;cursor:pointer}
+.mf b{font-weight:600}
+.mf:hover b{text-decoration:underline;text-underline-offset:3px}
+.mf:focus-visible{outline:2px solid var(--free);outline-offset:2px;border-radius:6px}
+.mf-av{display:inline-flex;flex:none}
+.mf-av > *{margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px var(--panel)}
+.mf-av > :first-child{margin-left:0}
+#mfDetail .mf{margin:0 0 10px;font-size:13.5px}
+.row-who > span:last-child{min-width:0}
+#searchResults .search-row{gap:10px}
+#searchResults .btn,#requestsList .btn{white-space:nowrap;flex:none}
+.mf-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line-soft)}
+.mf-row:first-child{border-top:0}
+.mf-row span:last-child{min-width:0}
+.mf-row b{display:block;font-size:15px;font-weight:600;color:var(--paper);overflow-wrap:anywhere}
+.mf-row small{font-size:12.5px;color:var(--mint);overflow-wrap:anywhere}
+.mf-sk{display:block;height:40px;margin:11px 0;border-radius:12px}
+.mf-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--paper-dim)}
+.ab-ok{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--free)}
+.ab-ok svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ab-row{display:flex;align-items:center;gap:10px;min-width:0}
+.ab-row small{font-size:12.5px;line-height:1.35;color:var(--paper-dim);overflow-wrap:anywhere}
+.pv-mut{margin:4px 0 14px}
+#unsendModalBg{z-index:90}

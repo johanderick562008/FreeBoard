@@ -7,6 +7,7 @@ from slowapi.util import get_remote_address
 from ..database import get_db
 from ..guard import limit
 from ..models import User, Connection
+from ..mutual import mutual_friends, short
 from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut, AvatarUpdate
 from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup,
                         create_access_token, set_session_cookie, clear_signup_cookie)
@@ -120,11 +121,18 @@ def search_users(request: Request,q: str,db: Session = Depends(get_db),user: Use
         ).all()
         mine = {r.other_user_id: r.status for r in rows}
     status_word = {"pending": "requested", "accepted": "accepted"}
+    mutual = mutual_friends(db, user.id, [u.id for u in results])
     return [
         {"id": u.id, "username": u.username, "display_name": u.display_name, "avatar_url": u.avatar_url,
-         "request_status": status_word.get(mine.get(u.id), "none")}
+         "request_status": status_word.get(mine.get(u.id), "none"), "mutual": short(mutual.get(u.id, []))}
         for u in results
     ]
+
+
+@router.get("/mutual/{other_user_id}", dependencies=[Depends(limit("mutual", 60, 60))])
+def list_mutual(other_user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Everyone on my board who is also on theirs (see mutual.py for who is left out)."""
+    return mutual_friends(db, user.id, [other_user_id]).get(other_user_id, [])
 
 
 @router.post("/connections/{other_user_id}", dependencies=[Depends(limit("friend_request", 30, 600))])
@@ -244,9 +252,16 @@ def list_incoming_requests(db: Session = Depends(get_db), user: User = Depends(g
     rows = db.query(Connection).filter_by(other_user_id=user.id, status="pending").all()
     if not rows:
         return []
-    users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_([r.owner_user_id for r in rows])).all()}
+    senders = [r.owner_user_id for r in rows]
+    users_by_id = {u.id: u for u in db.query(User).filter(User.id.in_(senders)).all()}
+    # where MY request to each of them stands, for the "Add back" button after accepting
+    mine = dict(db.query(Connection.other_user_id, Connection.status).filter(
+        Connection.owner_user_id == user.id, Connection.other_user_id.in_(senders)).all())
+    word = {"pending": "requested", "accepted": "accepted"}
+    mutual = mutual_friends(db, user.id, senders)
     return [
-        {"request_id": r.id, "user": UserOut.model_validate(users_by_id[r.owner_user_id])}
+        {"request_id": r.id, "user": UserOut.model_validate(users_by_id[r.owner_user_id]),
+         "my_request": word.get(mine.get(r.owner_user_id), "none"), "mutual": short(mutual.get(r.owner_user_id, []))}
         for r in rows if r.owner_user_id in users_by_id
     ]
 

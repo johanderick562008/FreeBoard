@@ -45,7 +45,7 @@ function buildNetModal(){
         <button type="button" role="tab" data-tab="seeme"></button>
       </div>
       <input class="search-box net-search" id="netSearch" placeholder="Search" autocomplete="off">
-      <div class="net-privacy">${NET_LOCK}<span>Private. Only you can see these lists and counts. Nobody else, not even people on them.</span></div>
+      <div class="net-privacy">${NET_LOCK}<span>Private. Nobody else can see these lists or counts. Friends you share with someone can show as mutual friends, unless you switch that off in <b>You → Timetable privacy</b>.</span></div>
       <div class="net-list" id="netList"></div>
     </div>`;
   document.body.appendChild(bg);

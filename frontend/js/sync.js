@@ -54,6 +54,7 @@
       try { await refreshBoard(); } catch (e) { return; }
       if (selectedPersonId && !board.some(p => p.id === selectedPersonId)) selectedPersonId = null;   // they removed you
       try { renderPeopleGrid(); } catch (e) {}
+      try { drawRequests(); } catch (e) {}                          // someone I added back accepted
       if (typeof renderGroupBars === 'function') try { renderGroupBars(); } catch (e) {}
       if (typeof renderNetStats === 'function') try { renderNetStats(); } catch (e) {}
     }

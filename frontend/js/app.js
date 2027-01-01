@@ -570,7 +570,7 @@ function wirePeople(){
       };
       results.innerHTML = users.map(u=>`
         <div class="search-row">
-          <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(u, 32) : ''}<span>${escName(u.display_name)} <span style="color:var(--mint)">@${u.username}</span></span></span>
+          <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(u, 32) : ''}<span>${escName(u.display_name)} <span style="color:var(--mint)">@${escName(u.username)}</span>${mutualLine(u.mutual, u)}</span></span>
           ${requestButton(u)}
         </div>`).join('') || '<div class="empty-note">No matches.</div>';
       results._users = users;
@@ -581,11 +581,13 @@ function wirePeople(){
 }
 
 // ---- Send request / Requested (tap to unsend) / Accepted -------------------
-function sendButton(u){ return `<button class="btn primary" data-send="${u.id}">Send request</button>`; }
+function sendButton(u){ return `<button class="btn primary" data-send="${u.id}">${u.add_back ? 'Add back' : 'Send request'}</button>`; }
+const mutualLine = (m, u) => typeof window.fbMutualLine === 'function' ? window.fbMutualLine(m, u) : '';   // mutual.js
 function requestedButton(u){
   return `<button class="btn ghost req-state requested" data-unsend="${u.id}" title="Tap to unsend">Requested</button>`;
 }
 function setRequestButton(btn, u){
+  if (u.add_back) return drawRequests();          // a request I just accepted: its words change too
   const html = u.request_status === 'accepted'
     ? `<button class="btn ghost req-state accepted" disabled>✓ Accepted</button>`
     : u.request_status === 'requested' ? requestedButton(u) : sendButton(u);
@@ -644,15 +646,36 @@ function wireUnsendModal(){
   };
 }
 
+let incoming = [];        // waiting on me
+let justAccepted = [];    // accepted since the bell was opened: they stay, with "Add back" (like Instagram)
+window.fbClearAccepted = () => { justAccepted = []; drawRequests(); };
 async function loadIncomingRequests(){
+  incoming = await Api.incomingRequests();
+  drawRequests();
+}
+function acceptedRow(u){
+  if (board.some(p => p.id === u.id)) u.request_status = 'accepted';
+  const name = escName(u.display_name);
+  const act = u.request_status === 'accepted' ? ''
+    : `<span class="ab-row">${u.request_status === 'requested' ? requestedButton(u) : sendButton(u)}<small>${u.request_status === 'requested' ? `Waiting for ${name} to accept` : `See ${name}’s timetable too`}</small></span>`;
+  return `
+    <div class="search-row req-done">
+      <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(u, 32) : ''}<span>${name} <span style="color:var(--mint)">@${escName(u.username)}</span> can now see your timetable
+        <span class="ab-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${u.request_status === 'accepted' ? 'You’re on each other’s board' : 'Request accepted'}</span></span></span>
+      ${act}
+    </div>`;
+}
+function drawRequests(){
   const block = document.getElementById('requestsBlock');
   const list = document.getElementById('requestsList');
-  const requests = await Api.incomingRequests();
-  if (!requests.length){ block.style.display = 'none'; list.innerHTML=''; return; }
+  const requests = incoming;
+  justAccepted = justAccepted.filter(u => !requests.some(r => r.user.id === u.id));
+  if (!requests.length && !justAccepted.length){ block.style.display = 'none'; list.innerHTML=''; return; }
   block.style.display = '';
-  list.innerHTML = requests.map(r=>`
+  list._users = justAccepted;
+  list.innerHTML = justAccepted.map(acceptedRow).join('') + requests.map(r=>`
     <div class="search-row">
-      <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(r.user, 32) : ''}<span>${escName(r.user.display_name)} <span style="color:var(--mint)">@${r.user.username}</span> wants to add you</span></span>
+      <span class="row-who">${typeof avatarHTML === 'function' ? avatarHTML(r.user, 32) : ''}<span>${escName(r.user.display_name)} <span style="color:var(--mint)">@${escName(r.user.username)}</span> wants to add you${mutualLine(r.mutual, r.user)}</span></span>
       <span style="display:flex;gap:6px;">
         <button class="btn primary" data-accept="${r.request_id}">Accept</button>
         <button class="btn ghost" data-decline="${r.request_id}">Decline</button>
@@ -660,9 +683,14 @@ async function loadIncomingRequests(){
     </div>`).join('');
   list.querySelectorAll('button[data-accept]').forEach(btn=>{
     btn.onclick = async ()=>{
-      await Api.acceptRequest(parseInt(btn.dataset.accept));
-      showToast('Request accepted');
-      await loadIncomingRequests();
+      const r = requests.find(x => x.request_id === parseInt(btn.dataset.accept));
+      btn.disabled = true;
+      try { await Api.acceptRequest(r.request_id); }
+      catch(e){ showToast(e.message); loadIncomingRequests().catch(() => {}); return; }   // they took it back meanwhile
+      incoming = incoming.filter(x => x !== r);
+      justAccepted.unshift({ ...r.user, add_back: true, request_status: r.my_request || 'none' });
+      drawRequests();
+      loadIncomingRequests().catch(() => {});
       if (typeof loadNetwork === 'function') loadNetwork();   // they can now see my timetable
     };
   });
@@ -673,6 +701,7 @@ async function loadIncomingRequests(){
       await loadIncomingRequests();
     };
   });
+  wireRequestButtons(list);
 }
 
 // Friends only. My own timetable is in the Timetable tab (my-timetable.js).

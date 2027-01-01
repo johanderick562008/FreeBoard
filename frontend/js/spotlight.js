@@ -7,6 +7,7 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
+    { id: 'mutual-2027-01', target: '#mfDetail .mf', title: 'Mutual friends', text: 'People on your board who are on theirs too. Tap to see who.' },
     { id: 'developer-2027-01', target: '[data-go=developer]', title: 'Who made FreeBoard?', text: 'Tap here for the developer’s portfolio, LinkedIn and GitHub.' },
     { id: 'friends-free-2026-12', target: '#nlBell', title: 'Know when friends are free', text: 'Tap the bell and choose friends. You get a notification when their free time starts.' },
     { id: 'card-menu-2026-12', target: '#peopleGrid [data-more]', title: 'Pin, edit, delete', text: 'They’re all under the three dots now. Pin keeps a friend first in every list.' },

@@ -92,6 +92,7 @@
   reqBg.querySelector('.modal-close').onclick = closeReq;
   reqBg.addEventListener('click', (e) => { if (e.target === reqBg) closeReq(); });
   function openRequests(){
+    if (!reqBg.classList.contains('show') && typeof window.fbClearAccepted === 'function') window.fbClearAccepted();
     reqBg.classList.add('show');
     if (typeof loadIncomingRequests === 'function') loadIncomingRequests().catch(() => {});
   }
@@ -109,12 +110,12 @@
 
   function syncRequests(){
     const list = document.getElementById('requestsList');
-    const rows = list ? list.querySelectorAll('.search-row') : [];
+    const rows = list ? list.querySelectorAll('.search-row:not(.req-done)') : [];
     const n = rows.length;
     const badge = document.getElementById('nlBellBadge');
     badge.hidden = n === 0; badge.textContent = n > 9 ? '9+' : String(n);
     document.getElementById('nlBell').setAttribute('aria-label', n ? `Notifications, ${n} friend request${n > 1 ? 's' : ''} waiting` : 'Notifications');
-    document.getElementById('nlReqEmpty').hidden = n > 0;
+    document.getElementById('nlReqEmpty').hidden = !!(list && list.children.length);
     strip.hidden = n === 0;
     if (n){
       const names = [...rows].map(r => r.querySelector('.row-who > span:last-child')?.childNodes[0]?.textContent?.trim()).filter(Boolean);
@@ -209,7 +210,7 @@
         <button type="button" data-go="timetable">${svg('grid')}<span><b>My timetable</b><small>See, edit, copy or share your week</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="share">${svg('link')}<span><b>Share my timetable</b><small>Send your class a link to copy it</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="periods">${svg('clock')}<span><b>Period times</b><small>When each period starts and ends</small></span>${svg('chev', 'nl-ico sm')}</button>
-        <button type="button" data-go="privacy">${svg('lock')}<span><b>Timetable privacy</b><small>Who can see your subjects</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="privacy">${svg('lock')}<span><b>Timetable privacy</b><small>Your subjects and mutual friends</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="appearance">${svg('palette')}<span><b>Appearance</b><small>Themes, Doomsday Edition, font, text size, layout</small></span>${svg('chev', 'nl-ico sm')}</button>
         ${innerWidth < 900 && window.fbGestures ? `<button type="button" data-go="gestures" role="switch" aria-checked="${window.fbGestures.get()}">
           <svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>

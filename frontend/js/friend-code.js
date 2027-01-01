@@ -101,7 +101,7 @@
   function personCard(info, code){
     const u = info.user, mutual = info.mutual;
     const meta = [`@${esc(u.username)}`];
-    if (mutual) meta.push(`${mutual} friend${mutual === 1 ? '' : 's'} in common`);
+    if (mutual) meta.push(`${mutual} mutual friend${mutual === 1 ? '' : 's'}`);
     const btn = info.status === 'self' ? `<span class="fc-state">That's you</span>`
       : info.status === 'friends' ? `<span class="fc-state ok">✓ Friends</span>`
       : `<button type="button" class="fc-add" data-code="${esc(code)}">Add</button>`;

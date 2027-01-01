@@ -423,6 +423,8 @@
     notes: ['A note is a short line above your avatar. It’s gone at midnight.', ['Open <b>Live</b>', 'Tap your own circle at the top', 'Type it and choose who sees it'], [['Open Live', { go: 'live' }]]],
     theme: ['Tap the palette icon at the top to switch themes in one tap.', [], [['Change theme', { go: 'theme' }], ['More looks and fonts', { go: 'appearance' }]]],
     install: ['Add FreeBoard to your home screen and it opens like an app.', [], [['Install FreeBoard', { go: 'install' }]]],
+    mutual: ['Mutual friends are people on your board who are on someone else’s board too. You’ll see them in search, in friend requests and on a friend’s page.', ['Tap <b>mutual friends</b> under a name to see who they are', 'To hide yourself, switch off <b>Show me in mutual friends</b> in <b>You → Timetable privacy</b>'], [['Open People', { go: 'people' }], ['Open privacy', { go: 'privacy' }]]],
+    addback: ['After you accept someone, you can ask to see their timetable too.', ['Open the <b>bell</b> and accept their request', 'Tap <b>Add back</b>', 'Later on, use <b>You → Can see mine</b>'], []],
     developer: ['FreeBoard is made by <b>Johan Derick</b>. His portfolio, LinkedIn and GitHub are in <b>You → About the developer</b>.', [], [['About the developer', { go: 'developer' }]]],
     suggest: ['Send ideas or problems straight to the developer.', [], [['Send a suggestion', { go: 'suggest' }]]],
     offline: ['FreeBoard still opens without internet and shows the last timetables it saved on this phone. Changes need internet.', []],

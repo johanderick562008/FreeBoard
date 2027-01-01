@@ -8,7 +8,7 @@
   let state = null;
   const hiddenBy = new Set();          // people whose subjects are hidden from me
 
-  async function load(){ try { state = await Api.privacy(); } catch (e) { state = state || { show_subjects: 'everyone', close_friends: 0 }; } return state; }
+  async function load(){ try { state = await Api.privacy(); } catch (e) { state = state || { show_subjects: 'everyone', close_friends: 0, show_mutual: true }; } return state; }
 
   // remember who hides subjects from me, to explain the "Busy" cells
   const baseGet = Api.getTimetable;
@@ -20,7 +20,7 @@
 
   async function open(){
     await load();
-    let mode = state.show_subjects;
+    let mode = state.show_subjects, mutual = state.show_mutual !== false;
     let week = [];
     try { week = await baseGet(me.id); } catch (_) {}
     const sample = (() => {            // a few periods from my week for the preview
@@ -29,11 +29,12 @@
       return (byDay[d] || []).sort((a, b) => a.slot_index - b.slot_index).slice(0, 4);
     })();
     const bg = document.createElement('div'); bg.className = 'fbn-bg';
-    bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-label="Who can see my subjects"><div class="fbn-grab"></div>
+    bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-label="Timetable privacy"><div class="fbn-grab"></div>
       <h3 class="ft-h">Who can see my subjects?</h3>
       <p class="ft-p">Your free periods always show, so Live and Free Together keep working. Hidden subjects show as “Busy”.</p>
       <div id="pvOpts"></div>
       <div id="pvPrev"></div>
+      <div class="fbp-push pv-mut"><span class="fbp-txt"><b id="pvM">Show me in mutual friends</b><small id="pvMs">When a friend looks up someone you both know, they can see your name. Off hides you everywhere</small></span><button type="button" class="fbp-sw" id="pvMut" role="switch" aria-checked="${mutual}" aria-labelledby="pvM" aria-describedby="pvMs"><i></i></button></div>
       <p class="fbn-err" role="alert"></p>
       <button type="button" class="fbn-btn" id="pvSave">Save</button></div>`;
     document.body.append(bg);
@@ -59,11 +60,13 @@
         <div class="pv-cells">${sample.map(r => `<span class="${r.is_free ? 'f' : ''}">${esc(r.is_free ? 'Free' : hide ? 'Busy' : r.label)}</span>`).join('')}</div>` : '';
     }
     render();
+    bg.querySelector('#pvMut').onclick = (e) => { mutual = !mutual; e.currentTarget.setAttribute('aria-checked', mutual); };
     bg.querySelector('#pvSave').onclick = async (e) => {
       e.target.disabled = true;
       try {
-        state = await Api.setPrivacy(mode); close();
-        toast(mode === 'everyone' ? 'Your subjects are visible again' : mode === 'close' ? 'Only close friends see your subjects' : 'Friends now see only Free or Busy');
+        const only = mode === state.show_subjects && mutual !== (state.show_mutual !== false);
+        state = await Api.setPrivacy(mode, mutual); close();
+        toast(only ? (mutual ? 'You show in mutual friends again' : 'You’re hidden from mutual friends') : mode === 'everyone' ? 'Your subjects are visible again' : mode === 'close' ? 'Only close friends see your subjects' : 'Friends now see only Free or Busy');
         redrawLine();
       } catch (x) { err.textContent = x.message; e.target.disabled = false; }
     };

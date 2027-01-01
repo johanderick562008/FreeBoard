@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..guard import limit
 from ..models import Connection, User
+from ..mutual import mutual_friends
 from ..schemas import UserOut
 from ..security import get_current_user
 
@@ -88,10 +89,8 @@ def _status(db: Session, me_id: int, other_id: int) -> str:
 @router.get("/code/{code}", dependencies=[Depends(limit("friend_code_look", 60, 600))])
 def look_up(code: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     owner = _owner(db, code)
-    mine = {r[0] for r in db.query(Connection.other_user_id).filter_by(owner_user_id=user.id, status="accepted")}
-    theirs = {r[0] for r in db.query(Connection.other_user_id).filter_by(owner_user_id=owner.id, status="accepted")}
     return {"user": UserOut.model_validate(owner).model_dump(),
-            "mutual": len((mine & theirs) - {user.id, owner.id}),
+            "mutual": len(mutual_friends(db, user.id, [owner.id]).get(owner.id, [])),
             "status": _status(db, user.id, owner.id)}
 
 

@@ -5,10 +5,11 @@ show_subjects:
   close     only my Close friends (the list from Notes) see class names; others see "Busy"
   nobody    everyone sees "Free" or "Busy" only
 Free periods are always visible, so Live, Browse and Free Together keep working.
+show_mutual: whether I appear in other people's mutual friends (mutual.py). On by default.
 Table privacy_settings is created on first use.
 """
 
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..guard import limit
 from ..models import User
+from ..mutual import set_shown, shows_me
 from ..security import get_current_user
 
 router = APIRouter(prefix="/privacy", tags=["privacy"])
@@ -60,12 +62,13 @@ def mode_of(db: Session, uid: int) -> str:
 
 class PrivacyIn(BaseModel):
     show_subjects: Literal["everyone", "close", "nobody"]
+    show_mutual: Optional[bool] = None          # left out by older copies of the app: no change
 
 
 @router.get("")
 def get_privacy(user: User = Depends(get_current_user), db: Session = Depends(_db)):
     close = db.execute(text("SELECT COUNT(*) FROM close_friends WHERE owner_id = :u"), {"u": user.id}).scalar() or 0
-    return {"show_subjects": mode_of(db, user.id), "close_friends": int(close)}
+    return {"show_subjects": mode_of(db, user.id), "close_friends": int(close), "show_mutual": shows_me(db, user.id)}
 
 
 @router.put("", dependencies=[Depends(limit("privacy", 20, 60))])
@@ -76,4 +79,6 @@ def set_privacy(body: PrivacyIn, user: User = Depends(get_current_user), db: Ses
         db.execute(text("""INSERT INTO privacy_settings (user_id, show_subjects) VALUES (:u, :m)
                            ON DUPLICATE KEY UPDATE show_subjects = :m"""), {"u": user.id, "m": body.show_subjects})
     db.commit()
+    if body.show_mutual is not None:
+        set_shown(db, user.id, body.show_mutual)
     return get_privacy(user, db)
