@@ -25,6 +25,7 @@
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.3 5l-2.6 14"/>',
     bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   };
@@ -218,6 +219,7 @@
         <button type="button" data-go="install">${svg('phone')}<span><b>Install app</b><small>Open FreeBoard like an app, in one tap</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="suggest">${svg('bulb')}<span><b>Send a suggestion</b><small>Ideas, problems, anything. Goes to the developer</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="about">${svg('info')}<span><b>Guide &amp; what’s new</b><small>How to use FreeBoard</small></span>${svg('chev', 'nl-ico sm')}</button>
+        <button type="button" data-go="developer">${svg('code')}<span><b>About the developer</b><small>Portfolio, LinkedIn and GitHub</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="delete" class="nl-danger">${svg('trash')}<span><b>Delete account</b><small>Erase your FreeBoard account forever</small></span></button>
         <button type="button" data-go="logout" class="nl-danger">${svg('logout')}<span><b>Log out</b></span></button>
       </div>`;
@@ -243,6 +245,7 @@
       else if (g === 'delete') window.fbOpenDeleteAccount && window.fbOpenDeleteAccount();
       else if (g === 'share') window.fbOpenShare && window.fbOpenShare();
       else if (g === 'suggest') window.fbOpenSuggest && window.fbOpenSuggest();
+      else if (g === 'developer') window.fbOpenDeveloper && window.fbOpenDeveloper();
       else if (g === 'about') document.getElementById('whatsNewBtn')?.click();
       else if (g === 'logout') openLogoutModal();
     });
