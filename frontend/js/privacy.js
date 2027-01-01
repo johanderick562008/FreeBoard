@@ -34,7 +34,7 @@
       <p class="ft-p">Your free periods always show, so Live and Free Together keep working. Hidden subjects show as “Busy”.</p>
       <div id="pvOpts"></div>
       <div id="pvPrev"></div>
-      <div class="fbp-push pv-mut"><span class="fbp-txt"><b id="pvM">Show me in mutual friends</b><small id="pvMs">When a friend looks up someone you both know, they can see your name. Off hides you everywhere</small></span><button type="button" class="fbp-sw" id="pvMut" role="switch" aria-checked="${mutual}" aria-labelledby="pvM" aria-describedby="pvMs"><i></i></button></div>
+      <div class="fbp-push pv-mut"><span class="fbp-txt"><b id="pvM">Show me in mutual friends</b><small id="pvMs">When a friend looks up someone you both know, they can see your name. Off also stops FreeBoard suggesting you to people</small></span><button type="button" class="fbp-sw" id="pvMut" role="switch" aria-checked="${mutual}" aria-labelledby="pvM" aria-describedby="pvMs"><i></i></button></div>
       <p class="fbn-err" role="alert"></p>
       <button type="button" class="fbn-btn" id="pvSave">Save</button></div>`;
     document.body.append(bg);

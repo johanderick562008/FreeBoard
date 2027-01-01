@@ -581,12 +581,13 @@ function wirePeople(){
 }
 
 // ---- Send request / Requested (tap to unsend) / Accepted -------------------
-function sendButton(u){ return `<button class="btn primary" data-send="${u.id}">${u.add_back ? 'Add back' : 'Send request'}</button>`; }
+function sendButton(u){ return `<button class="btn primary" data-send="${u.id}">${u.add_back ? 'Add back' : u.redraw ? 'Add' : 'Send request'}</button>`; }
 const mutualLine = (m, u) => typeof window.fbMutualLine === 'function' ? window.fbMutualLine(m, u) : '';   // mutual.js
 function requestedButton(u){
   return `<button class="btn ghost req-state requested" data-unsend="${u.id}" title="Tap to unsend">Requested</button>`;
 }
 function setRequestButton(btn, u){
+  if (u.redraw) return u.redraw();                // People you may know (people-known.js)
   if (u.add_back) return drawRequests();          // a request I just accepted: its words change too
   const html = u.request_status === 'accepted'
     ? `<button class="btn ghost req-state accepted" disabled>✓ Accepted</button>`

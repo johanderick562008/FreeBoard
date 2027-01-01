@@ -58,6 +58,7 @@ students open FreeBoard and see the answer instantly.
 - Search people by name or username and send a request.
 - Buttons show **Send request → Requested → ✓ Accepted**, and a pending request can be **unsent**.
 - Accept or decline incoming requests. After accepting, **Add back** sends your own request without leaving the bell.
+- **People you may know**: students who share at least 2 friends with you, most first. Remove one with ✕. The same opt-out as mutual friends stops you being suggested.
 - **Mutual friends** in search, requests and a friend's page: only people already on your board are shown, and anyone can opt out in You → Timetable privacy.
 - **Notifications for new requests**, even when FreeBoard is closed: a switch in the bell, off by default and separate for each device.
 - **When friends are free:** choose friends privately and get a notification when their free time starts or their class gets cancelled, optionally only when you're free too.
@@ -256,6 +257,7 @@ FreeBoard/
 | `board_group_members` | Who is in each group |
 | `push_subscriptions` | Devices that switched on notifications (created on first use) |
 | `mutual_hidden` | People who switched off "Show me in mutual friends" (created on first use) |
+| `people_hidden` | Suggestions someone removed with ✕ (created on first use) |
 | `pinned_friends` | Each person's pinned friends, in order (created on first use) |
 | `usage_daily` | Daily totals only: requests, app opens and estimated TiDB request units. Shown on the admin site (created on first use) |
 | `free_alerts`, `free_alert_settings`, `free_alert_sent`, `free_alert_tick` | Who wants to hear when which friends are free, their options, and what was already sent (created on first use) |

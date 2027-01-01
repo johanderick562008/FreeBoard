@@ -1,0 +1,25 @@
+/* People you may know (Jan 2027): a row below my friends, and the full list */
+.sg{margin:22px 0 8px}
+.sg[hidden]{display:none}
+.sg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sg-h h3{margin:0;font:600 16px var(--font-display);color:var(--paper)}
+.sg-all{border:0;background:none;color:var(--free);font:600 13.5px var(--font-body);padding:10px 0;cursor:pointer}
+.sg-r{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding-bottom:2px}
+.sg-r::-webkit-scrollbar{display:none}
+.sg-c{position:relative;flex:0 0 160px;min-width:0;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 10px 12px}
+.sg-c > b,.sg-c > small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-c > b{margin-top:9px;font-size:14.5px;font-weight:600;color:var(--paper)}
+.sg-c > small{font-size:12px;color:var(--mint)}
+.sg-c .mf{justify-content:center;gap:5px;margin:4px 0 8px;font-size:12px;white-space:nowrap}
+.sg-c .mf-av > :nth-child(n+3){display:none}
+.sg-c > .btn{width:100%;margin-top:auto;padding:10px 0}
+.sg-x{position:absolute;top:0;right:0;width:36px;height:36px;border:0;background:none;color:var(--paper-dim);font-size:13px;cursor:pointer;border-radius:12px}
+.sg-x:hover{color:var(--paper)}
+.sg-x:focus-visible,.sg-all:focus-visible{outline:2px solid var(--free);outline-offset:-3px;border-radius:12px}
+.sg-l{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line-soft)}
+.sg-l:first-child{border-top:0}
+.sg-l > span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.sg-l b{display:block;font-size:15px;font-weight:600;color:var(--paper)}
+.sg-l .mf b{font-size:12.5px}
+.sg-l small{display:block;font-size:12.5px;color:var(--mint)}
+.sg-l > .btn{flex:none;white-space:nowrap}

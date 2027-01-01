@@ -68,3 +68,51 @@ def mutual_friends(db: Session, me_id: int, other_ids: Iterable[int]) -> dict:
 
 def short(friends: list) -> dict:
     return {"count": len(friends), "friends": friends[:SHOWN]}
+
+
+# ---- People you may know (Jan 2027) ------------------------------------------------------------
+# Students with at least MIN_MUTUAL of my friends on their board. Never suggested: anyone I have
+# already asked (whatever they answered), anyone with a request waiting for me or that I declined,
+# anyone I removed with the X (table people_hidden), and anyone with mutual friends switched off.
+MIN_MUTUAL = 2
+MAX_SUGGESTED = 20
+_hidden_ready = False
+
+
+def ensure_hidden(db: Session) -> None:
+    global _hidden_ready
+    ensure(db)
+    if not _hidden_ready:
+        db.execute(text("CREATE TABLE IF NOT EXISTS people_hidden (owner_id BIGINT NOT NULL, friend_id BIGINT NOT NULL, PRIMARY KEY (owner_id, friend_id))"))
+        db.commit()
+        _hidden_ready = True
+
+
+def suggestions(db: Session, me_id: int) -> list:
+    ensure_hidden(db)
+    ids = [r[0] for r in db.execute(text("""
+        SELECT c.owner_user_id, COUNT(*) AS n
+        FROM connections mine
+        JOIN connections c ON c.other_user_id = mine.other_user_id AND c.status = 'accepted'
+        WHERE mine.owner_user_id = :me AND mine.status = 'accepted'
+          AND mine.other_user_id <> :me AND c.owner_user_id <> :me AND c.owner_user_id <> c.other_user_id
+          AND NOT EXISTS (SELECT 1 FROM connections a WHERE a.owner_user_id = :me AND a.other_user_id = c.owner_user_id)
+          AND NOT EXISTS (SELECT 1 FROM connections b WHERE b.owner_user_id = c.owner_user_id AND b.other_user_id = :me AND b.status <> 'accepted')
+          AND NOT EXISTS (SELECT 1 FROM people_hidden p WHERE p.owner_id = :me AND p.friend_id = c.owner_user_id)
+          AND NOT EXISTS (SELECT 1 FROM mutual_hidden h WHERE h.user_id = c.owner_user_id)
+          AND NOT EXISTS (SELECT 1 FROM mutual_hidden g WHERE g.user_id = c.other_user_id)
+        GROUP BY c.owner_user_id HAVING COUNT(*) >= :least
+        ORDER BY n DESC, c.owner_user_id LIMIT :most"""), {"me": me_id, "least": MIN_MUTUAL, "most": MAX_SUGGESTED})]
+    if not ids:
+        return []
+    friends = mutual_friends(db, me_id, ids)
+    users = {u.id: u for u in db.query(User).filter(User.id.in_(ids))}
+    return [{"id": u.id, "username": u.username, "display_name": u.display_name, "avatar_url": u.avatar_url,
+             "request_status": "none", "mutual": short(friends.get(u.id, []))}
+            for u in (users[i] for i in ids if i in users)]
+
+
+def hide_suggestion(db: Session, me_id: int, other_id: int) -> None:
+    ensure_hidden(db)
+    db.execute(text("INSERT IGNORE INTO people_hidden (owner_id, friend_id) VALUES (:u, :f)"), {"u": me_id, "f": other_id})
+    db.commit()

@@ -22,4 +22,4 @@
 .ab-row{display:flex;align-items:center;gap:10px;min-width:0}
 .ab-row small{font-size:12.5px;line-height:1.35;color:var(--paper-dim);overflow-wrap:anywhere}
 .pv-mut{margin:4px 0 14px}
-#unsendModalBg{z-index:90}
+#unsendModalBg{z-index:310}

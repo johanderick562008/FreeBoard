@@ -7,7 +7,7 @@ from slowapi.util import get_remote_address
 from ..database import get_db
 from ..guard import limit
 from ..models import User, Connection
-from ..mutual import mutual_friends, short
+from ..mutual import hide_suggestion, mutual_friends, short, suggestions
 from ..schemas import UserOut, UsernameSetup, DisplayNameUpdate, NicknameUpdate, ConnectionOut, AvatarUpdate
 from ..security import (get_current_user, decode_token, COOKIE_NAME, read_signup,
                         create_access_token, set_session_cookie, clear_signup_cookie)
@@ -127,6 +127,21 @@ def search_users(request: Request,q: str,db: Session = Depends(get_db),user: Use
          "request_status": status_word.get(mine.get(u.id), "none"), "mutual": short(mutual.get(u.id, []))}
         for u in results
     ]
+
+
+@router.get("/suggested", dependencies=[Depends(limit("suggested", 30, 60))])
+def people_you_may_know(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Students who share friends with me, most first (see mutual.py for who is never suggested)."""
+    return suggestions(db, user.id)
+
+
+@router.delete("/suggested/{other_user_id}", dependencies=[Depends(limit("suggested_hide", 60, 60))])
+def stop_suggesting(other_user_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """The X on a suggestion: never suggest this person to me again. They aren't told."""
+    if not db.query(User.id).filter(User.id == other_user_id).first():
+        raise HTTPException(status_code=404, detail="User not found.")
+    hide_suggestion(db, user.id, other_user_id)
+    return {"status": "hidden"}
 
 
 @router.get("/mutual/{other_user_id}", dependencies=[Depends(limit("mutual", 60, 60))])

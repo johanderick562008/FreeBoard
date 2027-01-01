@@ -64,8 +64,8 @@ def delete_my_account(body: DeleteIn, db: Session = Depends(get_db), me: User = 
         run("DELETE FROM notes WHERE user_id = :u", "notes")
     if "close_friends" in have:
         run("DELETE FROM close_friends WHERE owner_id = :u OR friend_id = :u")
-    # Pins and free-time notifications: theirs, and their place in other people's
-    for t in ("pinned_friends", "free_alerts", "free_alert_sent"):
+    # Pins, free-time notifications and removed suggestions: theirs, and their place in other people's
+    for t in ("pinned_friends", "free_alerts", "free_alert_sent", "people_hidden"):
         if t in have:
             run(f"DELETE FROM {t} WHERE owner_id = :u OR friend_id = :u")
     if "free_alert_settings" in have:

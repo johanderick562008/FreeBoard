@@ -6,11 +6,21 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-mutual';
+  const UPDATES_VERSION = '2027-01-people-known';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'People you may know',
+      intro: 'Find classmates faster. <b>People</b> now suggests students who share friends with you.',
+      points: [
+        ['Who shows up', 'Students with at least 2 of your friends on their board, most mutual friends first. Swipe the row, or tap <b>See all</b>.'],
+        ['Add', 'Sends a normal request. They still have to accept it.'],
+        ['Not interested', 'Tap <b>✕</b> and that person won’t be suggested to you again. They aren’t told.'],
+        ['Don’t want to be suggested?', 'Switch off <b>Show me in mutual friends</b> in <b>You → Timetable privacy</b>.'],
+      ],
+    },
     {
       tag: 'New', title: 'Mutual friends, and Add back',
       intro: 'See who you both know before you add or accept someone, and add them back in one tap.',
@@ -354,6 +364,7 @@
         'Tap someone’s card to see their whole week.',
         'Tap <b>⋮</b> on a card for the options below.',
         'Tap <b>mutual friends</b> under a name to see who you both know.',
+        '<b>People you may know</b> suggests students who share friends with you. Tap <b>✕</b> to remove one.',
         '<b>Pin</b> keeps them first in People, Live and Browse. <b>Unpin</b> undoes it.',
         '<b>Edit</b> gives them a nickname only you can see (e.g. “Cap” for Steve).',
         '<b>Delete</b> removes them from your board, after you confirm.',
@@ -420,7 +431,7 @@
       text: '',
       steps: [
         'Only people you have <b>accepted</b> can see your timetable.',
-        '<b>You → Timetable privacy</b> decides who sees your subjects, and whether you show in mutual friends.',
+        '<b>You → Timetable privacy</b> decides who sees your subjects, and whether you show in mutual friends and suggestions.',
         'Nicknames and groups are private — only you see them.',
         '<b>log out</b> is under your name at the top right.',
         'Ideas or problems? <b>You → Send a suggestion</b> goes straight to the developer.',
