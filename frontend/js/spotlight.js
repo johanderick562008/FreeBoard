@@ -7,7 +7,6 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
-    { id: 'developer-2027-01', target: '[data-go=developer]', title: 'Who made FreeBoard?', text: 'Tap here for the developer’s portfolio, LinkedIn and GitHub.' },
     { id: 'friends-free-2026-12', target: '#nlBell', title: 'Know when friends are free', text: 'Tap the bell and choose friends. You get a notification when their free time starts.' },
     { id: 'card-menu-2026-12', target: '#peopleGrid [data-more]', title: 'Pin, edit, delete', text: 'They’re all under the three dots now. Pin keeps a friend first in every list.' },
     { id: 'request-push-2026-12', target: '#nlBell', title: 'Never miss a request', text: 'Tap the bell and switch on Notify me. It works even when FreeBoard is closed.', when: () => 'PushManager' in window && !localStorage.getItem('freeboard-push') },

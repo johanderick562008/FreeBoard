@@ -423,7 +423,6 @@
     notes: ['A note is a short line above your avatar. It’s gone at midnight.', ['Open <b>Live</b>', 'Tap your own circle at the top', 'Type it and choose who sees it'], [['Open Live', { go: 'live' }]]],
     theme: ['Tap the palette icon at the top to switch themes in one tap.', [], [['Change theme', { go: 'theme' }], ['More looks and fonts', { go: 'appearance' }]]],
     install: ['Add FreeBoard to your home screen and it opens like an app.', [], [['Install FreeBoard', { go: 'install' }]]],
-    developer: ['FreeBoard is made by <b>Johan Derick</b>. His portfolio, LinkedIn and GitHub are in <b>You → About the developer</b>.', [], [['About the developer', { go: 'developer' }]]],
     suggest: ['Send ideas or problems straight to the developer.', [], [['Send a suggestion', { go: 'suggest' }]]],
     offline: ['FreeBoard still opens without internet and shows the last timetables it saved on this phone. Changes need internet.', []],
     together: ['<b>Together</b> shows when a whole group is free.', ['Open <b>Together</b>', 'Tick two or more people, or tap a group', 'See every period you share'], [['Open Together', { go: 'together' }]]],
@@ -440,7 +439,7 @@
     setup: () => window.fbOpenMyTimetable && window.fbOpenMyTimetable('quick'),
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
-    periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), developer: () => window.fbOpenDeveloper && window.fbOpenDeveloper(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
+    periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
     freealert: () => window.fbOpenFriendsFree && window.fbOpenFriendsFree(),
     theme: () => document.getElementById('nlTheme')?.click(), appearance: () => document.getElementById('appearanceBtn')?.click(), about: () => document.getElementById('whatsNewBtn')?.click(),
   };
