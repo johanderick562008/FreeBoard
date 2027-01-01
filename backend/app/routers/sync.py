@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from .. import admin_alerts
 from ..database import get_db
 from ..models import User
 from ..security import get_current_user
@@ -91,6 +92,7 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
         app = _fp([fingerprint(db, me)])
     except Exception:            # never lets a problem here stop the rest
         db.rollback(); app = None
+    admin_alerts.watch(db)       # at most once a minute; see admin_alerts.py
 
     return {
         "app": app,

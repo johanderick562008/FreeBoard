@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from .. import admin_alerts
 from ..database import get_db
 from ..guard import error_code, hit
 from ..models import User
@@ -84,7 +85,7 @@ def send_report(body: ReportIn, db: Session = Depends(get_db), me: User = Depend
         raise HTTPException(400, "Tell me what went wrong first.")
     if len(message) > MAX_LEN:
         raise HTTPException(400, f"Keep it under {MAX_LEN} characters.")
-    uid = me.id
+    uid, name = me.id, me.display_name
     ensure(db)
     try:
         hit(db, f"report:u{uid}", PER_DAY, 86400)
@@ -106,4 +107,5 @@ def send_report(body: ReportIn, db: Session = Depends(get_db), me: User = Depend
     if send_email("problem", message, me, False, now, note=f"{about}. Answer it in FreeBoard admin, Problem reports."):
         db.execute(text("UPDATE problem_reports SET emailed = TRUE WHERE id = :i"), {"i": rid})
         db.commit()
+    admin_alerts.report(db, rid, name, AREAS[body.area], message)
     return {"ok": True, "id": rid}

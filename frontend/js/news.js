@@ -1,6 +1,7 @@
 // What the developer switches or writes on the admin site (Jan 2027):
 //   • announcements at the top of Live, until closed or their time is over
 //   • paused features: notes, JD, search and requests, Free Together, notifications, timetable links
+//   • "Refresh everyone's app": loads the newest version as soon as it doesn't disturb (see below)
 //   • the dot for a reply to one of my problem reports (report.js shows the reports)
 // sync.js passes the "app" fingerprint; /app-info is asked only when it changed. The last answer is
 // kept on this phone, so a paused part is known straight away the next time FreeBoard opens.
@@ -9,7 +10,7 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-  const EMPTY = { paused: [], news: [], reports: 0, replies: 0 };
+  const EMPTY = { paused: [], news: [], reports: 0, replies: 0, refresh: 0, push: 0 };
   let info = Object.assign({}, EMPTY, read(KEY, {})), busy = false, drawn = '';
 
   const PAUSED = {
@@ -103,10 +104,46 @@
     try {
       const d = await Api.appInfo(), before = info.paused;
       info = Object.assign({}, EMPTY, d, { fp, uid: me.id });
-      write(KEY, info); apply(before);
+      write(KEY, info); apply(before); refresh(info.refresh);
+      if (window.fbPushSignal) window.fbPushSignal(info.push);
     } catch (_) { /* asked again at the next check */ }
     finally { busy = false; }
   };
+  // ---------------------------------------------------------------- refresh everyone's app
+  // The admin raised the counter. A page opened just now is already the newest. Any other one reloads
+  // when nothing is open, nothing is being typed or edited, and the screen hasn't been touched for a while.
+  const SEEN = 'freeboard-refresh', DONE = 'freeboard-refreshed';
+  let touched = Date.now(), waiting = null;
+  ['pointerdown', 'keydown', 'touchmove', 'wheel'].forEach(ev => addEventListener(ev, () => { touched = Date.now(); }, { passive: true, capture: true }));
+  function free(){
+    const a = document.activeElement, edit = document.getElementById('mtEdit'), bar = document.getElementById('subjBar');
+    if (document.querySelector('.fbn-bg, .modal-bg.show, .pc-layer')) return false;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return false;
+    if ((edit && edit.offsetParent) || (bar && bar.offsetParent)) return false;
+    return navigator.onLine !== false && (document.hidden || Date.now() - touched > 8000);
+  }
+  function refresh(n){
+    const seen = read(SEEN, null);
+    if (seen === null || n < seen || performance.now() < 20000) return write(SEEN, n);
+    if (n === seen || waiting) return;
+    const from = Date.now() + Math.random() * 20000;            // not everyone in the same second
+    waiting = setInterval(() => {
+      if (Date.now() < from || !free()) return;
+      clearInterval(waiting);
+      write(SEEN, info.refresh);
+      try { sessionStorage.setItem(DONE, '1'); } catch (_) {}
+      location.reload();
+    }, 2000);
+  }
+  (function after(){
+    let was = null; try { was = sessionStorage.getItem(DONE); } catch (_) {}
+    if (!was) return;
+    if (typeof me === 'undefined' || !me) return setTimeout(after, 300);
+    try { sessionStorage.removeItem(DONE); } catch (_) {}
+    showToast('FreeBoard is up to date now');
+    Api.refreshedApp().catch(() => {});
+  })();
+
   const tab = document.querySelector('.nl-you-tab');
   if (tab) tab.addEventListener('click', () => setTimeout(drawDot, 0));       // the You page is drawn again each time
   // what was true last time, until the first check answers

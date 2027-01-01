@@ -12,14 +12,14 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from . import switches, usage
+from . import admin_alerts, switches, usage
 from .config import settings
 from .guard import error_code, log_problem, user_id_of
 from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
-from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts, news, reports
+from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts, news, reports, admin_view
 
 # Creates tables if they don't exist yet — schema.sql is the source of truth for
 # production migrations, this is just a dev-convenience fallback.
@@ -68,6 +68,7 @@ app.include_router(push.router)
 app.include_router(alerts.router)
 app.include_router(news.router)
 app.include_router(reports.router)
+app.include_router(admin_view.router)
 app.include_router(status_router.router)
 
 
@@ -78,7 +79,7 @@ app.include_router(status_router.router)
 #     answers with a short code (FB-1A2B) that the error page shows and the admin page lists.
 #   • The Google sign-in links are opened by the browser itself (not by the app), so for those
 #     the user is sent to a proper page instead of seeing raw JSON.
-OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/alerts/tick", "/docs", "/openapi.json")
+OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/alerts/tick", "/admin-view", "/docs", "/openapi.json")
 
 
 def _page(name: str, **params):
@@ -133,6 +134,7 @@ async def _answer(request: Request, call_next):
         row = await run_in_threadpool(log_problem, "error", request.method, path, 500,
                                       user_id_of(request), f"{type(exc).__name__}: {exc}", tb)
         code = error_code(row)
+        await run_in_threadpool(admin_alerts.crash, request.method, path, type(exc).__name__, code)      # tells the admin
         if browser_link:
             return _page("error", code=code)
         return JSONResponse({"detail": f"Something went wrong on our side (code {code}). Please try again.", "code": code},

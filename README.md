@@ -108,6 +108,8 @@ students open FreeBoard and see the answer instantly.
 
 - **Report a problem** (You page): pick what it's about and describe it. The report carries the phone type, page, app version and last error code. The developer's reply shows in the same place, with a notification.
 - **Announcements:** news from the developer at the top of Live until you close it.
+- **Error alerts:** the admin (and nobody else) gets a notification and an email when FreeBoard crashes, a problem is reported, the timer stops or a free limit is close (`app/admin_alerts.py`).
+- **Refresh:** the admin can make every open app load the newest version. It waits while someone is typing or editing.
 - **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, new accounts) without closing the whole app. Nothing is deleted.
 
 ### ⓘ Guide and updates
@@ -266,6 +268,9 @@ FreeBoard/
 | `friend_features`, `mutual_hidden_admin` | Set on FreeBoard admin: mutual friends and suggestions on or off, how many mutual friends a suggestion needs, and students the admin hid (created on first use) |
 | `problem_reports` | Problems students reported, their status and the reply (created on first use) |
 | `announcements`, `announcement_seen` | Announcements written on FreeBoard admin, and who got or closed them (created on first use) |
+| `admin_alerts`, `admin_alert_log` | The admin's alert settings, and every alert sent (created on first use) |
+| `app_signals`, `push_dead` | Counters for "refresh everyone's app" and notification repair, and sign-ups that stopped working (created on first use) |
+| `admin_view_tickets` | Hashes of the short-lived tickets for "See what they see" (made by the admin site) |
 | `feature_switches` | Parts of FreeBoard paused from FreeBoard admin (created on first use) |
 | `people_hidden` | Suggestions someone removed with ✕ (created on first use) |
 | `pinned_friends` | Each person's pinned friends, in order (created on first use) |
@@ -460,6 +465,8 @@ GET    /alerts/tick                                      # opened once a minute 
 GET    /reports                                          # my problem reports and the replies
 POST   /reports
 GET    /app-info                                         # paused features, announcements, unread replies
+POST   /app-info/refreshed                               # counted after the admin refreshed everyone's app
+POST   /admin-view                                       # a student's screens, read-only, with a short-lived ticket from the admin site
 POST   /news/{id}/close                                  # close an announcement
 GET    /outbox/send                                      # sends notifications the admin site asked for
 ```

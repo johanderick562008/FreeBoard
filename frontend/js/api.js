@@ -177,6 +177,7 @@ const Api = {
   sendReport: (area, message, info) => api("/reports", { method: "POST", body: JSON.stringify({ area, message, info }) }),   // You > Report a problem
   reports: () => api("/reports"),                                                // mine, with the replies
   appInfo: () => api("/app-info"),                                               // paused features, announcements, waiting replies (news.js)
+  refreshedApp: () => api("/app-info/refreshed", { method: "POST" }),
   closeNews: (id) => api(`/news/${id}/close`, { method: "POST" }),
   sendSuggestion: (category, message, reply_ok) => api("/suggestions", { method: "POST", body: JSON.stringify({ category, message, reply_ok }) }),
 

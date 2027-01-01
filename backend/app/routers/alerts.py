@@ -318,7 +318,9 @@ def tick(db: Session = Depends(get_db)):
         return {"ok": True}
     from .news import send_waiting
     send_waiting(db)                                        # anything the admin site asked to send
+    from ..admin_alerts import watch
     if today_weekday() is None:
+        watch(db)
         return {"ok": True}
     ensure(db)
     at = int(time.time())
@@ -330,4 +332,5 @@ def tick(db: Session = Depends(get_db)):
             db.execute(text("DELETE FROM free_alert_sent WHERE on_date < :d"), {"d": now.date()})
             db.commit()
         deliver(db, free_now_messages(db, now))
+        watch(db)
     return {"ok": True}

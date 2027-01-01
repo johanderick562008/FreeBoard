@@ -18,6 +18,7 @@
   const want = (id, on) => { try { localStorage.setItem(WANT, JSON.stringify([...wants().filter(x => x !== id), ...(on ? [id] : [])].slice(-5))); } catch (_) {} };
   const myId = () => (typeof me !== 'undefined' && me && !me.pending) ? me.id : null;
   const isOn = () => can && Notification.permission === 'granted' && myId() !== null && read().uid === myId();
+  let signal = read().n || 0;                          // the admin's "repair notifications" counter (news.js)
   const late = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('That took too long. Try again.')), ms));
   const worker = () => Promise.race([navigator.serviceWorker.ready, late(8000)]);
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -30,8 +31,14 @@
     let sub = await pm.getSubscription();
     if (sub && sub.options && sub.options.applicationServerKey && b64(sub.options.applicationServerKey) !== key){ await sub.unsubscribe(); sub = null; }
     if (!sub) sub = await pm.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
-    await Api.pushOn({ endpoint: sub.endpoint, p256dh: b64(sub.getKey('p256dh')), auth: b64(sub.getKey('auth')) });
-    write({ uid: myId(), day: new Date().toDateString() });
+    const tell = () => Api.pushOn({ endpoint: sub.endpoint, p256dh: b64(sub.getKey('p256dh')), auth: b64(sub.getKey('auth')) });
+    const r = await tell();
+    if (r && r.again){                                  // this sign-up stopped working: the browser makes a new one
+      await sub.unsubscribe();
+      sub = await pm.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+      await tell();
+    }
+    write({ uid: myId(), day: new Date().toDateString(), n: signal });
     want(myId(), true);
   }
   const mySub = async () => { const reg = await navigator.serviceWorker.getRegistration(); return (reg && reg.pushManager && await reg.pushManager.getSubscription()) || null; };
@@ -136,6 +143,11 @@
       catch (_) { if (!(await mySub().catch(() => null))) write(null); }      // don't show "on" when nothing can arrive
     }
   }
+  // The admin repaired notifications: sign this device up again, once. Nothing for devices that have them off.
+  window.fbPushSignal = (n) => {
+    signal = n;
+    if (isOn() && !busy && (read().n || 0) < n) connect().catch(() => {}).then(draw);
+  };
   (function ready(tries){
     if (myId() === null) return void (tries < 120 && setTimeout(ready, 500, tries + 1));
     if (fromTap) show();

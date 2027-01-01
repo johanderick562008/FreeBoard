@@ -88,6 +88,25 @@ def send_email(category: str, message: str, user: User, reply_ok: bool, when: da
         return False
 
 
+def mail_developer(subject: str, body: str) -> bool:
+    """A plain email to the developer, for the admin's own alerts. False (never raises) if it can't be sent."""
+    sender, password = settings.SMTP_USER.strip(), settings.SMTP_PASSWORD.replace(" ", "")
+    to = (settings.SUGGEST_TO or sender).strip()
+    if not (sender and password and to):
+        return False
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = f"[FreeBoard] {subject}", formataddr(("FreeBoard", sender)), to
+    msg.set_content(body + "\n")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=10) as s:
+            s.login(sender, password)
+            s.send_message(msg)
+        return True
+    except Exception as e:
+        print("ALERT EMAIL FAILED:", repr(e))
+        return False
+
+
 @router.post("")
 def send_suggestion(body: SuggestionIn, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
     message = body.message.strip()

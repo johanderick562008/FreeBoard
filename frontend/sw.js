@@ -70,12 +70,16 @@ self.addEventListener('push', (e) => {
     icon: '/icons/logo-192.png',
     tag: m.tag || 'request-' + (m.from || ''),            // the same thing again replaces the old one
     renotify: true,
-    data: { type: m.type || 'request' },
+    data: { type: m.type || 'request', url: m.url || '' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const t = (e.notification.data && e.notification.data.type) || 'request';           // free time and announcements open Live
+  if (t === 'admin'){                                                                // only ever sent to the admin
+    const url = e.notification.data.url || '';
+    return e.waitUntil(self.clients.openWindow(url.startsWith('https://') ? url : '/app'));
+  }
   const go = t === 'report' ? ['fb-reports', '/app?reports=1'] : t === 'free' || t === 'news' ? ['fb-live', '/app'] : ['fb-requests', '/app?requests=1'];
   e.waitUntil((async () => {
     const open = (await self.clients.matchAll({ type: 'window' })).find(c => /^\/app(\.html)?$/.test(new URL(c.url).pathname));

@@ -8,7 +8,7 @@ goes when they switch it off, log out, delete their account, or the browser says
 import hashlib
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import APIRouter, Depends, HTTPException
@@ -34,7 +34,18 @@ def ensure(db: Session) -> None:
         db.execute(text("""CREATE TABLE IF NOT EXISTS push_subscriptions (
             id CHAR(64) NOT NULL PRIMARY KEY, user_id BIGINT NOT NULL, endpoint TEXT NOT NULL,
             p256dh VARCHAR(120) NOT NULL, auth VARCHAR(40) NOT NULL, created_at DATETIME NOT NULL,
+            last_code SMALLINT NULL, last_at DATETIME NULL,
             INDEX ix_push_user (user_id))"""))
+        # Jan 2027: how the last notification went, for the admin's Repairs page
+        have = {r[0].lower() for r in db.execute(text("""SELECT column_name FROM information_schema.columns
+                                                         WHERE table_schema = DATABASE() AND table_name = 'push_subscriptions'"""))}
+        if "last_code" not in have:
+            db.execute(text("ALTER TABLE push_subscriptions ADD COLUMN last_code SMALLINT NULL"))
+        if "last_at" not in have:
+            db.execute(text("ALTER TABLE push_subscriptions ADD COLUMN last_at DATETIME NULL"))
+        # Sign-ups that stopped working. The browser can hold on to one, so push_on refuses it and the
+        # app makes a new one. Kept 60 days.
+        db.execute(text("CREATE TABLE IF NOT EXISTS push_dead (id CHAR(64) NOT NULL PRIMARY KEY, user_id BIGINT NULL, at DATETIME NOT NULL)"))
         db.commit()
         _ready = True
 
@@ -69,6 +80,8 @@ def push_on(body: DeviceIn, db: Session = Depends(get_db), me: User = Depends(ge
         raise HTTPException(400, "This browser can't get notifications from FreeBoard.")
     uid = me.id
     ensure(db)
+    if db.execute(text("SELECT 1 FROM push_dead WHERE id = :i"), {"i": _id(body.endpoint)}).first():
+        return {"on": False, "again": True}              # this sign-up is dead: the app makes a new one
     # One owner per device: whoever switched it on last.
     db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": _id(body.endpoint)})
     old = db.execute(text("SELECT id FROM push_subscriptions WHERE user_id = :u ORDER BY created_at DESC"), {"u": uid}).fetchall()
@@ -104,37 +117,57 @@ def push_test(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends
     code = web_push.send(row[1], row[2], row[3], {"type": "test", "tag": "test", "title": "Notifications are working",
                                                   "body": "You’ll hear about new requests like this."})
     if code in (400, 401, 403, 404, 410):          # gone, or made with an old key
-        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": row[0]})
-        db.commit()
+        bury(db, [row[0]])
         return {"sent": False, "again": True}
     if code not in (200, 201, 202):
         log.warning("test push not accepted: %s", code)
     return {"sent": code in (200, 201, 202), "again": False}
 
 
-def deliver(db: Session, messages) -> None:
-    """Sends [(user_id, message)] to every device those people switched on, and forgets devices the
-    browser says are gone."""
+def _now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+
+
+def bury(db: Session, ids) -> None:
+    """Removes sign-ups that stopped working and remembers them, so the same dead one isn't used again."""
+    for i in ids:
+        db.execute(text("INSERT IGNORE INTO push_dead (id, user_id, at) SELECT id, user_id, :t FROM push_subscriptions WHERE id = :i"), {"i": i, "t": _now()})
+        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": i})
+    db.execute(text("DELETE FROM push_dead WHERE at < :t"), {"t": _now() - timedelta(days=60)})
+    db.commit()
+
+
+def deliver(db: Session, messages, always: bool = False) -> int:
+    """Sends [(user_id, message)] to every device those people switched on, notes how it went, and forgets
+    devices the browser says are gone. Returns how many were accepted.
+    always: even while notifications are paused (the admin's own alerts)."""
     from .status import state
-    if not messages or "push" in state()["paused"]:          # switched off on the admin site
-        return
+    if not messages or ("push" in state()["paused"] and not always):          # switched off on the admin site
+        return 0
     ids = ",".join(str(int(u)) for u in {m[0] for m in messages})
     devices = {}
     for r in db.execute(text(f"SELECT id, endpoint, p256dh, auth, user_id FROM push_subscriptions WHERE user_id IN ({ids})")):
         devices.setdefault(r[4], []).append(r)
     jobs = [(r, m) for u, m in messages for r in devices.get(u, [])]
     if not jobs:
-        return
+        return 0
     with ThreadPoolExecutor(max_workers=min(20, len(jobs))) as pool:
         codes = list(pool.map(lambda j: web_push.send(j[0][1], j[0][2], j[0][3], j[1]), jobs))
     gone = {j[0][0] for j, c in zip(jobs, codes) if c in (404, 410)}
-    for i in gone:
-        db.execute(text("DELETE FROM push_subscriptions WHERE id = :i"), {"i": i})
     if gone:
+        bury(db, gone)
+    by_code = {}
+    for j, c in zip(jobs, codes):
+        if j[0][0] not in gone:
+            by_code.setdefault(200 if c in (200, 201, 202) else c, set()).add(j[0][0])
+    for c, ids_ in by_code.items():                          # ids are our own hashes, so they're safe in the query
+        db.execute(text(f"UPDATE push_subscriptions SET last_code = :c, last_at = :t WHERE id IN ({','.join(repr(i) for i in ids_)})"), {"c": c, "t": _now()})
+    if by_code:
         db.commit()
     bad = [c for c in codes if c not in (200, 201, 202, 404, 410)]
     if bad:
         log.warning("push not accepted: %s", bad)
+    return sum(1 for c in codes if c in (200, 201, 202))
 
 
 def notify_request(db: Session, from_id: int, from_name: str, to_id: int) -> None:
