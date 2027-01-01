@@ -51,6 +51,7 @@ students open FreeBoard and see the answer instantly.
 - New users choose their **display name** and **username** themselves. Nothing is copied from the Google account, and no account is created until a username is picked.
 - The display name can be changed any time.
 - Logging out asks for confirmation first.
+- **You → About the developer** opens the developer's portfolio, LinkedIn and GitHub. The links come from the "Developed by" badge in `app.html`, so change an address there.
 
 ### 🤝 Friends and requests
 

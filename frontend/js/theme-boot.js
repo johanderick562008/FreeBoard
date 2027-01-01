@@ -71,3 +71,37 @@
   try { seShown = sessionStorage.getItem('freeboard-se-splash-' + theme) === '1'; } catch(e) {}
   if (EDITIONS.indexOf(theme) > -1 && !reduce && !seShown) root.setAttribute('data-splash', '');
 })();
+
+// If FreeBoard's styles or scripts don't arrive (Jan 2027: it can happen in the seconds while a new
+// version goes live), get them again and reload by itself, instead of showing a broken page.
+(function(){
+  var KEY = 'freeboard-heal', MAX = 3, busy = false, root = document.documentElement;
+  var ours = function(u){ try { return new URL(u).origin === location.origin && /\/build\//.test(u); } catch(e) { return false; } };
+  function tries(n){ try { if (n === undefined) return +sessionStorage.getItem(KEY) || 0; if (n) sessionStorage.setItem(KEY, n); else sessionStorage.removeItem(KEY); return true; } catch(e) { return n === undefined ? MAX : false; } }
+  function giveUp(){
+    tries(0);                                        // the next time FreeBoard opens it may try again
+    location.replace('/error?from=/app');            // that page needs none of the joined files
+  }
+  function heal(url){
+    if (busy) return;
+    busy = true;
+    window.stop();                                   // don't start FreeBoard with a part missing
+    var n = tries();
+    if (n >= MAX || !tries(n + 1)) return giveUp();
+    root.style.visibility = 'hidden';
+    var again = function(){ setTimeout(function(){ location.reload(); }, [300, 2000, 5000][n]); };
+    fetch(url, { cache: 'reload' }).then(again, again);      // also replaces a "not found" the browser had kept
+  }
+  addEventListener('error', function(e){
+    var t = e.target, u = t && (t.src || t.href);
+    if (t && /^(LINK|SCRIPT)$/.test(t.tagName) && ours(u)) heal(u);
+  }, true);
+  // A missing style file doesn't always count as an error, so look for a colour it always sets.
+  function checkStyles(){
+    var l = [].filter.call(document.querySelectorAll('link[rel=stylesheet]'), function(x){ return ours(x.href); })[0];
+    if (l && !getComputedStyle(root).getPropertyValue('--free').trim()) heal(l.href);
+  }
+  checkStyles();                                     // the styles are above this file in app.html, so they have answered by now
+  document.addEventListener('DOMContentLoaded', checkStyles);
+  addEventListener('load', function(){ if (!busy) tries(0); });
+})();

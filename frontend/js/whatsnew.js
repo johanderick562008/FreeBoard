@@ -6,11 +6,18 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2026-12-clock-name';
+  const UPDATES_VERSION = '2027-01-developer';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'About the developer',
+      intro: 'See who made FreeBoard, and open his portfolio, LinkedIn and GitHub.',
+      points: [
+        ['Where', 'Open <b>You</b> and tap <b>About the developer</b>, near the bottom.'],
+      ],
+    },
     {
       tag: 'New', title: 'A new FreeBoard name',
       intro: 'The name at the top has its own design now, with a small clock as the “o”.',
@@ -413,7 +420,7 @@
       id: 'dev', icon: '👨‍💻', title: 'Meet the developer',
       text: '',
       steps: [
-        'Hover over (or tap) <b>Developed by @Johan_Derick</b> at the bottom-left to open the portfolio, GitHub and LinkedIn.',
+        'Open <b>You → About the developer</b> for the portfolio, LinkedIn and GitHub.',
       ],
     },
   ];

@@ -47,7 +47,9 @@ self.addEventListener('fetch', (e) => {
       if (kept) return kept;
     }
     try {
-      const res = await fetch(req);
+      let res = await fetch(req);
+      // a joined file that wasn't there yet while a new version went live: ask the server itself again
+      if (!res.ok && res.type !== 'opaque' && url.pathname.startsWith('/build/')) res = await fetch(req.url, { cache: 'reload' });
       if (res.ok || res.type === 'opaque') cache.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {

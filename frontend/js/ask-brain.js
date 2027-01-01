@@ -38,6 +38,7 @@
     ['notes',     /\bnotes?\b/],
     ['theme',     /\b(themes?|colou?rs?|dark mode|light mode|fonts?|text size|appearance|look|christmas|doomsday)\b/],
     ['install',   /\b(install|download|home ?screen|app store|play store)\b/],
+    ['developer', /\bwho (is |has |have )?(made|make|makes|built|build|created|create|developed|develop|coded|designed|owns|own) (this|it|you|jd|free ?board|the (app|site|website))\b|\bwho is (the |your )?(developer|creator|owner|maker)\b|\babout (the )?developer\b|\b(portfolio|linkedin|github)\b/],
     ['suggest',   /\b(suggestion|suggest|feedback|bug|report|complain|problem|developer|contact)\b/],
     ['offline',   /\b(offline|no internet|without internet)\b/],
     ['together',  /\bfree together\b/],
@@ -295,7 +296,7 @@
     if (has(/\b(notify|notified|notifications?|alert|alerts|remind)\b/) && has(/\bfree\b/)) return done('help', { topic: 'freealert' });
     if (!n && !out.group){
       const topic = TOPICS.find(([, re]) => re.test(s));
-      if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete'].includes(topic[0]))) {
+      if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete', 'developer'].includes(topic[0]))) {
         if (!(topic[0] === 'groups' && (free || busy || when))) return done('help', { topic: topic[0] });
       }
       if (/^(help|help me|what (can i )?(do|ask)|how (do|does) (you|this|it) work|what (is|are) (you|this)|who (are|is) (you|this|jd)|what is (your name|jd)|your name|are you (an? )?(real )?(ai|bot|robot|chatbot|human|real)|how to use( freeboard| this app| the app| it)?|what is freeboard|guide)$/.test(q.replace(/ please$/, ''))) return done('about');
