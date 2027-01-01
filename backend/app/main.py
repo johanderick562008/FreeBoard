@@ -12,7 +12,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from . import admin_alerts, switches, usage
+from . import activity, admin_alerts, switches, usage
 from .config import settings
 from .guard import error_code, log_problem, user_id_of
 from .routers import status as status_router
@@ -108,7 +108,13 @@ async def guard_requests(request: Request, call_next):
     async with _turn():
         total = usage.start(request.method, request.url.path)
         try:
-            return await _answer(request, call_next)
+            response = await _answer(request, call_next)
+            if response.status_code < 400 and request.method != "OPTIONS":
+                uid = user_id_of(request)                     # minutes and requests for the admin's Daily use page
+                n = activity.note_request(uid) if uid else 0
+                if n:
+                    await run_in_threadpool(activity.save_use, uid, n)
+            return response
         finally:
             if usage.count(request.method, request.url.path, total):
                 await run_in_threadpool(usage.save)

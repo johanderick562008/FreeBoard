@@ -482,7 +482,7 @@
 
   function updatesHtml(){
     return `
-      <p class="ab-lead">Latest updates — December 2026</p>
+      <p class="ab-lead">Latest updates — January 2027</p>
       ${UPDATES.map(u => `
         <section class="wn-item">
           <div class="wn-head"><span class="wn-tag">${u.tag}</span><h4>${u.title}</h4></div>

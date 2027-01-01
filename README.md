@@ -274,6 +274,7 @@ FreeBoard/
 | `feature_switches` | Parts of FreeBoard paused from FreeBoard admin (created on first use) |
 | `people_hidden` | Suggestions someone removed with ✕ (created on first use) |
 | `pinned_friends` | Each person's pinned friends, in order (created on first use) |
+| `user_activity` | The days each person opened FreeBoard, with about how many minutes, how many requests and the first and last time (those four for 60 days). Shown on the admin's Daily use page (created on first use) |
 | `usage_daily` | Daily totals only: requests, app opens and estimated TiDB request units. Shown on the admin site (created on first use) |
 | `free_alerts`, `free_alert_settings`, `free_alert_sent`, `free_alert_tick` | Who wants to hear when which friends are free, their options, and what was already sent (created on first use) |
 
