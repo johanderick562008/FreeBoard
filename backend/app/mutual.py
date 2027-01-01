@@ -4,8 +4,13 @@ Only people already on my board are ever returned, so nobody learns the rest of 
 Someone who switches off "Show me in mutual friends" (You -> Timetable privacy) is left out of
 everyone's mutual friends, and nobody sees mutual friends with them.
 Table mutual_hidden (a row = switched off) is created on first use.
+
+FreeBoard admin (Friend features) can switch mutual friends or suggestions off for everyone, set
+how many mutual friends a suggestion needs (table friend_features), and hide one student (table
+mutual_hidden_admin, kept apart so a student's own choice is never overwritten).
 """
 
+import time
 from typing import Iterable
 
 from sqlalchemy import text
@@ -21,8 +26,27 @@ def ensure(db: Session) -> None:
     global _ready
     if not _ready:
         db.execute(text("CREATE TABLE IF NOT EXISTS mutual_hidden (user_id BIGINT PRIMARY KEY)"))
+        db.execute(text("CREATE TABLE IF NOT EXISTS mutual_hidden_admin (user_id BIGINT PRIMARY KEY)"))
+        db.execute(text("""CREATE TABLE IF NOT EXISTS friend_features (
+            id TINYINT PRIMARY KEY, mutual_on BOOLEAN NOT NULL DEFAULT TRUE, suggest_on BOOLEAN NOT NULL DEFAULT TRUE,
+            min_mutual TINYINT NOT NULL DEFAULT 2, updated_at DATETIME NULL)"""))
         db.commit()
         _ready = True
+
+
+_features = (0.0, None)
+
+
+def features(db: Session) -> dict:
+    """The admin's switches, read from the database at most every 10 seconds."""
+    global _features
+    at, now = _features
+    if now is None or time.monotonic() - at > 10:
+        ensure(db)
+        row = db.execute(text("SELECT mutual_on, suggest_on, min_mutual FROM friend_features WHERE id = 1")).first()
+        now = {"mutual": bool(row[0]), "suggest": bool(row[1]), "least": max(1, int(row[2]))} if row else {"mutual": True, "suggest": True, "least": MIN_MUTUAL}
+        _features = (time.monotonic(), now)
+    return now
 
 
 def shows_me(db: Session, uid: int) -> bool:
@@ -40,7 +64,7 @@ def mutual_friends(db: Session, me_id: int, other_ids: Iterable[int]) -> dict:
     """{other id: [my friends who are also on their board, by name]} for everyone asked about."""
     ids = {int(i) for i in other_ids} - {me_id}
     out = {i: [] for i in ids}
-    if not ids:
+    if not ids or not features(db)["mutual"]:
         return out
     ensure(db)
     nick = dict(db.query(Connection.other_user_id, Connection.nickname).filter_by(owner_user_id=me_id, status="accepted").all())
@@ -52,7 +76,8 @@ def mutual_friends(db: Session, me_id: int, other_ids: Iterable[int]) -> dict:
     if not pairs:
         return out
     everyone = sorted({int(x) for p in pairs for x in p})
-    hidden = {r[0] for r in db.execute(text(f"SELECT user_id FROM mutual_hidden WHERE user_id IN ({','.join(map(str, everyone))})"))}
+    some = ",".join(map(str, everyone))
+    hidden = {r[0] for r in db.execute(text(f"SELECT user_id FROM mutual_hidden WHERE user_id IN ({some}) UNION SELECT user_id FROM mutual_hidden_admin WHERE user_id IN ({some})"))}
     pairs = [(a, b) for a, b in pairs if a != b and a not in hidden and b not in hidden]
     if not pairs:
         return out
@@ -71,7 +96,7 @@ def short(friends: list) -> dict:
 
 
 # ---- People you may know (Jan 2027) ------------------------------------------------------------
-# Students with at least MIN_MUTUAL of my friends on their board. Never suggested: anyone I have
+# Students with at least MIN_MUTUAL (or the admin's number) of my friends on their board. Never suggested: anyone I have
 # already asked (whatever they answered), anyone with a request waiting for me or that I declined,
 # anyone I removed with the X (table people_hidden), and anyone with mutual friends switched off.
 MIN_MUTUAL = 2
@@ -90,6 +115,9 @@ def ensure_hidden(db: Session) -> None:
 
 def suggestions(db: Session, me_id: int) -> list:
     ensure_hidden(db)
+    now = features(db)
+    if not now["suggest"]:
+        return []
     ids = [r[0] for r in db.execute(text("""
         SELECT c.owner_user_id, COUNT(*) AS n
         FROM connections mine
@@ -101,8 +129,10 @@ def suggestions(db: Session, me_id: int) -> list:
           AND NOT EXISTS (SELECT 1 FROM people_hidden p WHERE p.owner_id = :me AND p.friend_id = c.owner_user_id)
           AND NOT EXISTS (SELECT 1 FROM mutual_hidden h WHERE h.user_id = c.owner_user_id)
           AND NOT EXISTS (SELECT 1 FROM mutual_hidden g WHERE g.user_id = c.other_user_id)
+          AND NOT EXISTS (SELECT 1 FROM mutual_hidden_admin i WHERE i.user_id = c.owner_user_id)
+          AND NOT EXISTS (SELECT 1 FROM mutual_hidden_admin j WHERE j.user_id = c.other_user_id)
         GROUP BY c.owner_user_id HAVING COUNT(*) >= :least
-        ORDER BY n DESC, c.owner_user_id LIMIT :most"""), {"me": me_id, "least": MIN_MUTUAL, "most": MAX_SUGGESTED})]
+        ORDER BY n DESC, c.owner_user_id LIMIT :most"""), {"me": me_id, "least": now["least"], "most": MAX_SUGGESTED})]
     if not ids:
         return []
     friends = mutual_friends(db, me_id, ids)

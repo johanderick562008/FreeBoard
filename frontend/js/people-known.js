@@ -1,4 +1,4 @@
-// People you may know (Jan 2027): students who share at least 2 friends with me. A row below my
+// People you may know (Jan 2027): students who share friends with me. A row below my
 // friends in People, and "See all" for the full list. Asked for when People opens, at most every
 // 5 minutes. Who is never suggested is decided on the server (backend/app/mutual.py).
 (function(){
@@ -52,7 +52,7 @@
     const bg = sheet = document.createElement('div'); bg.className = 'fbn-bg sg-bg';
     bg.innerHTML = `<div class="fbn-sheet" role="dialog" aria-modal="true" aria-labelledby="sgTitle"><div class="fbn-grab"></div>
       <div class="fbn-head"><h3 id="sgTitle">People you may know</h3><button type="button" class="fbn-x" data-close aria-label="Close">✕</button></div>
-      <div class="sg-list"></div><p class="mf-note">Students who share at least 2 friends with you. They aren’t told that you saw them here.</p></div>`;
+      <div class="sg-list"></div><p class="mf-note">Students who share friends with you. They aren’t told that you saw them here.</p></div>`;
     document.body.append(bg);
     const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); if (from && from.isConnected) from.focus({ preventScroll: true }); };
     const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.mf-bg, #unsendModalBg.show')) close(); };

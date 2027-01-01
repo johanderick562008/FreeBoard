@@ -15,7 +15,7 @@
       tag: 'New', title: 'People you may know',
       intro: 'Find classmates faster. <b>People</b> now suggests students who share friends with you.',
       points: [
-        ['Who shows up', 'Students with at least 2 of your friends on their board, most mutual friends first. Swipe the row, or tap <b>See all</b>.'],
+        ['Who shows up', 'Students who have some of your friends on their board, most mutual friends first. Swipe the row, or tap <b>See all</b>.'],
         ['Add', 'Sends a normal request. They still have to accept it.'],
         ['Not interested', 'Tap <b>✕</b> and that person won’t be suggested to you again. They aren’t told.'],
         ['Don’t want to be suggested?', 'Switch off <b>Show me in mutual friends</b> in <b>You → Timetable privacy</b>.'],
