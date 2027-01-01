@@ -604,7 +604,7 @@ Add an explicit open-source license if you decide to distribute it under specifi
 
 **Johan Derick**
 
-- Portfolio: https://portfolio-theta-ebon-54.vercel.app/
+- Portfolio: https://johanderickportfolio.site/
 - LinkedIn: https://www.linkedin.com/in/johanderick05062008/
 - GitHub: https://github.com/johanderick562008
 
