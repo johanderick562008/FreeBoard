@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SUGGEST_TO: str = ""                 # where suggestions go; empty = SMTP_USER
 
+    # Live updates (live.py). Without a key, FreeBoard checks for changes every 15 seconds as before.
+    ABLY_API_KEY: str = ""
+    ABLY_HOST: str = "https://main.realtime.ably.net"
+
     model_config = SettingsConfigDict(env_file=".env")
 
 

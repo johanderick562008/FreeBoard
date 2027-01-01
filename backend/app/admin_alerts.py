@@ -7,6 +7,7 @@ nothing happens. Every alert is a row in `admin_alert_log`, so nothing is sent t
   crash    a crash that is new today, or 5 crashes in 10 minutes. The same crash again only after an hour.
   report   a student reported a problem
   timer    the every-minute timer (cron-job.org) hasn't run for 10 minutes on a college day. Once a day.
+  live     Ably stopped taking live update signals. Once a day, goes with the crash switch
   limits   Vercel or TiDB reached 80% or 95% of the free month
 
 There is no server of our own that is always on, so watch() runs at most once a minute while students
@@ -152,6 +153,20 @@ def report(db: Session, report_id: int, name: str, area: str, message: str) -> N
     except Exception:
         db.rollback()
         log.exception("admin alerts: report alert failed")
+
+
+def live_down(why: str) -> None:
+    """live.py couldn't send several signals in a row. Once a day, with the crash alerts."""
+    try:
+        from .guard import _engine
+        with Session(_engine()) as db:
+            s = _settings(db)
+            if s and s.crash:
+                _add(db, s, f"live:{datetime.now(IST).date()}", "live", "live", "Live updates stopped",
+                     f"Ably didn’t take the signals ({why}). FreeBoard still works and checks every 15 seconds.", "health")
+                flush(db)
+    except Exception:
+        log.exception("admin alerts: live alert failed")
 
 
 def _check_timer(db: Session, s) -> None:

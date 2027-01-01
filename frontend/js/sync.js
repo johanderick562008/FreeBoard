@@ -3,11 +3,13 @@
 //   Using the app:      every 15 seconds
 //   Idle for 3 minutes: every 30 seconds (back to 15 the moment you touch the screen)
 //   Tab in background:  paused, checks straight away when you come back
-// (Vercel's free backend can't hold a live connection open, so this asks a tiny /sync endpoint.)
+//   Live updates work:  every 2 minutes, and at once when a signal arrives (live.js). If live.js is missing,
+//                       off or broken in any way, the times above are used.
 (function(){
-  const FAST = 15000, SLOW = 30000, IDLE_AFTER = 180000;
+  const FAST = 15000, SLOW = 30000, WITH_LIVE = 120000, IDLE_AFTER = 180000;
   let last = null, timer = null, running = false, stopped = false;
-  let lastActive = Date.now(), lastSlotKey = null;
+  let lastActive = Date.now(), lastSlotKey = null, again = false, fresh = false, began = 0, asked = false;
+  const live = (f, ...a) => { try { return !!window.fbLive && window.fbLive[f](...a); } catch (e) { return false; } };
 
   ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, () => {
     const wasIdle = Date.now() - lastActive > IDLE_AFTER;
@@ -19,33 +21,51 @@
   function schedule(ms){
     clearTimeout(timer);
     if (stopped || document.hidden) return;
-    timer = setTimeout(tick, ms ?? (Date.now() - lastActive < IDLE_AFTER ? FAST : SLOW));
+    timer = setTimeout(tick, ms ?? (live('ok') ? WITH_LIVE : Date.now() - lastActive < IDLE_AFTER ? FAST : SLOW));
   }
+  // live.js: check in `ms`, or go back to the normal times when it's left out
+  window.fbSyncNow = (ms, isFresh) => {
+    if (isFresh) fresh = true;
+    if (ms === undefined) return schedule();
+    asked = true;
+    if (running) again = true; else schedule(ms);
+  };
   const ready = () => typeof me !== 'undefined' && me && !me.pending && typeof Api !== 'undefined' && Api.sync;
   const onTab = (id) => document.getElementById('panel-' + id)?.classList.contains('active');
   const slotKey = () => { const n = new Date(); return n.toDateString() + '|' + (typeof currentSlotIndex === 'function' ? currentSlotIndex(n) : ''); };
 
+  // a new period started: Live changes even if nobody edited anything
+  function newPeriod(){
+    if (document.hidden || !ready()) return;
+    const k = slotKey();
+    if (lastSlotKey !== null && k !== lastSlotKey) loadLive().catch(() => {});
+    lastSlotKey = k;
+  }
+  setInterval(newPeriod, FAST);
+
   async function tick(){
     if (running || !ready()) return schedule();
     running = true;
+    const since = began, signalled = asked, isFresh = fresh;
+    began = Date.now(); asked = fresh = false;
     try {
-      // a new period started: Live changes even if nobody edited anything
-      const k = slotKey();
-      if (lastSlotKey !== null && k !== lastSlotKey) loadLive().catch(() => {});
-      lastSlotKey = k;
-
-      const s = await Api.sync();
+      newPeriod();
+      const s = await Api.sync(isFresh);
       if (s && last){
-        const changed = new Set(Object.keys(s).filter(x => s[x] !== last[x]));
+        const changed = new Set(Object.keys(s).filter(x => x !== 'live' && s[x] !== last[x]));
+        // notes also end by themselves, so a note alone says nothing about the signals
+        if (!signalled && [...changed].some(x => x !== 'notes')) live('found', since);
         if (changed.size) await apply(changed);
       }
       if (s) last = s;
+      live('answered', s && s.live);
       if (s && window.fbAppInfo) window.fbAppInfo(s.app);          // announcements and paused features (news.js)
     } catch (e) {
       if (/isn.t available/i.test(e.message)) stopped = true;      // backend without /sync yet
     } finally {
       running = false;
-      schedule();
+      schedule(again ? 300 : undefined);
+      again = false;
     }
   }
 

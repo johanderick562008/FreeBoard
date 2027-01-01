@@ -110,7 +110,7 @@ students open FreeBoard and see the answer instantly.
 - **Announcements:** news from the developer at the top of Live until you close it.
 - **Error alerts:** the admin (and nobody else) gets a notification and an email when FreeBoard crashes, a problem is reported, the timer stops or a free limit is close (`app/admin_alerts.py`).
 - **Refresh:** the admin can make every open app load the newest version. It waits while someone is typing or editing.
-- **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, new accounts) without closing the whole app. Nothing is deleted.
+- **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, live updates, new accounts) without closing the whole app. Nothing is deleted.
 
 ### ⓘ Guide and updates
 
@@ -172,6 +172,8 @@ FreeBoard/
 │   │   ├── together-week.js    # Free Together week grid
 │   │   ├── copy-timetable.js
 │   │   ├── spotlight.js        # new-feature pointers
+│   │   ├── sync.js             # checks for changes every 15 seconds
+│   │   ├── live.js             # live updates with Ably, beside sync.js
 │   │   └── whatsnew.js         # ⓘ guide and "What's new"
 │   ├── build.mjs               # joins the css and js files when Vercel deploys
 │   └── vercel.json
@@ -382,6 +384,7 @@ The local server doesn't apply Vercel's clean URLs, so open the app at `/app.htm
 | `GOOGLE_REDIRECT_URI` | Google OAuth callback URL |
 | `JWT_SECRET` | Secret used to sign session tokens |
 | `JWT_EXPIRE_MINUTES` | Session length (default 10080 = 7 days) |
+| `ABLY_API_KEY` | Optional. [Ably](https://ably.com) key for live updates. Without it, the app checks every 15 seconds |
 | `FRONTEND_ORIGIN` | Frontend URL, used for CORS and the redirect after sign-in |
 | `ENV` | `development` or `production` |
 
@@ -511,6 +514,8 @@ DELETE /groups/{group_id}
 
 ```text
 GET    /health
+GET    /live/check                                       # can the backend reach Ably? (used by FreeBoard admin)
+GET    /live/token                                       # a one-hour pass to listen for live updates
 ```
 
 ---
@@ -552,6 +557,15 @@ Both parts are deployed on Vercel from this repository.
 | Backend | https://free-board-ashen.vercel.app/ |
 
 ---
+
+### Live updates
+
+An open app asks `/sync` every 15 seconds whether anything it can see changed (`js/sync.js`). Ably makes that faster and lighter: when a change is saved, the backend (`app/live.py`) sends an empty "check now" signal to the people who can see it, and the app checks at once. While that works, it only checks by itself every 2 minutes.
+
+- The signal holds no names, timetables or notes. Each student gets a one-hour pass that can only listen, and only to their own channel and the one for everyone.
+- `js/live.js` switches itself off, and the 15 seconds are back at once, if Ably is down or blocked, the key is missing or wrong, a free limit is reached, or a normal check finds a change that had no signal. It tries again later by itself.
+- A signal that can't be sent is skipped. Saving never fails because of it.
+- FreeBoard admin has a switch for it (**Feature switches**), a line in **Health check** and an alert.
 
 ### Timer for "When friends are free"
 

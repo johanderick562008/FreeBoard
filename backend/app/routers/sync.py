@@ -1,7 +1,7 @@
 """Live updates without refreshing the page.
 
-Vercel's free serverless backend can't keep a connection open (no WebSockets), so the app
-asks this endpoint every 15 seconds: "has anything I can see changed?". It answers with a
+The app asks this endpoint every 15 seconds: "has anything I can see changed?". While live updates
+work (live.py), it asks when a signal arrives, and otherwise only every 2 minutes. It answers with a
 short fingerprint for each part of the app. When a fingerprint changes, the app reloads
 just that part. One small request replaces the old 20-second Live refresh.
 
@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .. import admin_alerts
+from .. import admin_alerts, live
 from ..database import get_db
 from ..models import User
 from ..security import get_current_user
@@ -34,8 +34,12 @@ def _fp(rows) -> str:
 
 
 @router.get("")
-def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def sync(fresh: bool = False, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     me = user.id
+    if fresh:                    # the admin just changed something: don't answer from the 10-second caches
+        from . import news, status
+        status.state(force=True)
+        news.forget()
     conns = db.execute(text("""
         SELECT id, owner_user_id, other_user_id, status, nickname FROM connections
         WHERE owner_user_id = :u OR other_user_id = :u ORDER BY id"""), {"u": me}).fetchall()
@@ -95,6 +99,7 @@ def sync(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     admin_alerts.watch(db)       # at most once a minute; see admin_alerts.py
 
     return {
+        "live": live.working(),            # false: the app goes back to checking every 15 seconds
         "app": app,
         "board": _fp([(c.id, c.owner_user_id, c.other_user_id, c.status, c.nickname) for c in conns if c.status != "pending" or c.owner_user_id == me] + list(profiles) + list(pins)),
         "requests": _fp(requests),

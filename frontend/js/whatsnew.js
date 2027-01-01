@@ -334,7 +334,7 @@
         'The badge tells you the moment: <b>CLASSES ON</b>, <b>BREAK</b> between periods, or <b>WEEKEND</b>.',
         'On a Saturday it asks if it’s a <b>holiday</b> or a <b>working day</b> — and which weekday’s timetable it follows.',
         'Want a notification when certain friends are free? Tap the <b>bell</b>, then <b>Choose</b> next to <b>When friends are free</b>.',
-        'It refreshes by itself every 20 seconds.',
+        'It updates by itself. Changes show within seconds, without refreshing.',
       ],
       pic: shot(`
         <div class="ab-bar"><span class="badge">Classes on</span><span class="ab-mono">Monday · <b>11:00 – 12:00</b></span><span class="ab-count">2 / 4 free</span></div>

@@ -12,14 +12,14 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from . import activity, admin_alerts, switches, usage
+from . import activity, admin_alerts, live, switches, usage
 from .config import settings
 from .guard import error_code, log_problem, user_id_of
 from .routers import status as status_router
 #from .database import Base, engine
 # Aliased to avoid shadowing the `settings` config object imported above —
 # this is the /settings/periods router (shared college period times).
-from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts, news, reports, admin_view
+from .routers import auth, users, timetable, schedule, settings as settings_router, groups, notes, sync, today, privacy, suggestions, shares, account, subjects, friend_codes, push, alerts, news, reports, admin_view, live as live_router
 
 # Creates tables if they don't exist yet — schema.sql is the source of truth for
 # production migrations, this is just a dev-convenience fallback.
@@ -69,6 +69,13 @@ app.include_router(alerts.router)
 app.include_router(news.router)
 app.include_router(reports.router)
 app.include_router(admin_view.router)
+app.include_router(live_router.router)
+
+
+@app.get("/health")
+def health():
+    """Only says the backend is up. FreeBoard admin's Health check opens it."""
+    return {"status": "ok"}
 app.include_router(status_router.router)
 
 
@@ -79,7 +86,7 @@ app.include_router(status_router.router)
 #     answers with a short code (FB-1A2B) that the error page shows and the admin page lists.
 #   • The Google sign-in links are opened by the browser itself (not by the app), so for those
 #     the user is sent to a proper page instead of seeing raw JSON.
-OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/alerts/tick", "/admin-view", "/docs", "/openapi.json")
+OPEN_PATHS = ("/status", "/auth/google/", "/auth/logout", "/health", "/alerts/tick", "/admin-view", "/live/check", "/docs", "/openapi.json")
 
 
 def _page(name: str, **params):
@@ -108,7 +115,14 @@ async def guard_requests(request: Request, call_next):
     async with _turn():
         total = usage.start(request.method, request.url.path)
         try:
+            rule = live.rule_for(request.method, request.url.path)
+            if rule and not await run_in_threadpool(live.switched_on):
+                rule = None
+            who = user_id_of(request) if rule else None
+            before = await run_in_threadpool(live.linked, who) if rule == "before" and who else set()
             response = await _answer(request, call_next)
+            if rule and response.status_code < 400:           # saved: tell the open apps that can see it (live.py)
+                await run_in_threadpool(live.after_change, rule, request.url.path, who, before)
             if response.status_code < 400 and request.method != "OPTIONS":
                 uid = user_id_of(request)                     # minutes and requests for the admin's Daily use page
                 n = activity.note_request(uid) if uid else 0
@@ -141,6 +155,7 @@ async def _answer(request: Request, call_next):
                                       user_id_of(request), f"{type(exc).__name__}: {exc}", tb)
         code = error_code(row)
         await run_in_threadpool(admin_alerts.crash, request.method, path, type(exc).__name__, code)      # tells the admin
+        await run_in_threadpool(lambda: live.signal(admin=True))
         if browser_link:
             return _page("error", code=code)
         return JSONResponse({"detail": f"Something went wrong on our side (code {code}). Please try again.", "code": code},

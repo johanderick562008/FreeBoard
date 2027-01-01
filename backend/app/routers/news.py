@@ -75,6 +75,12 @@ def _closed(db: Session, uid: int, rows: list) -> set:
 _signals = (0.0, (0, 0))
 
 
+def forget() -> None:
+    """Read announcements and counters again next time, instead of waiting out the 10 seconds."""
+    global _cache, _signals
+    _cache, _signals = (0.0, []), (0.0, (0, 0))
+
+
 def signals(db: Session) -> tuple:
     """(refresh, push): counters the admin raises on the Repairs page. Read at most every 10 seconds."""
     global _signals

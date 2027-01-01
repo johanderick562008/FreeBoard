@@ -3,7 +3,7 @@
 Table user_activity, one row per student per day (India time):
   user_id, day          they opened FreeBoard that day (since Dec 2026)
   minutes               minutes the app was on their screen, about (Jan 2027). An open app asks /sync every
-                        15 to 30 seconds and stops in the background, so time in the background isn't counted.
+                        15 to 30 seconds (2 minutes with live updates) and stops in the background, so time in the background isn't counted.
   requests              how many requests their app made, mostly those automatic checks
   first_at, last_at     first and last time that day
   hours                 which hours of the day, as 24 bits, for "busiest hour"
@@ -79,12 +79,14 @@ def save_use(user_id: int, n: int) -> None:
     try:
         now = datetime.now(IST)
         utc = now.astimezone(timezone.utc).replace(tzinfo=None, microsecond=0)
-        p = {"u": user_id, "d": now.date(), "n": n, "t": utc, "old": utc - timedelta(seconds=EVERY - 5), "h": 1 << now.hour}
+        p = {"u": user_id, "d": now.date(), "n": n, "t": utc, "old": utc - timedelta(seconds=EVERY - 5), "h": 1 << now.hour,
+             "gap": utc - timedelta(seconds=140), "two": utc - timedelta(seconds=95)}
         with engine.begin() as db:
             _ensure(db)
+            # With live updates an open app asks only every 2 minutes, so a gap that long counts as 2.
             # minutes comes before last_at, because it looks at the old last_at
             db.execute(text("""INSERT INTO user_activity (user_id, day, minutes, requests, first_at, last_at, hours) VALUES (:u, :d, 1, :n, :t, :t, :h)
-                ON DUPLICATE KEY UPDATE minutes = COALESCE(minutes, 0) + IF(last_at IS NULL OR last_at <= :old, 1, 0),
+                ON DUPLICATE KEY UPDATE minutes = COALESCE(minutes, 0) + IF(last_at IS NULL OR last_at <= :old, IF(last_at >= :gap AND last_at <= :two, 2, 1), 0),
                     requests = COALESCE(requests, 0) + :n, hours = COALESCE(hours, 0) | :h, first_at = COALESCE(first_at, :t),
                     last_at = IF(last_at IS NULL OR last_at <= :old, :t, last_at)"""), p)
             if random.random() < 0.002:

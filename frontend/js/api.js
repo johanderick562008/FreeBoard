@@ -17,7 +17,7 @@ const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-i
 // no signal FreeBoard shows the last-known view with a banner instead of an empty screen.
 // Saved under "fbc:" keys and wiped on log out, sign out and account delete.
 const FBC = "fbc:";
-const FBC_SKIP = /^\/(status|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
+const FBC_SKIP = /^\/(status|live\/|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
 const fbcKey = (path) => FBC + path;
 function fbcSave(path, data) {
   if (FBC_SKIP.test(path) || (path === "/auth/me" && (!data || data.pending))) return;
@@ -159,7 +159,9 @@ const Api = {
   pushTest: (endpoint) => api("/push/test", { method: "POST", body: JSON.stringify({ endpoint }) }),
   pushOff: (endpoint) => api("/push/off", { method: "POST", body: JSON.stringify({ endpoint }) }),
 
-  sync: () => api("/sync"),   // fingerprints of what changed (sync.js)
+  sync: (fresh) => api(fresh ? "/sync?fresh=1" : "/sync"),   // fingerprints of what changed (sync.js)
+
+  liveToken: () => api("/live/token"),   // a one-hour pass to listen for signals (live.js)
 
   // Free today only (today.js) and who sees my subjects (privacy.js)
   freeToday: () => api("/today"),
