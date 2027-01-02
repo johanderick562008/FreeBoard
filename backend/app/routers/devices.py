@@ -53,16 +53,21 @@ def save_device(body: DeviceIn, db: Session = Depends(get_db), me: User = Depend
     uid = me.id
     ensure(db)
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
-    p = {"u": uid, "d": body.device, "k": body.kind, "b": body.browser, "p": body.permission, "t": now, "a": now if body.app else None,
-         "s": _id(body.endpoint) if body.endpoint else None, "q": body.asked}
-    # asked_at comes before asked, because it looks at the old answer
-    db.execute(text("""INSERT INTO app_devices (user_id, device, kind, browser, installed_at, app_at, permission, asked, asked_at, push_id, first_at, last_at)
-                       VALUES (:u, :d, :k, :b, :a, :a, :p, :q, IF(:q IS NULL, NULL, :t), :s, :t, :t)
-                       ON DUPLICATE KEY UPDATE kind = :k, browser = :b, installed_at = COALESCE(installed_at, :a), app_at = COALESCE(:a, app_at), permission = :p,
-                           asked_at = IF(:q IS NULL OR asked <=> :q, asked_at, :t), asked = COALESCE(:q, asked), push_id = :s, last_at = :t"""), p)
-    old = db.execute(text("SELECT device FROM app_devices WHERE user_id = :u ORDER BY last_at DESC, device"), {"u": uid}).fetchall()
-    for row in old[MAX_DEVICES:]:
-        db.execute(text("DELETE FROM app_devices WHERE user_id = :u AND device = :d"), {"u": uid, "d": row[0]})
+    key = {"u": uid, "d": body.device}
+    old = db.execute(text("SELECT installed_at, app_at, asked, asked_at, first_at FROM app_devices WHERE user_id = :u AND device = :d"), key).first()
+    row = {
+        "kind": body.kind, "browser": body.browser, "permission": body.permission,
+        "installed_at": (old.installed_at if old else None) or (now if body.app else None),       # the first time as an app
+        "app_at": now if body.app else old.app_at if old else None,                                # the last time as an app
+        "asked": body.asked or (old.asked if old else None),
+        "asked_at": now if body.asked and (not old or old.asked != body.asked) else old.asked_at if old else None,
+        "push_id": _id(body.endpoint) if body.endpoint else None, "first_at": old.first_at if old else now, "last_at": now,
+    }
+    # REPLACE: two reports at the same moment can't fail on each other
+    db.execute(text(f"REPLACE INTO app_devices (user_id, device, {', '.join(row)}) VALUES (:u, :d, {', '.join(':' + c for c in row)})"), {**key, **row})
+    mine = db.execute(text("SELECT device FROM app_devices WHERE user_id = :u ORDER BY last_at DESC, device"), {"u": uid}).fetchall()
+    for r in mine[MAX_DEVICES:]:
+        db.execute(text("DELETE FROM app_devices WHERE user_id = :u AND device = :d"), {"u": uid, "d": r[0]})
     if random.random() < 0.01:
         db.execute(text("DELETE FROM app_devices WHERE last_at < :t"), {"t": now - timedelta(days=KEEP_DAYS)})
     db.commit()
