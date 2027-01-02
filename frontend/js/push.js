@@ -92,6 +92,7 @@
       console.error(err);
       showToast(err && err.name === 'AbortError' ? 'This browser has notifications switched off. Try Chrome.' : (err && err.message) || 'That didn’t work. Try again.');
     } finally { busy = false; draw(); }
+    tellDevice();
     return isOn();
   }
   // "Send a test": a real notification to this device. The server only knows that it was sent, so the app looks here
@@ -157,6 +158,28 @@
   draw();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) draw(); });   // back from the settings
 
+  // ---- for the admin's "App and notifications" page -----------------------------------
+  // Phone or laptop, browser, opened as an app or not, and the notification permission. Sent once a day, or when it changes
+  // (backend devices.py). It must never get in the way: a problem is ignored, and it tries again next time.
+  const DEV = 'freeboard-device', TOLD = 'freeboard-device-told';
+  const browser = /SamsungBrowser/.test(ua) ? 'samsung' : /Edg(e|A|iOS)?\//.test(ua) ? 'edge' : /OPR\/|OPT\//.test(ua) ? 'opera' : /Firefox\/|FxiOS/.test(ua) ? 'firefox' : /Chrome\/|CriOS/.test(ua) ? 'chrome' : /Safari\//.test(ua) ? 'safari' : 'other';
+  let telling = Promise.resolve();
+  const tellDevice = (answer) => { telling = telling.then(() => tell(typeof answer === 'string' ? answer : null)).catch(() => {}); return telling; };
+  async function tell(asked_){
+    if (myId() === null) return;
+    let id = localStorage.getItem(DEV);
+    if (!/^[a-z0-9]{12,40}$/.test(id || '')){ id = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem(DEV, id); }
+    const sub = isOn() ? await mySub().catch(() => null) : null;
+    const d = { device: id, kind: iOS ? 'iphone' : phone ? 'android' : 'laptop', browser, app, asked: asked_, endpoint: sub ? sub.endpoint : null,
+      permission: !can ? 'none' : { granted: 'allowed', denied: 'blocked' }[Notification.permission] || 'not_asked' };
+    const sum = JSON.stringify([myId(), new Date().toDateString(), d.app, d.permission, d.endpoint && d.endpoint.slice(-24)]);
+    let told = {}; try { told = JSON.parse(localStorage.getItem(TOLD)) || {}; } catch (_) {}
+    const place = app ? 'app' : 'tab';                                    // on Android both share this storage
+    if (!asked_ && told[place] === sum) return;
+    await Api.deviceSave(d);
+    localStorage.setItem(TOLD, JSON.stringify({ ...told, [place]: sum }));
+  }
+
   // ---- the popup that asks ---------------------------------------------------------
   // Once for everyone, and once more after AGAIN days if they said "Not now". Only where the phone or browser would really
   // ask: not when notifications are on, blocked or switched off by hand. In a browser it offers to install instead.
@@ -190,12 +213,13 @@
     const key = (e) => { if (e.key === 'Escape') shut(); };
     const shut = () => { bg.remove(); document.removeEventListener('keydown', key); if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); };
     bg.addEventListener('click', (e) => { if (e.target === bg) shut(); });
-    bg.querySelector('.na-no').onclick = shut;
+    bg.querySelector('.na-no').onclick = () => { shut(); if (!tab) tellDevice('later'); };
     bg.querySelector('.na-yes').onclick = async (e) => {
       if (tab){ shut(); window.fbAskedNotify = false; if (window.fbOpenInstall) window.fbOpenInstall(); return; }
       const b = e.currentTarget; b.disabled = true;
       const on = await set(true), p = Notification.permission;            // set() asks the phone straight from this tap
       const open = bg.isConnected; shut();
+      if (p !== 'default') tellDevice(p === 'granted' ? 'allowed' : 'blocked');
       if (p === 'granted'){ if (open) show(); if (on) showToast('Notifications are on'); }
       else if (p === 'denied') showToast('Notifications are blocked. The bell shows how to allow them');
     };
@@ -237,7 +261,7 @@
     if (myId() === null) return void (tries < 120 && setTimeout(ready, 500, tries + 1));
     if (fromTap) show();
     if (isOn() && !wants().includes(myId())) want(myId(), true);              // switched on before this was remembered
-    repair().catch(() => {}).then(draw);
+    repair().catch(() => {}).then(draw).then(() => setTimeout(tellDevice, 4000));
     draw();
     askSoon();
   })(0);

@@ -269,6 +269,7 @@ FreeBoard/
 | `period_settings` | Each person's period times (JSON) |
 | `board_groups` | Groups (shortcuts): owner and name |
 | `board_group_members` | Who is in each group |
+| `app_devices` | Which devices a student uses: phone or laptop, browser, opened as an installed app, notification permission (created on first use, for the admin's App and notifications page) |
 | `push_subscriptions` | Devices that switched on notifications (created on first use) |
 | `mutual_hidden` | People who switched off "Show me in mutual friends" (created on first use) |
 | `friend_features`, `mutual_hidden_admin` | Set on FreeBoard admin: mutual friends and suggestions on or off, how many mutual friends a suggestion needs, and students the admin hid (created on first use) |
@@ -464,6 +465,7 @@ DELETE /users/me/viewers/{other_user_id}                 # stop someone seeing m
 GET    /push/key                                         # public key for notifications
 POST   /push/on                                          # notify this device about new requests
 POST   /push/test                                        # a test notification to this device
+POST   /devices                                         # this device's details, once a day
 POST   /push/off
 PUT    /pins/{friend_id}                                 # pin a friend (DELETE unpins)
 GET    /alerts                                           # friends I want to hear about

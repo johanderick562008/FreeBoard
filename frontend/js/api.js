@@ -17,7 +17,7 @@ const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-i
 // no signal FreeBoard shows the last-known view with a banner instead of an empty screen.
 // Saved under "fbc:" keys and wiped on log out, sign out and account delete.
 const FBC = "fbc:";
-const FBC_SKIP = /^\/(status|live\/|(games|imposter)(\/|$)|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
+const FBC_SKIP = /^\/(status|live\/|(games|imposter)(\/|$)|push\/|devices$|users\/search|users\/code\/|users\/me\/code|shares\/)/;
 const fbcKey = (path) => FBC + path;
 function fbcSave(path, data) {
   if (FBC_SKIP.test(path) || (path === "/auth/me" && (!data || data.pending))) return;
@@ -157,6 +157,7 @@ const Api = {
   pushKey: () => api("/push/key"),
   pushOn: (device) => api("/push/on", { method: "POST", body: JSON.stringify(device) }),
   pushTest: (endpoint) => api("/push/test", { method: "POST", body: JSON.stringify({ endpoint }) }),
+  deviceSave: (d) => api("/devices", { method: "POST", body: JSON.stringify(d) }),
   pushOff: (endpoint) => api("/push/off", { method: "POST", body: JSON.stringify({ endpoint }) }),
 
   sync: (fresh) => api(fresh ? "/sync?fresh=1" : "/sync"),   // fingerprints of what changed (sync.js)

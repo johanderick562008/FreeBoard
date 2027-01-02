@@ -79,7 +79,7 @@ def delete_my_account(body: DeleteIn, db: Session = Depends(get_db), me: User = 
             run("DELETE FROM timetable_share_copies WHERE share_id IN (SELECT id FROM timetable_shares WHERE owner_id = :u)")
     if "timetable_shares" in have:
         run("DELETE FROM timetable_shares WHERE owner_id = :u", "share_links")
-    for t in ("period_settings", "semester_settings", "today_free", "today_busy", "user_subjects", "privacy_settings", "mutual_hidden", "mutual_hidden_admin", "suggestions", "problem_reports", "announcement_seen", "app_errors", "user_activity", "friend_codes", "push_dead", "push_subscriptions"):
+    for t in ("app_devices", "period_settings", "semester_settings", "today_free", "today_busy", "user_subjects", "privacy_settings", "mutual_hidden", "mutual_hidden_admin", "suggestions", "problem_reports", "announcement_seen", "app_errors", "user_activity", "friend_codes", "push_dead", "push_subscriptions"):
         if t in have:
             run(f"DELETE FROM {t} WHERE user_id = :u")
     forget_games(db, have, me.id)
