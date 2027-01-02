@@ -1,6 +1,6 @@
 // Games with friends (Jan 2027): You > Games, or ⋮ on a friend's card > Challenge.
 //   Imposter, for a group in the same place, is in imposter.js and uses the window from here.
-//   Tic Tac Toe, Hand Cricket (Johan's own rules, 0 to 10) and Rock Paper Scissors.
+//   Tic Tac Toe, Hand Cricket (Johan's own rules, 0 to 10) and Rock Paper Scissors. JD-bot plays them too.
 // With a friend, the server keeps the game and checks every move (backend app/routers/games.py). A move sends a live
 // signal (live.js), and the other phone then asks for the game. Without live updates an open game asks every
 // 3 seconds, and slower when nobody plays. Against JD-bot everything happens here, without the internet.
@@ -9,21 +9,38 @@
   const NAMES = { t: 'Tic Tac Toe', h: 'Hand Cricket', r: 'Rock Paper Scissors' };
   const ABOUT = { t: 'Three in a row. You take turns', h: 'Pick 0 to 10. Same number means out', r: 'Best of 3 or best of 5' };
   const HAND = ['✊', '✋', '✌️'], HNAME = ['Rock', 'Paper', 'Scissors'];
-  const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3v18M15.5 3v18M3 8.500h18M3 15.500h18"/></svg>';
+  const GRID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M8.5 3v18"/><path pathLength="1" d="M15.5 3v18"/><path pathLength="1" d="M3 8.5h18"/><path pathLength="1" d="M3 15.5h18"/></svg>';
   const ICON = { t: GRID, h: '🏏', r: '✌️' };
-  const X = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg>', O = '<svg class="o" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/></svg>';
+  const mark = (m, at = '') => m === 'X' ? `<svg class="x${at && ' go'}"${at} viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 4.3C9 9 14.5 14.8 20 19.8"/><path pathLength="1" d="M20 4C14.8 9.3 9.5 14.5 4.2 20"/></svg>`
+    : `<svg class="o${at && ' go'}"${at} viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12.6 3.4C7 3 3.3 7 3.4 12.1 3.5 17.2 7.3 20.7 12.2 20.6 17.2 20.5 20.7 16.8 20.6 11.9 20.5 7 17.2 3.6 11.8 3.5"/></svg>`;
   const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
   const BOT = { id: 0, bot: true, display_name: 'JD-bot' };
-  const BOTKEY = 'freeboard-bot-scores';
+  const BOTKEY = 'freeboard-bot-scores', LEVEL = ['', 'Easy', 'Medium', 'Hard'];
 
   let bg = null, from = null, screen = '', game = null, home = null, friend = null, best = 3;
   let timer = 0, showing = 0, movedAt = 0, busy = false, loading = false, again = false, broke = {}, asked = new Set();
+
+  // ------------------------------------------------------------------ animations
+  // The window is drawn again at every move, so each animation remembers when it began and carries on from there (--d)
+  // instead of starting over. `what` names the thing that moves. Things that were already there when a game is opened stand still.
+  let seenIn = '', seen = {}, opening = false;
+  function scene(id){ opening = seenIn !== id; if (opening){ seenIn = id; seen = {}; } }
+  function at(what, ms, always){
+    const now = performance.now();
+    if (!(what in seen)) seen[what] = opening && !always ? -1e9 : now;
+    const t = now - seen[what];
+    return t < ms ? ` style="--d:-${Math.round(t)}ms"` : '';
+  }
+  const DOTS = '<i class="gm-dots" aria-hidden="true"><i></i><i></i><i></i></i>';
+  // A number that changes only when the animation gets there
+  const swap = (was, now, a) => a && was !== now ? `<span class="gm-sw"${a}><span aria-hidden="true">${was}</span><span>${now}</span></span>` : now;
+  const confetti = () => `<div class="gm-cf" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37 + rnd(20)) % 100}%;--x:${rnd(90) - 45}px;--r:${rnd(900) - 450}deg;animation-delay:${rnd(500)}ms;animation-duration:${1500 + rnd(1100)}ms"></i>`).join('')}</div>`;
 
   // ------------------------------------------------------------------ the window
   function close(){
     if (!bg) return;
     clearTimeout(timer); clearTimeout(showing);
-    bg.remove(); bg = null; screen = ''; game = null; friend = null;
+    bg.remove(); bg = null; screen = ''; game = null; friend = null; seenIn = '';
     if (window.fbImposter) window.fbImposter.stop();
     document.removeEventListener('keydown', onKey);
     if (from && from.isConnected) from.focus({ preventScroll: true });
@@ -51,7 +68,7 @@
   }
   const av = (u, size) => u.bot ? `<span class="gm-bot" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .5)}px" aria-hidden="true">🤖</span>` : avatarHTML(u, size);
   const toast = (t) => { if (typeof showToast === 'function') showToast(t); };
-  const ic = (k) => `<span class="gm-ic" aria-hidden="true">${ICON[k]}</span>`;
+  const ic = (k, a = '') => `<span class="gm-ic ${a && 'go '}i-${k}"${a} aria-hidden="true">${k === 's' ? '🕵️' : ICON[k]}</span>`;
   const wait = (t) => `<p class="gm-wait">${t}</p>`;
 
   // ------------------------------------------------------------------ Games page
@@ -80,13 +97,15 @@
   };
   function pageHome(){
     const h = home, p = friend, rm = h && h.room, imp = !p && window.fbImposter;
-    const spy = '<span class="gm-ic" aria-hidden="true">🕵️</span>';
+    if (screen !== 'home') seenIn = '';
+    scene('home');
+    const a = at('icons', 1500, true), spy = ic('s', a);
     const s = draw('home', p ? `Play with ${esc(p.display_name)}` : 'Games', `
       ${imp && h ? h.room_invites.map(v => `<button type="button" class="gm-c on" data-ri="${v.id}">${spy}<span><b>Imposter</b><small>${esc(v.host.display_name)} invited you</small></span><em>Answer</em></button>`).join('') : ''}
       ${imp && rm ? `<button type="button" class="gm-c on" data-room="${rm.id}">${spy}<span><b>Imposter</b><small>${rm.mine ? 'Your room is open' : `You’re in ${esc(rm.host ? rm.host.display_name : 'a friend')}’s room`}</small></span><em>Open</em></button>` : ''}
-      ${!p && h ? h.games.map(g => `<button type="button" class="gm-c${waiting(g) ? ' on' : ''}" data-g="${g.id}">${ic(g.kind)}<span><b>${NAMES[g.kind]}</b><small>${gameLine(g)}</small></span><em>${waiting(g) ? (g.status === 'invited' ? 'Answer' : 'Play') : 'Open'}</em></button>`).join('') : ''}
+      ${!p && h ? h.games.map(g => `<button type="button" class="gm-c${waiting(g) ? ' on' : ''}" data-g="${g.id}">${ic(g.kind, a)}<span><b>${NAMES[g.kind]}</b><small>${gameLine(g)}</small></span><em>${waiting(g) ? (g.status === 'invited' ? 'Answer' : 'Play') : 'Open'}</em></button>`).join('') : ''}
       ${p ? '' : '<p class="gm-l">With one friend</p>'}
-      ${'thr'.split('').map(k => `<button type="button" class="gm-c" data-k="${k}">${ic(k)}<span><b>${NAMES[k]}</b><small>${ABOUT[k]}</small></span><i aria-hidden="true">›</i></button>`).join('')}
+      ${'thr'.split('').map(k => `<button type="button" class="gm-c" data-k="${k}">${ic(k, a)}<span><b>${NAMES[k]}</b><small>${ABOUT[k]}</small></span><i aria-hidden="true">›</i></button>`).join('')}
       ${imp && !rm ? `<p class="gm-l">With a group, in real life</p><button type="button" class="gm-c" data-imp>${spy}<span><b>Imposter</b><small>One of you doesn’t know the word. 3 to 14 players</small></span><i aria-hidden="true">›</i></button>` : ''}
       ${!p && h && h.scores.length ? `<p class="gm-l">Your score against friends</p>${h.scores.map(r => `<div class="gm-f">${av(r.user, 42)}<span><b>${esc(r.user.display_name)}</b><small>Last played ${day(r.last_at)}</small></span><strong aria-label="You ${r.score[0]}, ${esc(r.user.display_name)} ${r.score[1]}">${r.score[0]} – ${r.score[1]}</strong></div>`).join('')}` : ''}
       ${!h ? wait('Loading your games…') : h.left < 6 && !p ? `<p class="gm-wait">${h.left ? `You can play ${h.left} more game${h.left > 1 ? 's' : ''} with friends today.` : 'You’ve played all your games with friends for today. JD-bot is always free.'}</p>` : ''}`,
@@ -112,12 +131,12 @@
     const only = friend;
     let list = only ? [{ ...only, can: true }] : null, find = '';
     const row = (f) => `<div class="gm-f">${av(f, 42)}<span><b>${esc(f.display_name)}</b><small>${when(f)}</small></span>${!f.can ? '' : f.time && f.time.in_class && !f.time.free_until ? '<em>After class</em>' : `<button type="button" class="gm-b${rank(f) === 0 || only ? ' y' : ''}" data-f="${f.id}" aria-label="Challenge ${esc(f.display_name)}">Challenge</button>`}</div>`;
-    const bot = only ? '' : `<button type="button" class="gm-c gm-botc" data-bot><span class="gm-ic" aria-hidden="true">🤖</span><span><b>Play against JD-bot</b><small>No friend free? Play right away</small></span><i aria-hidden="true">›</i></button>`;
+    const bot = only ? '' : `<button type="button" class="gm-c gm-botc" data-bot><span class="gm-ic" aria-hidden="true">🤖</span><span><b>Play against JD-bot</b><small>${kind === 't' ? 'Easy, Medium or Hard' : 'Always free. Play right away'}</small></span><i aria-hidden="true">›</i></button>`;
     const paint = () => {
       const s = draw('friends', NAMES[kind], `
         ${kind === 'r' ? `<div class="gm-seg" role="group" aria-label="How many rounds">${[3, 5].map(n => `<button type="button" data-n="${n}" aria-pressed="${best === n}">Best of ${n}</button>`).join('')}</div>` : ''}
-        ${only ? '' : '<p class="gm-q">Who do you want to play with?</p>'}
-        ${list && list.length > 8 ? `<input class="fbn-search" type="search" placeholder="Search your friends…" aria-label="Search your friends">` : ''}<div class="gm-fl"></div>${bot}`, { back: pageHome });
+        ${only ? '' : '<p class="gm-q">Who do you want to play with?</p>'}${bot}
+        ${list && list.length > 8 ? `<input class="fbn-search" type="search" placeholder="Search your friends…" aria-label="Search your friends">` : ''}<div class="gm-fl"></div>`, { back: pageHome });
       const fl = s.querySelector('.gm-fl'), inp = s.querySelector('input');
       const rows = () => {
         const l = (list || []).filter(f => !find || (f.display_name + ' ' + f.username).toLowerCase().includes(find));
@@ -127,12 +146,20 @@
       rows();
       if (inp) inp.oninput = () => { find = inp.value.trim().toLowerCase(); rows(); };
       s.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { best = +b.dataset.n; paint(); });
-      const bb = s.querySelector('[data-bot]'); if (bb) bb.onclick = () => startBot(kind);
+      const bb = s.querySelector('[data-bot]'); if (bb) bb.onclick = () => playBot(kind);
     };
     paint();
     if (only) return;
     try { list = (await Api.gameFriends()).sort((a, b) => rank(a) - rank(b) || a.display_name.localeCompare(b.display_name)); if (screen === 'friends') paint(); }
     catch (e) { const fl = bg && bg.querySelector('.gm-fl'); if (fl) fl.innerHTML = wait(esc(e.message)); }
+  }
+  // JD-bot has three levels in Tic Tac Toe
+  const playBot = (kind) => (kind === 't' ? pageLevel() : startBot(kind));
+  function pageLevel(){
+    const all = botScore();
+    game = null; clearTimeout(timer);
+    const s = draw('level', 'Tic Tac Toe', `<div class="gm-mid gm-lvh">${av(BOT, 62)}<h4>How good should JD-bot be?</h4></div>${[1, 2, 3].map(l => { const r = all['t' + l]; return `<button type="button" class="gm-c" data-l="${l}"><span class="gm-lv l${l}" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${LEVEL[l]}</b><small>${['', 'Taps any empty box', 'Blocks you and takes its wins', 'Also plans its first moves'][l]}</small></span>${r ? `<em aria-label="You ${r[0]}, JD-bot ${r[1]}">${r[0]} – ${r[1]}</em>` : '<i aria-hidden="true">›</i>'}</button>`; }).join('')}<p class="gm-wait">You are X and go first.</p>`, { back: () => (friend ? pageHome() : pageFriends('t')) });
+    s.querySelectorAll('[data-l]').forEach(b => b.onclick = () => startBot('t', +b.dataset.l));
   }
   async function challenge(kind, id, btn){
     if (busy) return;
@@ -167,7 +194,7 @@
     try { const g = await Api.game(id); if (bg) show(g); }
     catch (e) { toast(e.message); if (bg){ await load().catch(() => {}); if (bg) pageHome(); } }
   }
-  const sizeOf = (g) => JSON.stringify(g.game || '').length;
+  const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   function show(g){
     const old = game && game.id === g.id && !!game.bot === !!g.bot ? game : null;
     if (old && g.v < old.v) return;                                 // an older answer that came late
@@ -175,9 +202,9 @@
     game = g;
     clearTimeout(showing);
     if (g.status === 'invited') g.mine ? pageSent() : pageInvite();
-    else if (g.status === 'on') pagePlay(old);
+    else if (g.status === 'on') pagePlay();
     else if (g.status === 'done'){
-      if (old && old.status === 'on' && !g.left){ pagePlay(old); showing = setTimeout(() => { if (bg && game === g) pageResult(); }, 1700); }   // see the last move first
+      if (old && old.status === 'on' && !g.left){ pagePlay(); showing = setTimeout(() => { if (bg && game === g) pageResult(); }, calm ? 1700 : g.kind === 't' ? 2100 : 2900); }   // see the last move first
       else pageResult();
     } else pageEnded();
     poll();
@@ -207,9 +234,9 @@
     const s = draw('sent', g.name, `<div class="gm-mid">${ring(g)}<h4>Waiting for ${n}</h4><p>The game starts as soon as ${n} accepts. If there’s no answer in 10 minutes, the challenge ends by itself.</p></div>
       <div class="gm-bt"><button type="button" class="gm-b w" data-x>Cancel challenge</button><button type="button" class="gm-b w" data-bot>Play JD-bot meanwhile</button></div>`, { back: toHome });
     s.querySelector('[data-x]').onclick = async (e) => { e.target.disabled = true; try { await Api.gameDo(g.id, 'cancel'); } catch (er) { toast(er.message); } toHome(); };
-    s.querySelector('[data-bot]').onclick = () => startBot(g.kind);
+    s.querySelector('[data-bot]').onclick = () => playBot(g.kind);
   }
-  const ring = (g) => `<div class="gm-duo">${av(me, 62)}<span aria-hidden="true">${ICON[g.kind]}</span>${av(g.opp, 62)}</div>`;
+  const ring = (g) => `<div class="gm-duo ${g.status === 'invited' ? 'w' : ''}">${av(me, 62)}<span aria-hidden="true">${ICON[g.kind]}</span>${av(g.opp, 62)}</div>`;
   function pageInvite(){
     const g = game, n = esc(g.opp.display_name), r = home && home.scores.find(x => x.user.id === g.opp.id);
     const t = r ? r.score[0] + r.score[1] + r.score[2] : 0;
@@ -229,28 +256,37 @@
   function vs(g, score, sub, turn){
     return `<div class="gm-vs"><div class="${turn === 'me' ? 'on' : ''}"><span>${av(me, 48)}</span>You</div><div><b>${score}</b><small>${sub}</small></div><div class="${turn === 'them' ? 'on' : ''}"><span>${av(g.opp, 48)}</span><em>${esc(g.opp.display_name)}</em></div></div>`;
   }
-  const say = (big, small) => `<div class="gm-say" role="status"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</div>`;
+  // `a`: the words wait until the animation has shown it
+  const say = (big, small, a) => `<div class="gm-say${a ? ' go' : ''}"${a || ''} role="status"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</div>`;
+  // The board: four lines drawn by hand, and the line through three in a row
+  const BOARD = ['M101 8C99 90 103 190 100 292', 'M201 8C198 100 203 195 199 292', 'M8 101C90 98 190 103 292 100', 'M8 201C100 198 195 203 292 199'];
+  function strike(l, m, a){
+    const p = (i) => [i % 3 * 100 + 50, Math.floor(i / 3) * 100 + 50], [x1, y1] = p(l[0]), [x2, y2] = p(l[2]), k = Math.hypot(x2 - x1, y2 - y1) / 38, dx = (x2 - x1) / k, dy = (y2 - y1) / k;
+    return `<svg class="gm-st ${m}${a ? ' go' : ''}"${a || ''} viewBox="0 0 300 300" aria-hidden="true"><path pathLength="1" d="M${x1 - dx} ${y1 - dy}L${x2 + dx} ${y2 + dy}"/></svg>`;
+  }
   const PLAY = {
     t(g, n){
-      const t = g.game, off = g.status !== 'on' || !t.my_turn;
-      const c = [...t.board].map((m, i) => `<button type="button" data-m="${i}" ${off || m !== '_' ? 'disabled' : ''} class="${t.line && t.line.includes(i) ? 'win' : i === t.last ? 'last' + (m === t.mark ? ' me' : '') : ''}" aria-label="Row ${Math.floor(i / 3) + 1}, column ${i % 3 + 1}: ${m === '_' ? 'empty' : m === t.mark ? 'you' : n}">${m === 'X' ? X : m === 'O' ? O : ''}</button>`).join('');
-      return vs(g, `<i class="gm-mk">${t.mark === 'X' ? X : O}</i>`, `You are ${t.mark}`, g.status !== 'on' ? '' : t.my_turn ? 'me' : 'them')
-        + say(g.status === 'done' ? (g.result === 'won' ? 'Three in a row!' : g.result === 'lost' ? `${n} got three in a row` : 'It’s a draw') : t.my_turn ? 'Your turn' : `${n}’s turn`, g.status === 'done' ? '' : t.my_turn && t.last !== null ? `${n}’s last move has a border` : t.my_turn ? 'Tap any box' : '')
-        + `<div class="gm-t">${c}</div>`;
+      const t = g.game, off = g.status !== 'on' || !t.my_turn, done = g.status === 'done';
+      const won = t.line, ln = won && at('line', 1400), c = [...t.board].map((m, i) => `<button type="button" data-m="${i}" ${off || m !== '_' ? 'disabled' : ''} class="${won ? (won.includes(i) ? 'win' : 'dim') : i === t.last ? 'last' : ''} ${m}" aria-label="Row ${Math.floor(i / 3) + 1}, column ${i % 3 + 1}: ${m === '_' ? 'empty' : m === t.mark ? 'you' : n}">${m === '_' ? '' : mark(m, at('m' + i, 520))}</button>`).join('');
+      const grid = at('grid', 900, true);
+      return vs(g, `<i class="gm-mk">${mark(t.mark)}</i>`, g.level ? `You are ${t.mark}. ${LEVEL[g.level]}` : `You are ${t.mark}`, done ? '' : t.my_turn ? 'me' : 'them')
+        + say(done ? (g.result === 'won' ? 'Three in a row!' : g.result === 'lost' ? `${n} got three in a row` : 'It’s a draw') : t.my_turn ? 'Your turn' : g.bot ? `${n} is thinking${DOTS}` : `${n}’s turn${DOTS}`, done ? '' : t.my_turn && t.last !== null ? `${n}’s last move is lit up` : t.my_turn ? 'Tap any box' : '')
+        + `<div class="gm-t${done && !won ? ' drawn' : ''}"><svg class="gm-gr${grid && ' go'}"${grid} viewBox="0 0 300 300" aria-hidden="true">${BOARD.map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>${c}${won ? strike(won, t.board[won[0]], ln) : ''}</div>`;
     },
-    r(g, n, old){
-      const r = g.game, last = r.rounds[r.rounds.length - 1], fresh = old && old.game && r.rounds.length > old.game.rounds.length;
-      const mid = r.picked !== null;
-      const a = mid ? `<b class="h">${HAND[r.picked]}</b>Your pick` : last ? `<b class="h">${HAND[last[0]]}</b>You` : '<b class="q">?</b>You';
-      const b = mid ? `<b class="q">${r.ready ? '✓' : '?'}</b>${n} is picking` : last ? `<b class="h">${HAND[last[1]]}</b>${n}` : `<b class="q">?</b>${n}`;
+    r(g, n){
+      const r = g.game, k = r.rounds.length, last = r.rounds[k - 1], mid = r.picked !== null, a = last && at('r' + k, 2000), go = !mid && a;
+      const shown = (h) => `<b class="h${go ? ' go' : ''}"${go || ''}>${go ? '<span aria-hidden="true">✊</span>' : ''}<span>${HAND[h]}</span></b>`;
+      const x = mid ? `<b class="h in"${at('p' + k, 300)}>${HAND[r.picked]}</b>Your pick` : last ? shown(last[0]) + 'You' : '<b class="q">?</b>You';
+      const y = mid ? (r.ready ? '<b class="q">✓</b>' : `<b class="q">${DOTS}</b>`) + `${n} is picking` : last ? shown(last[1]) + n : `<b class="q">?</b>${n}`;
       const head = mid ? ['Waiting for ' + n, 'Both hands show when you’ve both picked'] : last ? [last[2] === 'me' ? 'You won that round' : last[2] === 'them' ? `${n} won that round` : 'Same! Nobody gets a point', g.status === 'on' ? 'Pick again' : ''] : ['Pick one', `${n} can’t see it until you’ve both picked`];
-      return vs(g, `${r.wins[0]} – ${r.wins[1]}`, `First to ${r.need}`, '')
-        + `<div class="gm-two${fresh ? ' pop' : ''}"><div class="${!mid && last && last[2] === 'me' ? 'g' : ''}">${a}</div><div class="${!mid && last && last[2] === 'them' ? 'g' : mid ? 'd' : ''}">${b}</div></div>` + say(...head)
+      const w = last && last[2], was = [r.wins[0] - (w === 'me'), r.wins[1] - (w === 'them')].join(' – ');
+      return vs(g, swap(was, r.wins.join(' – '), go), `First to ${r.need}`, '')
+        + `<div class="gm-two rps${go ? ' go ' + (w ? 'w-' + w : 'same') : ''}"${go || ''}><div class="${!mid && w === 'me' ? 'g' : ''}">${x}</div><div class="${!mid && w === 'them' ? 'g' : mid ? 'd' : ''}">${y}</div></div>` + say(head[0], head[1], go)
         + `<div class="gm-r">${HAND.map((h, i) => `<button type="button" data-m="${i}" ${mid || g.status !== 'on' ? 'disabled' : ''} class="${r.picked === i ? 'on' : ''}"><span aria-hidden="true">${h}</span>${HNAME[i]}</button>`).join('')}</div>`;
     },
-    h(g, n, old){
+    h(g, n){
       const c = g.game;
-      return c.chosen ? innings(g, n, old) : toss(g, n);
+      return c.chosen ? innings(g, n) : toss(g, n);
     },
   };
   // ---- Hand Cricket: Johan's rules, from his own Python game
@@ -258,44 +294,50 @@
   const isOut = ([x, y]) => x === y && x !== 0;                     // 0 and 0 is no run, and not out
   const RULES = '<p class="gm-wait">Both pick 0 to 10 in secret. Same number: out, but 0 and 0 isn’t. Otherwise the batter’s number is added. A batter who picks 0 gets the bowler’s number. The first ball of each innings is a trial and doesn’t count.</p>';
   const pad = (c, off) => `<div class="gm-n">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0].map(k => `<button type="button" data-m="${k}" ${off ? 'disabled' : ''} class="${c.picked === k ? 'on' : ''}">${k}</button>`).join('')}</div>`;
-  const two = (a, b, cls = '') => `<div class="gm-two${cls}"><div>${a}</div><div class="${b.includes('is picking') ? 'd' : ''}">${b}</div></div>`;
-  const face = (v, label) => `<b${v === '?' || v === '✓' ? ' class="q"' : ''}>${v}</b>${label}`;
+  const two = (a, b, { cls = '', go = '', mid = '' } = {}) => `<div class="gm-two hc${cls}${go ? ' go' : ''}"${go || ''}><div>${a}</div>${mid}<div class="${b.includes('is picking') ? 'd' : ''}">${b}</div></div>`;
+  const face = (v, label) => `<b${v === '?' || v === '✓' || v === DOTS ? ' class="q"' : ''}>${v}</b>${label}`;
+  const coin = (side, a = '', cls = '') => `<div class="gm-coin${a ? ' go' : ''}${cls} ${side}"${a}><div><span>H</span><span>T</span></div></div>`;
+  // In the middle, between the two numbers: the runs, or the wicket when it's out
+  const WICKET = '<svg viewBox="0 0 60 60" aria-hidden="true"><path class="s1" d="M20 20v32"/><path class="s2" d="M30 20v32"/><path class="s3" d="M40 20v32"/><path class="l1" d="M19 17h10"/><path class="l2" d="M31 17h10"/><circle class="bl" cx="30" cy="36" r="5"/></svg>';
   function toss(g, n){
     const c = g.game, mid = c.picked !== null, mine = c.caller === 'me';
     if (c.toss){                                                    // somebody won
-      const how = c.nums ? `${c.nums[0]} + ${c.nums[1]} = ${c.nums[0] + c.nums[1]}, ${CALL[c.flip].toLowerCase()}` : c.flip ? `${mine ? 'You' : n} called ${CALL[c.call].toLowerCase()}. It’s ${CALL[c.flip].toLowerCase()}` : '';
-      return vs(g, '🪙', c.flip ? CALL[c.flip] : 'Toss', c.toss) + (c.toss === 'me'
-        ? say('You won the toss', how) + '<div class="gm-bt row"><button type="button" class="gm-b w" data-m="bowl">Bowl</button><button type="button" class="fbn-btn" data-m="bat">Bat</button></div>'
-        : say(`${n} won the toss`, `${how ? how + '. ' : ''}${n} is choosing to bat or bowl`)) + RULES;
+      const a = at('toss', 2300), how = c.nums ? `${c.nums[0]} + ${c.nums[1]} = ${c.nums[0] + c.nums[1]}, ${CALL[c.flip].toLowerCase()}` : c.flip ? `${mine ? 'You' : n} called ${CALL[c.call].toLowerCase()}. It’s ${CALL[c.flip].toLowerCase()}` : '';
+      return vs(g, c.call ? swap(CALL[c.call], c.flip ? CALL[c.flip] : 'Toss', a) : 'Toss', 'toss', a ? '' : c.toss) + (c.nums ? two(face(c.nums[0], 'You'), face(c.nums[1], n), { go: a, mid: `<div class="gm-disc r"><b>${c.nums[0] + c.nums[1]}</b></div>` }) : coin(c.flip || 'H', a)) + (c.toss === 'me'
+        ? say('You won the toss', how, a) + `<div class="gm-bt row${a ? ' go' : ''}"${a}><button type="button" class="gm-b w" data-m="bowl">Bowl</button><button type="button" class="fbn-btn" data-m="bat">Bat</button></div>`
+        : say(`${n} won the toss`, `${how ? how + '. ' : ''}${n} is choosing to bat or bowl`, a)) + RULES;
     }
-    if (!c.call) return vs(g, '🪙', 'Toss', c.caller) + (mine
+    if (!c.call) return vs(g, 'Toss', mine ? 'your call' : `${n}’s call`, c.caller) + coin('H', '', ' idle') + (mine
       ? say('Your call', 'Flip a coin, or play odd or even') + `<div class="gm-bt row">${'HTOE'.split('').map(k => `<button type="button" class="gm-b w" data-m="${k}">${CALL[k]}</button>`).join('')}</div>`
-      : say(`${n} is calling the toss`, 'Heads or tails, or odd or even')) + RULES;
-    return vs(g, '🪙', `${mine ? 'You' : n} called ${CALL[c.call].toLowerCase()}`, '') + two(face(mid ? c.picked : '?', mid ? 'Your number' : 'You'), face(mid && c.ready ? '✓' : '?', mid ? `${n} is picking` : n))
+      : say(`${n} is calling the toss${DOTS}`, 'Heads or tails, or odd or even')) + RULES;
+    return vs(g, CALL[c.call], `${mine ? 'you' : n} called`, '') + two(face(mid ? c.picked : '?', mid ? 'Your number' : 'You'), face(mid ? (c.ready ? '✓' : DOTS) : '?', mid ? `${n} is picking` : n))
       + say(mid ? `You picked ${c.picked}` : 'Pick a number for the toss', `If the two add up to ${CALL[c.call].toLowerCase()}, ${mine ? 'you win' : n + ' wins'} the toss`) + pad(c, mid || g.status !== 'on');
   }
-  const balls = (c) => c.inn.reduce((s, i) => s + i.balls.length, 0) * 2 + (c.trial_ball ? 1 : 0) + c.inn.length * 2;
-  function innings(g, n, old){
-    const c = g.game, fresh = old && old.game && old.game.inn && balls(c) > balls(old.game) && c.picked === null;
-    const brk = c.inn.length === 2 && !c.inn[1].balls.length && !c.trial_ball && broke[g.id] !== 1 && c.picked === null;
-    const i = brk ? c.inn[0] : c.inn[c.inn.length - 1], bat = i.who === 'me', target = c.inn.length === 2 ? c.inn[0].runs + 1 : 0;
+  function innings(g, n){
+    const c = g.game, i2 = c.inn.length === 2;
+    const brk = i2 && !c.inn[1].balls.length && !c.trial_ball && broke[g.id] !== 1 && c.picked === null;
+    const i = brk ? c.inn[0] : c.inn[c.inn.length - 1], bat = i.who === 'me', target = i2 ? c.inn[0].runs + 1 : 0;
     const trial = !brk && !i.balls.length && c.trial_ball, last = trial || i.balls[i.balls.length - 1], mid = c.picked !== null;
+    const a = last && at(`b${brk || !i2 ? 1 : 2}-${i.balls.length}`, 2200), go = !mid && a;                // a new ball: the cards turn, then the runs or the wicket
     const out = !mid && !trial && last && isOut(last), me_ = last && (bat ? last[0] : last[1]), them = last && (bat ? last[1] : last[0]);
-    const row = `<div class="gm-bl" aria-label="Runs ball by ball">${i.balls.slice(-9).map(b => isOut(b) ? '<i class="w">W</i>' : `<i>${b[0] || b[1]}</i>`).join('')}</div>`;
-    const top = vs(g, i.runs, brk ? (i.out ? 'all out' : 'innings over') : c.trial ? 'Trial ball' : bat ? 'You’re batting' : `${n} is batting`, bat ? 'me' : 'them') + row
-      + two(mid ? face(c.picked, 'Your number') : last ? face(me_, 'You') : face('?', 'You'), mid ? face(c.ready ? '✓' : '?', `${n} is picking`) : last ? face(them, n) : face('?', n), (fresh ? ' pop' : '') + (out ? ' out' : ''));
-    if (brk) return top + `<div class="gm-out" role="status"><h4>${i.out ? 'Out!' : 'Innings over'}</h4><p>${bat ? 'You' : n} made ${i.runs} in ${i.balls.length} ball${i.balls.length > 1 ? 's' : ''}.<br>${bat ? `${n} needs` : 'You need'} ${i.runs + 1} to win.</p></div><div class="gm-bt"><button type="button" class="fbn-btn" data-next>${bat ? 'Start bowling' : 'Start batting'}</button></div>`;
+    const got = last ? (isOut(last) ? 0 : last[0] || last[1]) : 0, was = i.runs - (trial ? 0 : got);
+    const row = `<div class="gm-bl" aria-label="Runs ball by ball">${i.balls.slice(-9).map((b, k, l) => { const d = go && !trial && k === l.length - 1 ? ` go"${go}` : '"'; return isOut(b) ? `<i class="w${d}>W</i>` : `<i class="${d}>${b[0] || b[1]}</i>`; }).join('')}</div>`;
+    const disc = mid || !last ? '' : isOut(last) ? `<div class="gm-disc w${trial ? ' t' : ''}" aria-hidden="true">${WICKET}</div>` : `<div class="gm-disc${trial ? ' t' : got ? ' r' : ''}" aria-hidden="true"><b>${got && !trial ? '+' : ''}${got}</b><i></i></div>`;
+    const top = vs(g, swap(was, i.runs, go), brk ? (i.out ? 'all out' : 'innings over') : c.trial ? 'Trial ball' : bat ? 'You’re batting' : `${n} is batting`, bat ? 'me' : 'them') + row
+      + two(mid ? face(c.picked, 'Your number') : last ? face(me_, 'You') : face('?', 'You'), mid ? face(c.ready ? '✓' : DOTS, `${n} is picking`) : last ? face(them, n) : face('?', n), { cls: out ? ' out' : '', go, mid: disc });
+    if (brk) return top + `<div class="gm-out${go ? ' go' : ''}"${go || ''} role="status"><h4>${i.out ? 'Out!' : 'Innings over'}</h4><p>${bat ? 'You' : n} made ${i.runs} in ${i.balls.length} ball${i.balls.length > 1 ? 's' : ''}.<br>${bat ? `${n} needs` : 'You need'} ${i.runs + 1} to win.</p></div><div class="gm-bt${go ? ' go' : ''}"${go || ''}><button type="button" class="fbn-btn" data-next>${bat ? 'Start bowling' : 'Start batting'}</button></div>`;
     let head, sub = target ? (bat ? `You need ${Math.max(0, target - i.runs)} more to win` : `${n} needs ${Math.max(0, target - i.runs)} more to win`) : bat ? `Same number as ${n} and you’re out` : `Guess ${n}’s number to get them out`;
     if (mid) head = `You picked ${c.picked}`;
     else if (c.trial){ head = bat ? 'You’re batting. Try one ball' : 'You’re bowling. Try one ball'; sub = 'This one doesn’t count'; }
     else if (trial) head = isOut(trial) ? 'That would be out. Now it counts' : 'Trial done. Now it counts';
     else if (g.status === 'done') head = out ? 'Out!' : i.runs >= target ? 'Target reached!' : 'Innings over';
     else head = last ? (last[0] || last[1] ? `${bat ? 'You' : n} scored ${last[0] || last[1]}` : 'No run, and not out') : 'Pick your number';
-    return top + say(head, sub) + pad(c, mid || g.status !== 'on');
+    return top + say(head, sub, go) + pad(c, mid || g.status !== 'on');
   }
-  function pagePlay(old){
+  function pagePlay(){
     const g = game, n = esc(g.opp.display_name);
-    const s = draw('play', g.name, PLAY[g.kind](g, n, old) + `<div class="gm-foot"><button type="button" data-leave>Leave game</button></div>`, { back: toHome });
+    scene('g' + g.id);
+    const s = draw('play', g.name, PLAY[g.kind](g, n) + `<div class="gm-foot"><button type="button" data-leave>Leave game</button></div>`, { back: toHome });
     s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => move(/^\d+$/.test(b.dataset.m) ? +b.dataset.m : b.dataset.m));
     const nx = s.querySelector('[data-next]'); if (nx) nx.onclick = () => { broke[g.id] = 1; pagePlay(); };
     const lv = s.querySelector('[data-leave]');
@@ -314,7 +356,7 @@
     // show it at once; the server's answer replaces it
     const was = JSON.parse(JSON.stringify(g)), c = g.game;
     if (g.kind === 't'){ c.board = c.board.slice(0, m) + c.mark + c.board.slice(m + 1); c.my_turn = false; c.last = m; } else if (typeof m === 'number') c.picked = m;
-    if (g.kind === 't' || typeof m === 'number') pagePlay(was);
+    if (g.kind === 't' || typeof m === 'number') pagePlay();
     try { const r = await Api.gameMove(g.id, m, g.v); if (bg && game && game.id === g.id) { game = was; show(r); } }
     catch (e) { toast(e.message); if (bg && game && game.id === g.id){ game = was; pagePlay(); refresh(); } }
     finally { busy = false; }
@@ -332,11 +374,12 @@
       extra = `<div class="gm-vs big"><div class="${won ? 'on' : ''}"><span>${av(me, 48)}</span>You<b>${a.runs}</b><small>${a.balls.length} ball${a.balls.length === 1 ? '' : 's'}</small></div><div><small>against</small></div><div class="${!won && !draw_ ? 'on' : ''}"><span>${av(g.opp, 48)}</span><em>${n}</em><b>${b.runs}</b><small>${b.balls.length} ball${b.balls.length === 1 ? '' : 's'}</small></div></div>`;
     }
     if (!extra) extra = vs(g, g.kind === 'r' ? `${g.game.wins[0]} – ${g.game.wins[1]}` : draw_ ? '=' : won ? '1 – 0' : '0 – 1', g.kind === 'r' ? 'rounds' : 'this game', won ? 'me' : draw_ ? '' : 'them');
-    const s = draw('result', g.name, `<div class="gm-mid"><span class="gm-big" aria-hidden="true">${draw_ ? '🤝' : won ? '🏆' : ICON[g.kind] === GRID ? `<i class="gm-mk">${GRID}</i>` : ICON[g.kind]}</span><h4>${t}</h4></div>${extra}
-      <div class="gm-so"><span>You and ${n} so far</span><b>${g.score[0]} – ${g.score[1]}</b></div>
-      <div class="gm-bt"><button type="button" class="fbn-btn" data-again>Play again</button><button type="button" class="gm-b w" data-home>Back to Games</button></div>`, { back: toHome });
+    const s = draw('result', g.name, `${won && !g.left ? confetti() : ''}<div class="gm-mid"><span class="gm-big ${draw_ ? 'dr' : won ? 'wn' : 'ls'}" aria-hidden="true">${draw_ ? '🤝' : won ? '🏆' : ICON[g.kind] === GRID ? `<i class="gm-mk">${GRID}</i>` : ICON[g.kind]}</span><h4>${t}</h4></div>${extra}
+      <div class="gm-so"><span>You and ${n}${g.level ? ` on ${LEVEL[g.level]}` : ''} so far</span><b>${g.score[0]} – ${g.score[1]}</b></div>
+      <div class="gm-bt"><button type="button" class="fbn-btn" data-again>Play again</button>${g.level ? '<button type="button" class="gm-b w" data-level>Change level</button>' : ''}<button type="button" class="gm-b w" data-home>Back to Games</button></div>`, { back: toHome });
     s.querySelector('[data-home]').onclick = toHome;
-    s.querySelector('[data-again]').onclick = (e) => { best = g.best || 3; g.bot ? startBot(g.kind) : challenge(g.kind, g.opp.id, e.target); };
+    const lv = s.querySelector('[data-level]'); if (lv) lv.onclick = pageLevel;
+    s.querySelector('[data-again]').onclick = (e) => { best = g.best || 3; g.bot ? startBot(g.kind, g.level) : challenge(g.kind, g.opp.id, e.target); };
   }
   function pageEnded(){
     const n = game ? esc(game.opp.display_name) : 'Your friend', st = game && game.status;
@@ -351,13 +394,11 @@
   const rnd = (n) => Math.floor(Math.random() * n), line = (b) => LINES.find(([x, y, z]) => b[x] !== '_' && b[x] === b[y] && b[y] === b[z]) || null;
   const botScore = () => { try { return JSON.parse(localStorage.getItem(BOTKEY)) || {}; } catch (_) { return {}; } };
   let nextId = -1;
-  function startBot(kind){
-    const c = kind === 't' ? { board: '_________', mark: Math.random() < .5 ? 'X' : 'O', last: null, line: null }
+  function startBot(kind, level){
+    const c = kind === 't' ? { board: '_________', mark: 'X', my_turn: true, last: null, line: null, fork: 0 }
       : kind === 'r' ? { need: best === 5 ? 3 : 2, wins: [0, 0], rounds: [], picked: null, ready: true } : { toss: null, caller: 'me', call: null, flip: null, nums: null, chosen: false, picked: null, ready: true, inn: [], trial: false, trial_ball: null };
-    if (kind === 't') c.my_turn = c.mark === 'X';
     game = null;
-    show({ id: nextId--, bot: true, kind, name: NAMES[kind], best, status: 'on', v: 1, mine: true, opp: BOT, my_move: true, game: c });
-    if (kind === 't' && !c.my_turn) later(botT);
+    show({ id: nextId--, bot: true, kind, level, name: NAMES[kind], best, status: 'on', v: 1, mine: true, opp: BOT, my_move: true, game: c });
     mineBefore.length = 0;
   }
   // The bot thinks for a moment, then changes a copy of the game.
@@ -367,20 +408,37 @@
   }
   function endBot(g, result){
     g.status = 'done'; g.result = result; g.left = null;
-    const all = botScore(), s = all[g.kind] || [0, 0]; if (result === 'won') s[0]++; if (result === 'lost') s[1]++;
-    all[g.kind] = s; try { localStorage.setItem(BOTKEY, JSON.stringify(all)); } catch (_) {}
+    const all = botScore(), key = g.kind + (g.level || ''), s = all[key] || [0, 0]; if (result === 'won') s[0]++; if (result === 'lost') s[1]++;
+    all[key] = s; try { localStorage.setItem(BOTKEY, JSON.stringify(all)); } catch (_) {}
     g.score = s;
   }
   function put(g, i, mark){
     const c = g.game; c.board = c.board.slice(0, i) + mark + c.board.slice(i + 1); c.last = i; c.line = line(c.board); c.my_turn = mark !== c.mark;
     if (c.line) endBot(g, mark === c.mark ? 'won' : 'lost'); else if (!c.board.includes('_')) endBot(g, 'draw');
   }
-  function botT(g){                                               // good, but not perfect: 1 move in 4 is random
-    const c = g.game, mine = c.mark === 'X' ? 'O' : 'X', free = [...c.board].flatMap((m, i) => m === '_' ? [i] : []);
-    const wins = (m) => free.find(i => line(c.board.slice(0, i) + m + c.board.slice(i + 1)));
-    const smart = wins(mine) ?? wins(c.mark) ?? (c.board[4] === '_' ? 4 : undefined);
-    put(g, smart !== undefined && Math.random() > .25 ? smart : free[rnd(free.length)], mine);
+  // JD-bot in Tic Tac Toe: easy(), medium() and hard() from Johan's Python game. You are X and go first, JD-bot is O.
+  function botT(g){
+    const c = g.game, b = c.board, turn = [...b].filter(m => m === 'O').length + 1;          // JD-bot's 1st, 2nd... move
+    const is = (m, ...at) => at.every(i => b[i] === m), any = (l) => { const f = l.filter(i => b[i] === '_'); return f.length ? f[rnd(f.length)] : undefined; };
+    const third = (m) => { for (const l of ORDER){ const e = l.filter(i => b[i] === '_'); if (e.length === 1 && l.filter(i => b[i] === m).length === 2) return e[0]; } };
+    const easy = () => any([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    const corners = () => (is('X', 0, 8) || is('X', 2, 6)) && b[4] === 'O' && turn === 2 ? any([1, 5, 7, 3]) : undefined;
+    const medium = () => third('O') ?? corners() ?? third('X') ?? easy();
+    const hard = () => {
+      if (turn === 1) return b[4] === 'X' ? 0 : 4;
+      if (turn === 2 && is('X', 4) && is('O', 0) && (is('X', 6) || is('X', 8))) return 2;
+      if (turn === 2 && b[4] === 'O'){
+        const k = corners(); if (k !== undefined) return k;
+        for (const [x, y, to] of [[1, 5, 2], [7, 5, 8], [7, 3, 6], [1, 3, 0]]) if (is('X', x, y)) return to;
+        if (is('X', 3, 5)){ c.fork = 1; return 1; }
+        if (is('X', 1, 7)){ c.fork = 2; return 5; }
+      }
+      if (c.fork){ const l = c.fork === 1 ? [0, 2] : [2, 8]; c.fork = 0; return third('O') ?? any(l) ?? medium(); }
+      return medium();
+    };
+    put(g, [easy, medium, hard][(g.level || 2) - 1](), 'O');
   }
+  const ORDER = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[2,4,6],[0,4,8]];          // the order the Python game looks at the lines
   const mineBefore = [];
   // JD-bot's bowling, the same as in the Python game: it reads your last three numbers, this one included. Play the same
   // number twice in a row and it has you. Come back to a number after one ball, and it guesses from the numbers near it.
@@ -400,7 +458,7 @@
     if (g.kind === 'h' && !c.toss && !c.call){                    // the toss
       c.call = m;
       if ('HT'.includes(m)){ c.flip = 'HT'[rnd(2)]; c.toss = c.flip === m ? 'me' : 'them'; }
-      show(g); return c.toss === 'them' ? later(botChooses, 1500) : undefined;
+      show(g); return c.toss === 'them' ? later(botChooses, 3400) : undefined;
     }
     if (g.kind === 'h' && c.toss && !c.chosen){ if (c.toss !== 'me') return; start(c, m === 'bat' ? 'me' : 'them'); return show(g); }
     if (c.picked !== null) return;
@@ -418,7 +476,7 @@
       }
       if (!k.chosen){                                               // odd or even
         k.nums = [m, b]; k.flip = (m + b) % 2 ? 'O' : 'E'; k.toss = k.flip === k.call ? 'me' : 'them';
-        if (k.toss === 'them') setTimeout(() => { if (game && game.id === x.id) later(botChooses, 1500); }, 0);
+        if (k.toss === 'them') setTimeout(() => { if (game && game.id === x.id) later(botChooses, 3400); }, 0);
         return;
       }
       const i = k.inn[k.inn.length - 1], bat = i.who === 'me' ? m : b, bowl = i.who === 'me' ? b : m;
@@ -461,7 +519,7 @@
   window.fbGames = {
     count, signal, changed: () => signal(),
     // for imposter.js
-    kit: { draw, av, esc, toast, wait, when, rank, close, toHome, screen: () => screen, isOpen: () => !!bg, reload: () => load().catch(() => {}) },
+    kit: { scene, at, draw, av, esc, toast, wait, when, rank, close, toHome, screen: () => screen, isOpen: () => !!bg, reload: () => load().catch(() => {}) },
     open(person){
       if (window.fbPausedSheet && window.fbPausedSheet('games')) return;
       friend = person || null; game = null; pageHome();

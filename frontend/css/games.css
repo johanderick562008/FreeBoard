@@ -33,13 +33,13 @@
 .gm-vs.big{align-items:start;margin-top:16px}.gm-vs.big>div:nth-child(2){align-self:center}
 .gm-say{text-align:center;margin:15px 0 13px}.gm-say b{font:600 17px var(--font-display);display:block;overflow-wrap:anywhere}.gm-say small{display:block;color:var(--mint);font-size:13px;margin-top:4px;min-height:18px}
 .gm-mk svg,.gm-t svg{fill:none;stroke-width:3.4;stroke-linecap:round}.gm-mk svg{width:30px;height:30px;display:block;stroke:var(--free);margin:3px}.gm-big .gm-mk svg{margin:0 auto;width:54px;height:54px;stroke-width:2}.gm .x{stroke:var(--free)}.gm .o{stroke:#7aa7ff}
-.gm-t{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(100%,320px,46vh);margin:0 auto}.gm-t button{aspect-ratio:1;background:var(--panel-2);border:1.5px solid var(--line-soft);border-radius:16px;display:grid;place-items:center;padding:0;cursor:pointer}.gm-t button:disabled{cursor:default}.gm-t svg{width:56%;animation:gmIn .18s ease-out}.gm-t .last{border-color:#7aa7ff}.gm-t .last:not(.me):has(.x),.gm-t .last.me{border-color:var(--line)}.gm-t .last:not(.me):has(.x){border-color:var(--free)}
-.gm-t .win{background:color-mix(in srgb,var(--free) 20%,var(--panel-2));border-color:var(--free)}
+.gm-t{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,330px,46vh);margin:4px auto 0}.gm-t>button{position:relative;aspect-ratio:1;background:none;border:0;border-radius:18px;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.gm-t>button:disabled{cursor:default}
+.gm-t>button::before{content:"";position:absolute;inset:9%;border-radius:16px;background:currentColor;opacity:0;transition:opacity .15s}.gm-t>button{color:var(--free)}.gm-t>button.O{color:#7aa7ff}.gm-t>button:not(:disabled):active::before{opacity:.18}.gm-t>.last::before{opacity:.13}.gm-t>.win::before{opacity:.16}
+@media (hover:hover){.gm-t>button:not(:disabled):hover::before{opacity:.08}}
+.gm-t>button>svg{position:relative;width:58%;overflow:visible}.gm-gr,.gm-st{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.gm-t .gm-gr{stroke:var(--line);stroke-width:4}.gm-t .gm-st{stroke:var(--free);stroke-width:9;z-index:1}.gm-t .gm-st.O{stroke:#7aa7ff}
 .gm-bl{display:flex;gap:5px;justify-content:center;margin-top:11px;min-height:28px}.gm-bl i{font:600 12.5px var(--font-body);min-width:28px;height:28px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line-soft);display:grid;place-items:center;box-sizing:border-box}.gm-bl .w{background:var(--busy);border-color:var(--busy);color:#1a0d08}
-.gm-two{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:12px}.gm-two>div{background:var(--panel-2);border:1.5px solid var(--line-soft);border-radius:18px;height:clamp(96px,16vh,136px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mint);min-width:0;text-align:center}
-.gm-two b{font:700 52px/1 var(--font-display);color:var(--paper)}.gm-two .q{color:var(--mint);font-size:38px}.gm-two .h{font-size:54px}.gm-two .d{border-style:dashed}.gm-two .g{border-color:var(--free)}.gm-two.out>div{border-color:var(--busy)}.gm-two.out b{color:var(--busy)}
-.gm-two.pop b{animation:gmIn .28s cubic-bezier(.2,1.5,.5,1)}
-@keyframes gmIn{from{transform:scale(.4);opacity:0}}
+.gm-two{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:12px}.gm-two>div{background:var(--panel-2);border:1.5px solid var(--line-soft);border-radius:18px;height:clamp(96px,16vh,136px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mint);min-width:0;text-align:center}
+.gm-two b{font:700 52px/1 var(--font-display);color:var(--paper)}.gm-two .q{color:var(--mint);font-size:38px}.gm-two .h{font-size:54px}.gm-two .d{border-style:dashed}.gm-two .g{border-color:var(--free)}.gm-two.out>div:not(.gm-disc){border-color:var(--busy)}.gm-two.out>div:not(.gm-disc) b{color:var(--busy)}
 .gm-out{text-align:center}.gm-out h4{color:var(--busy);margin-top:18px;font-size:25px}.gm-out p{font-size:15px;color:var(--paper-dim)}
 .gm-n{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gm-n button{height:clamp(46px,7vh,58px);border-radius:14px;font:600 21px var(--font-display)}.gm-n button:last-child{grid-column:span 2}
 .gm-r{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.gm-r button{border-radius:18px;padding:13px 0 11px;font:600 13.5px var(--font-body)}.gm-r span{display:block;font-size:38px;line-height:1.2;margin-bottom:4px}
@@ -50,10 +50,92 @@
 .gm-o i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;flex:none}.gm-o[aria-checked=true] i{border:6px solid var(--free)}
 .gm-o u{width:44px;height:26px;border-radius:99px;background:var(--line-soft);position:relative;flex:none}.gm-o u::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--paper)}.gm-o[aria-checked=true] u{background:var(--free)}.gm-o[aria-checked=true] u::after{left:21px;background:#20260c}
 .gm-o[data-q]{margin:12px 0 18px;border:0}
+/* levels */
+.gm-lvh{padding:4px 4px 18px}.gm-lvh .gm-bot{margin:0 auto}.gm-lvh h4{font-size:20px;margin-bottom:0}
+.gm-lv{display:flex;align-items:flex-end;gap:4px;height:26px;width:34px;justify-content:center}.gm-c>.gm-lv.gm-lv.gm-lv{flex:none}.gm-lv i{width:7px;height:10px;border-radius:3px;background:var(--line)}.gm-lv i:nth-child(2){height:17px}.gm-lv i:nth-child(3){height:25px}.gm-lv.l1 i:first-child,.gm-lv.l2 i:not(:last-child),.gm-lv.l3 i{background:var(--free)}
+/* between the two numbers in Hand Cricket: the runs or the wicket */
+.gm-two>.gm-disc{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:linear-gradient(var(--panel),var(--panel)),var(--black);border:1.5px solid var(--line);z-index:1;gap:0}
+.gm-disc b{font-size:22px;color:var(--paper)}.gm-two>.gm-disc.r{border-color:var(--free)}.gm-disc.r b{color:var(--free)}.gm-two>.gm-disc.w{border-color:var(--busy)}.gm-two>.gm-disc.t{border:1.5px dashed var(--line)}
+.gm-disc svg{width:60px;height:60px;fill:none;stroke:var(--paper);stroke-width:3.4;stroke-linecap:round;overflow:visible}.gm-disc .bl{fill:var(--busy);stroke:none;opacity:0}.gm-disc path{transform-box:fill-box;transform-origin:50% 100%}
+.gm-disc .s1{transform:rotate(-16deg)}.gm-disc .s2{transform:rotate(7deg)}.gm-disc .s3{transform:rotate(19deg)}.gm-disc .l1{transform:translate(-9px,-7px) rotate(-38deg)}.gm-disc .l2{transform:translate(9px,-9px) rotate(42deg)}
+.gm-disc>i{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--busy);opacity:0}
+/* the coin */
+.gm-coin{width:92px;height:92px;margin:20px auto 4px;perspective:600px}.gm-coin>div{position:relative;width:100%;height:100%;transform-style:preserve-3d}.gm-coin.T>div{transform:rotateX(180deg)}
+.gm-coin span{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:700 40px var(--font-display);color:#5c3f06;background:radial-gradient(circle at 35% 28%,#ffe49a,#efb93c 62%,#c98d1b);box-shadow:inset 0 0 0 6px rgba(255,255,255,.25),inset 0 0 0 8px rgba(120,80,0,.28);backface-visibility:hidden;-webkit-backface-visibility:hidden}.gm-coin span:last-child{transform:rotateX(180deg)}
+.gm-sw{display:inline-grid}.gm-sw>span{grid-area:1/1}.gm-sw>span:first-child{opacity:0}
+.gm-dots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.gm-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45}.gm-two .gm-dots{margin:0;gap:7px}.gm-two .gm-dots i{width:9px;height:9px}
+.gm-two .h{display:grid}.gm-two .h span{grid-area:1/1}.gm-two .h span:first-child:not(:last-child){opacity:0}
+.gm-cf{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+.gm{position:relative}
+/* Movement. --d is how far an animation already is, because the window is drawn again at every move (games.js) */
+@media (prefers-reduced-motion:no-preference){
+.gm .go{--d:0ms}
+.gm-gr.go path,.gm .x.go path,.gm .o.go path,.gm-st.go path,.gm-ic.go.i-t path{stroke-dasharray:1 2;animation:gmDraw .32s ease-out var(--d) both}
+.gm-gr.go path:nth-child(2){animation-delay:calc(var(--d) + 90ms)}.gm-gr.go path:nth-child(3){animation-delay:calc(var(--d) + 180ms)}.gm-gr.go path:nth-child(4){animation-delay:calc(var(--d) + 270ms)}
+.gm .x.go path{animation-duration:.19s}.gm .x.go path+path{animation-delay:calc(var(--d) + .2s)}.gm .o.go path{animation-duration:.46s;animation-timing-function:ease-in-out}
+.gm-st.go path{animation-duration:.45s;animation-delay:calc(var(--d) + .55s)}
+.gm-t .dim svg{opacity:.28;transition:none;animation:gmDim .3s .6s backwards}.gm-t:has(.gm-st.go) .win svg{animation:gmHop .4s 1s}
+.gm-t.drawn{animation:gmNo .45s .5s}
+.gm-vs .on>span:first-child{animation:gmRing 1.6s ease-out infinite}
+.gm-dots i{animation:gmDot 1s ease-in-out infinite}.gm-dots i:nth-child(2){animation-delay:.15s}.gm-dots i:nth-child(3){animation-delay:.3s}
+.gm-ic.go.i-t path{animation-duration:.25s}.gm-ic.go.i-t path:nth-child(2){animation-delay:calc(var(--d) + .12s)}.gm-ic.go.i-t path:nth-child(3){animation-delay:calc(var(--d) + .24s)}.gm-ic.go.i-t path:nth-child(4){animation-delay:calc(var(--d) + .36s)}
+.gm-ic.go:not(.i-t){animation:gmNod .7s ease-in-out calc(var(--d) + .25s)}
+/* rock paper scissors: one, two, three, show */
+.rps.go .h.go span:first-child{animation:gmPump .28s ease-in-out var(--d) 3 both,gmOff .01s linear calc(var(--d) + .84s) both}
+.rps.go .h.go span:last-child{animation:gmPop .26s cubic-bezier(.2,1.5,.5,1) calc(var(--d) + .84s) both}
+.rps.go>div{animation:gmEdge .84s linear var(--d) both}
+.rps.w-me.go>div:first-child .h,.rps.w-them.go>div:last-child .h{animation:gmHit .42s ease-in calc(var(--d) + 1.15s) both}.rps.w-me.go>div:first-child{--h:34px}.rps.w-them.go>div:last-child{--h:-34px}
+.rps.w-me.go>div:last-child .h,.rps.w-them.go>div:first-child .h,.rps.same.go .h{animation:gmNo .4s calc(var(--d) + 1.36s) both}
+.rps .h.in{animation:gmPop .26s cubic-bezier(.2,1.5,.5,1) var(--d,-9s) both}
+.rps.go+.gm-say.go{--w:1.3s}.gm-vs:has(+.rps.go) .gm-sw{--w:1.4s}
+/* hand cricket: both cards turn over, then the runs fly to the score, or the wicket falls */
+.hc.go>div:not(.gm-disc){animation:gmTurn .46s ease-out var(--d) both}.hc.go>div:not(.gm-disc) b{animation:gmOn .01s linear calc(var(--d) + .2s) both}
+.hc.go>.gm-disc{animation:gmPop .3s cubic-bezier(.2,1.5,.5,1) calc(var(--d) + .5s) both}
+.hc.go>.gm-disc.r>i{animation:gmFly .6s cubic-bezier(.3,.1,.5,1) calc(var(--d) + .62s) both}
+.hc.go .s1,.hc.go .s2,.hc.go .s3,.hc.go .l1,.hc.go .l2{animation:gmUp .3s ease-out calc(var(--d) + .98s) backwards}.hc.go .bl{animation:gmBall .36s ease-in calc(var(--d) + .62s) both}
+.hc.out.go{animation:gmNo .36s calc(var(--d) + .98s)}
+.gm-say.go>*{animation:gmOn .2s linear calc(var(--d) + var(--w,.9s)) both}.gm-out.go,.gm-bt.go{animation:gmPop .3s ease-out calc(var(--d) + 1.25s) both}
+.gm-sw>span:first-child{animation:gmOff .01s linear calc(var(--d) + var(--w,1.1s)) both}.gm-sw>span:last-child{animation:gmPop .34s cubic-bezier(.2,1.7,.5,1) calc(var(--d) + var(--w,1.1s)) both}
+.gm-bl .go{animation:gmPop .3s cubic-bezier(.2,1.5,.5,1) calc(var(--d) + 1.1s) both}
+.gm-coin.idle>div{animation:gmTilt 3s ease-in-out infinite}.gm-coin.go{animation:gmToss 1.5s var(--d) both}.gm-coin.go>div{animation:gmSpin 1.5s cubic-bezier(.3,.3,.4,1) var(--d) both}.gm-coin.H{--e:1800deg}.gm-coin.T{--e:1980deg}
+.gm-coin.go+.gm-say.go{--w:1.55s}.gm-coin.go~.gm-bt.go{animation-delay:calc(var(--d) + 1.75s)}.gm-vs:has(+.gm-coin.go) .gm-sw{--w:1.5s}
+/* waiting, and the result */
+.gm-duo.w>span:nth-child(2){animation:gmSwing 1.5s ease-in-out infinite}.gm-duo.w>:last-child{animation:gmDim2 1.5s ease-in-out infinite}.gm-bg.small .gm-duo.w>:last-child{animation:none}
+.gm-big.wn{animation:gmCup .75s cubic-bezier(.2,1.5,.5,1)}.gm-big.ls{animation:gmPop .3s ease-out}.gm-big.dr{animation:gmShake .7s .15s}
+.gm-cf{display:block}.gm-cf i{position:absolute;top:-16px;width:8px;height:13px;border-radius:2px;background:var(--free);animation:gmFall 2s cubic-bezier(.3,.2,.7,1) both}.gm-cf i:nth-child(4n+1){background:#7aa7ff}.gm-cf i:nth-child(4n+2){background:#ffc94d}.gm-cf i:nth-child(4n+3){background:var(--busy);border-radius:50%;height:8px}
+/* Imposter: the card is dealt and turned, and the answer makes you wait */
+.im-card.go{animation:gmDeal .6s cubic-bezier(.2,.9,.3,1.1) var(--d) both}.im-card.on .b{animation:gmTurnX .2s ease-out}
+.im-seats [style*="--d"]{animation:gmPop .35s cubic-bezier(.2,1.5,.5,1) var(--d) both}
+.im-ans.go .im-who i{animation:gmNo .4s var(--d) 3 both}.im-ans.go .im-who u{animation:gmOff .15s linear calc(var(--d) + 1.25s) both}.im-ans.go .im-who b{animation:gmPop .35s cubic-bezier(.2,1.6,.5,1) calc(var(--d) + 1.3s) both}
+.im-ans.go .im-who~p{animation:gmOn .2s linear calc(var(--d) + 1.9s) both}.im-ans.go h4{animation:gmPop .35s cubic-bezier(.2,1.6,.5,1) calc(var(--d) + 2.3s) both}.im-ans.go .c{animation-delay:calc(var(--d) + 2.5s)!important}
+}
+@keyframes gmDraw{from{stroke-dashoffset:1;opacity:0}8%{opacity:1}to{stroke-dashoffset:0}}
+@keyframes gmDim{from{opacity:1}}@keyframes gmDim2{50%{opacity:.45}}
+@keyframes gmHop{40%{transform:scale(1.18)}}
+@keyframes gmNo{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes gmNod{30%{transform:rotate(-14deg)}65%{transform:rotate(9deg)}}
+@keyframes gmRing{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--free) 55%,transparent)}70%,to{box-shadow:0 0 0 9px transparent}}
+@keyframes gmDot{0%,60%,to{transform:none;opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+@keyframes gmPump{50%{transform:translateY(-15px) rotate(-8deg)}}
+@keyframes gmOff{from{opacity:1}to{opacity:0}}@keyframes gmOn{from{opacity:0}}
+@keyframes gmPop{from{transform:scale(.3);opacity:0}}
+@keyframes gmEdge{from,to{border-color:var(--line-soft)}}
+@keyframes gmHit{50%{transform:translateX(var(--h)) scale(1.2)}}
+@keyframes gmTurn{from{transform:perspective(600px) rotateY(-180deg)}}@keyframes gmTurnX{from{transform:perspective(600px) rotateY(80deg)}}
+@keyframes gmFly{from{opacity:1;transform:none}to{opacity:0;transform:translate(0,-170px) scale(.6)}}
+@keyframes gmUp{from{transform:none}}
+@keyframes gmBall{from{opacity:1;transform:translate(95px,-26px)}99%{opacity:1;transform:none}to{opacity:0}}
+@keyframes gmTilt{50%{transform:rotateX(18deg) rotateY(24deg)}}
+@keyframes gmToss{from,to{transform:none}45%{transform:translateY(-64px) scale(1.12)}}
+@keyframes gmSpin{from{transform:rotateX(0)}to{transform:rotateX(var(--e))}}
+@keyframes gmSwing{0%,to{transform:rotate(-14deg)}50%{transform:rotate(14deg) scale(1.12)}}
+@keyframes gmCup{from{transform:translateY(34px) scale(.3);opacity:0}}
+@keyframes gmShake{25%,75%{transform:translateY(-8px)}50%{transform:translateY(5px)}}
+@keyframes gmFall{from{transform:none}85%{opacity:1}to{transform:translate(var(--x),92vh) rotate(var(--r));opacity:0}}
+@keyframes gmDeal{from{transform:translate(40px,-70vh) rotate(24deg)}}
 /* a dot on You and on Games when a friend waits for you */
 .nl-you-tab.has-game .nl-you-av{position:relative}.nl-you-tab.has-game .nl-you-av::after,.nl-menu .has-game>span::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--busy)}
 .nl-you-tab.has-game .nl-you-av::after{top:-2px;right:-2px;box-shadow:0 0 0 2px var(--panel)}.nl-menu .has-game>span{position:relative}.nl-menu .has-game>span::after{top:50%;right:4px;margin-top:-5px}
-@media (prefers-reduced-motion:reduce){.gm-t svg,.gm-two.pop b{animation:none}}
 /* Imposter (js/imposter.js) */
 .im-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.im-chips button{font:600 13px var(--font-body);border:1px solid var(--line);border-radius:99px;padding:8px 13px;color:var(--paper-dim);background:none;cursor:pointer}.im-chips [aria-pressed=true]{background:var(--free);border-color:var(--free);color:#20260c}
 .im-p{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-soft);color:var(--paper);font:inherit;cursor:pointer}.im-p:disabled{opacity:.55;cursor:default}
@@ -72,3 +154,4 @@
 .im-card.on{border:1.5px solid var(--free)}.im-card.on .f{display:none}.im-card.on .b{display:flex}
 .im-ans{padding-top:6px}.im-ans h4{margin:4px 0 2px;font-size:28px}.im-who{display:flex;justify-content:center;gap:20px;margin:12px 0 20px;flex-wrap:wrap}.im-who>div{display:flex;flex-direction:column;align-items:center;gap:7px}.im-who b{font:700 18px var(--font-display);color:var(--busy);overflow-wrap:anywhere}
 .im-foot{display:flex;justify-content:space-between}
+.im-who i{font-style:normal;position:relative;display:block;border-radius:50%}.im-who u{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:var(--black);border:2px dashed var(--line);box-sizing:border-box;font:700 28px var(--font-display);text-decoration:none;color:var(--mint);opacity:0}

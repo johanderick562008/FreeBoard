@@ -5,7 +5,7 @@
 (function(){
   const K = window.fbGames && window.fbGames.kit;
   if (!K) return;
-  const { draw, av, esc, toast, wait, when, rank } = K;
+  const { draw, av, esc, toast, wait, when, rank, scene, at } = K;
   let room = null, timer = 0, movedAt = 0, hint = true, number = 0, busy = false;
   const MAX = 14;                 // the same as in the backend
   const here = () => K.screen().startsWith('room');
@@ -95,7 +95,7 @@
     r.phase === 'play' ? pageCard() : r.phase === 'shown' ? pageAnswer() : pageLobby();
     poll();
   }
-  const people = (r) => `<div class="im-seats">${r.members.map(m => `<div class="${m.state === 'in' ? 's' : 'w'}">${av(m, 46)}<b>${name(m)}</b><small>${m.id === r.host ? 'Host' : m.state === 'in' ? 'In' : 'Invited'}</small>${r.mine && m.id !== me.id ? `<button type="button" data-rm="${m.id}" aria-label="Take ${esc(m.display_name)} out">✕</button>` : ''}</div>`).join('')}
+  const people = (r) => `<div class="im-seats">${r.members.map(m => `<div class="${m.state === 'in' ? 's' : 'w'}"${at('seat' + m.id + m.state, 450)}>${av(m, 46)}<b>${name(m)}</b><small>${m.id === r.host ? 'Host' : m.state === 'in' ? 'In' : 'Invited'}</small>${r.mine && m.id !== me.id ? `<button type="button" data-rm="${m.id}" aria-label="Take ${esc(m.display_name)} out">✕</button>` : ''}</div>`).join('')}
     ${r.mine && r.members.length < MAX ? '<button type="button" class="w" data-add><span aria-hidden="true">+</span><b>Add</b><small>Friends</small></button>' : ''}</div>`;
   // The host's choices for the next word
   function choices(r){
@@ -128,7 +128,7 @@
   const hostName = (r) => { const h = r.members.find(m => m.id === r.host); return h ? esc(h.display_name) : 'the host'; };
 
   function pageLobby(){
-    const r = room, short = 3 - r.inside;
+    const r = room, short = 3 - r.inside; scene('room' + r.id);
     const s = draw('room-lobby', 'Imposter', `<p class="gm-q">${r.mine ? (r.members.every(m => m.state === 'in') ? 'Everyone you invited is here.' : 'Your friends are getting the invite.') : `${hostName(r)} will start when everyone is in.`}</p>${people(r)}${choices(r)}
       <div class="gm-bt">${r.mine ? `<button type="button" class="fbn-btn" data-deal ${short > 0 ? 'disabled' : ''}>${short > 0 ? `${n(short, 'more player', 'more players')} needed` : `Give cards to ${r.inside} players`}</button>` : ''}</div>
       <p class="gm-wait">How to play: everyone gets the same secret word, except the imposter. Go around the circle and say one word about it. Then talk, and vote together on who the imposter is.</p>${foot(r)}`, { back: K.toHome });
@@ -137,9 +137,10 @@
 
   // Face down until you hold it, so the person next to you doesn't see it. Both kinds of card look the same from far away.
   function pageCard(){
-    const r = room, c = r.card, st = r.starter;
+    const r = room, c = r.card, st = r.starter; scene('room' + r.id);
+    const deal = at('deal' + r.round, 900, true);
     const s = draw('room-card', `Word ${r.round}`, `<div class="im-top"><b>${n(r.players, 'player', 'players')}</b><span>${n(r.imposters, 'imposter', 'imposters')}</span></div>
-      ${c ? `<button type="button" class="im-card" aria-label="Your secret card. Hold to see it"><span class="f"><em aria-hidden="true">🕵️</em><b>Hold to see your card</b><small>Let go to hide it again</small></span><span class="b" aria-hidden="true"></span></button>`
+      ${c ? `<button type="button" class="im-card${deal && ' go'}"${deal} aria-label="Your secret card. Hold to see it"><span class="f"><em aria-hidden="true">🕵️</em><b>Hold to see your card</b><small>Let go to hide it again</small></span><span class="b" aria-hidden="true"></span></button>`
         : '<div class="gm-mid"><h4>You’ll get a card with the next word</h4><p>This one started before you came in.</p></div>'}
       ${st ? `<div class="gm-say"><b>${st.id === me.id ? 'You start' : esc(st.display_name) + ' starts'}</b><small>One word each, around the circle. Then vote together.</small></div>` : ''}
       <div class="gm-bt">${r.mine ? '<button type="button" class="fbn-btn" data-show>Show who it was</button><button type="button" class="gm-b w" data-deal>Skip this word</button>' : `<p class="gm-wait">When you’ve voted, ${hostName(r)} shows everyone who it was.</p>`}</div>${foot(r)}`, { back: K.toHome });
@@ -165,9 +166,10 @@
   }
 
   function pageAnswer(){
-    const r = room, a = r.answer, short = 3 - r.inside;
-    const s = draw('room-answer', `Word ${r.round}`, `<div class="gm-mid im-ans"><p>The ${a.who.length > 1 ? 'imposters were' : 'imposter was'}</p><div class="im-who">${a.who.map(u => `<div>${av(u, 62)}<b>${name(u)}</b></div>`).join('')}</div>
-      <p>The word was</p><h4>${esc(a.word)}</h4><p>${esc(a.category)}</p></div>${choices(r)}
+    const r = room, a = r.answer, short = 3 - r.inside; scene('room' + r.id);
+    const tell = at('tell' + r.round, 3200, true);
+    const s = draw('room-answer', `Word ${r.round}`, `<div class="gm-mid im-ans${tell && ' go'}"${tell}><p>The ${a.who.length > 1 ? 'imposters were' : 'imposter was'}</p><div class="im-who">${a.who.map(u => `<div><i>${av(u, 62)}<u aria-hidden="true">?</u></i><b>${name(u)}</b></div>`).join('')}</div>
+      <p>The word was</p><h4>${esc(a.word)}</h4><p class="c">${esc(a.category)}</p></div>${choices(r)}
       <div class="gm-bt">${r.mine ? `<button type="button" class="fbn-btn" data-deal ${short > 0 ? 'disabled' : ''}>${short > 0 ? `${n(short, 'more player', 'more players')} needed` : 'Next word'}</button>` : `<p class="gm-wait">Waiting for ${hostName(r)} to give the next word.</p>`}</div>
       <p class="gm-l">In the room</p>${people(r)}${foot(r)}`, { back: K.toHome });
     wire(s, r, pageAnswer);
