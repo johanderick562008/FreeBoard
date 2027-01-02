@@ -76,6 +76,7 @@ students open FreeBoard and see the answer instantly.
 ### 🗓️ Timetable
 
 - Your timetable has its own **Timetable** tab: day cards that always open on today, with the current period and the minutes left.
+- **Choose your section** (marked "SASTRA first year", and others can hide it; the wording is `FOR` in `js/sections.js`): every active class link from the admin site is in one list (Group A, Group B). Look at a section's week, then use it. A correction on the admin site is what the next student gets.
 - Tap the pencil, tap cells to select them, then tap a subject or **Free**.
 - Set your own **period times**, since colleges have different periods.
 - **Clear All**, with confirmation.
@@ -176,6 +177,7 @@ FreeBoard/
 │   │   ├── together-week.js    # Free Together week grid
 │   │   ├── copy-timetable.js
 │   │   ├── spotlight.js        # new-feature pointers
+│   │   ├── sections.js         # choose your section
 │   │   ├── games.js            # Games with friends, and JD-bot
 │   │   ├── imposter.js         # Imposter, and the rooms for both group games
 │   │   ├── mafia.js            # Mafia
@@ -497,6 +499,7 @@ POST   /timetable/copy/{user_id}                         # copy a friend's timet
 ### Period times
 
 ```text
+GET    /shares/sections                                  # the class sections to choose from, and the one I chose last
 GET    /settings/periods/{user_id}
 PUT    /settings/periods
 ```

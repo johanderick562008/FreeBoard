@@ -6,11 +6,22 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-mafia';
+  const UPDATES_VERSION = '2027-01-sections';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'SASTRA first years: choose your section',
+      intro: 'All the first-year sections are already in FreeBoard. Choose yours and your whole week fills in.',
+      points: [
+        ['Where', 'Open <b>Timetable</b> and tap <b>SASTRA first year ▾</b>.'],
+        ['Look first', 'See the section’s week, day by day, before you use it. Period times come along.'],
+        ['Already have a timetable?', 'Using a section replaces it. You can also fill only your empty periods.'],
+        ['DSC and lab batches', 'These can differ. Tap the pencil and change those periods after.'],
+        ['Another college or year?', 'Tap <b>Hide this</b> in the list. Quick setup and the other ways are still there.'],
+      ],
+    },
     {
       tag: 'New', title: 'Games with friends',
       intro: 'Free period and nothing to do? Challenge a friend to a quick game, right here.',
@@ -298,7 +309,8 @@
         'Tap every period of one subject (tap again to un-select), then tap that subject, like <b>Physics</b>. They all fill and save at once.',
         'Tap your free periods, lunch or anything you skip, then tap <b>Free</b>. Empty periods count as <i>in class</i>, so mark your free ones.',
         '<b>Select all</b> picks every period, <b>Clear selection</b> un-picks them. Every change saves by itself. Tap <b>Done</b> to go back to your cards.',
-        'Faster: the options below the card. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s timetable</b>, or <b>Use a class link</b> someone shared.',
+        'SASTRA first year? <b>Choose your section</b> fills the whole week at once.',
+        'Other ways: the options below the card. <b>Quick setup</b> (tap only free periods), <b>Copy a friend’s timetable</b>, or <b>Use a class link</b> someone shared.',
       ],
       pic: shot(`
         <table class="tt ab-tt">

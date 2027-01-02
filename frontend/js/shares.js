@@ -123,6 +123,16 @@
     return h + '</div>';
   }
 
+  // My timetable and period times just changed: show them everywhere
+  async function copied(){
+    if (typeof loadMyPeriods === 'function') await loadMyPeriods();
+    if (typeof renderBrowseSlotPills === 'function') renderBrowseSlotPills();
+    if (typeof selectedCells !== 'undefined') selectedCells.clear();
+    if (typeof renderDetail === 'function') await renderDetail();
+    if (typeof loadLive === 'function') loadLive();
+    if (typeof loadBrowse === 'function') loadBrowse();
+    if (typeof renderTogetherResults === 'function') renderTogetherResults();
+  }
   async function openUse(code){
     const bg = sheet('shUse', 'Use this timetable?', '<p class="sh-p">Opening…</p>');
     let d;
@@ -148,13 +158,7 @@
       try {
         const r = await Api.copyShare(code, b.dataset.m);
         bg.close();
-        if (typeof loadMyPeriods === 'function') await loadMyPeriods();
-        if (typeof renderBrowseSlotPills === 'function') renderBrowseSlotPills();
-        if (typeof selectedCells !== 'undefined') selectedCells.clear();
-        if (typeof renderDetail === 'function') await renderDetail();
-        if (typeof loadLive === 'function') loadLive();
-        if (typeof loadBrowse === 'function') loadBrowse();
-        if (typeof renderTogetherResults === 'function') renderTogetherResults();
+        await copied();
         toast(r.mode === 'fill' ? `Filled ${r.added} empty period${r.added === 1 ? '' : 's'}` : `Copied ${d.name}`);
       } catch (e){
         err.textContent = e.message; all.forEach(x => x.disabled = false); b.innerHTML = old;
@@ -162,6 +166,7 @@
     });
   }
 
+  window.fbShareKit = { sheet, copied, paused };     // sections.js
   window.fbOpenShare = openShare;
   window.fbOpenPasteShare = openPaste;
   window.fbOpenUseShare = openUse;

@@ -187,6 +187,7 @@ const Api = {
   myShare: () => api("/shares/mine"),
   makeShare: (name) => api("/shares/mine", { method: "POST", body: JSON.stringify({ name }) }),
   stopShare: () => api("/shares/mine", { method: "DELETE" }),
+  sections: () => api("/shares/sections"),          // every class section (sections.js)
   openShare: (code) => api("/shares/" + encodeURIComponent(code)),
   copyShare: (code, mode) => api("/shares/" + encodeURIComponent(code) + "/copy", { method: "POST", body: JSON.stringify({ mode }) }),
   sendReport: (area, message, info) => api("/reports", { method: "POST", body: JSON.stringify({ area, message, info }) }),   // You > Report a problem

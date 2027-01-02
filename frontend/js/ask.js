@@ -403,7 +403,8 @@
 
   // topic → [answer, steps, buttons]
   const HELP = {
-    setup: ['The quickest way is <b>Quick setup</b>. It takes about a minute.', ['Open <b>Timetable</b>', 'Tap <b>Quick setup</b>', 'Tap only your free periods, then save. The rest becomes “Class”'], [['Open Quick setup', { go: 'setup' }], ['I have a class link'], ['Copy a friend’s']]],
+    section: ['This is for <b>SASTRA first years</b>. Choose your section and your whole week fills in, with the period times.', ['Open <b>Timetable</b> and tap <b>SASTRA first year ▾</b>', 'Tap your section and check its week', 'Tap <b>Use</b>. It replaces your current timetable', 'Different DSC or lab batch? Tap the <b>pencil</b> and change those periods'], [['Choose my section', { go: 'section' }]]],
+    setup: ['In SASTRA first year? Choose your section and your whole week fills in. For everyone else, <b>Quick setup</b> takes about a minute.', ['Open <b>Timetable</b>', 'Tap <b>Choose your section</b>, or <b>Quick setup</b>', 'In Quick setup, tap only your free periods, then save. The rest becomes “Class”'], [['Choose my section', { go: 'section' }], ['Open Quick setup', { go: 'setup' }], ['I have a class link'], ['Copy a friend’s']]],
     subjects: ['Add each subject once, then fill periods by tapping.', ['Open <b>Timetable</b> and tap the <b>pencil</b>', 'Under <b>Your subjects</b>, tap <b>✎ Edit</b> and add your subjects', 'Tap your periods, then tap the subject'], [['Edit my timetable', { go: 'edit' }]]],
     copy: ['If a friend in your section has set theirs, you can copy it.', ['Open <b>Timetable</b>', 'Tap <b>Copy a friend’s timetable</b>', 'Pick the friend. It replaces your timetable'], [['Open my timetable', { go: 'mine' }]]],
     classlink: ['Paste the link your class shared, and your timetable fills itself.', [], [['Paste the link', { go: 'paste' }]]],
@@ -475,6 +476,7 @@
     people: (o) => { tab('people'); setTimeout(() => { const s = document.getElementById('userSearch'); if (!s) return; s.scrollIntoView({ block: 'center' }); s.focus(); if (o.find){ s.value = o.find; s.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); },
     share: () => window.fbOpenShare && window.fbOpenShare(), paste: () => window.fbOpenPasteShare && window.fbOpenPasteShare(), privacy: () => window.fbOpenPrivacy && window.fbOpenPrivacy(),
     games: () => window.fbGames && window.fbGames.open(), periods: () => openPeriodSettingsModal(), code: () => window.fbOpenMyCode && window.fbOpenMyCode(), install: () => window.fbOpenInstall && window.fbOpenInstall(), developer: () => window.fbOpenDeveloper && window.fbOpenDeveloper(), suggest: (o) => window.fbOpenSuggest && window.fbOpenSuggest(o && o.text),
+    section: () => { GO.mine(); window.fbSections && window.fbSections.open(); },
     gameset: () => window.fbGames && window.fbGames.settings(), bell: () => document.getElementById('nlBell')?.click(), closefriends: () => window.fbOpenCloseFriends && window.fbOpenCloseFriends(),
     report: () => window.fbOpenReport && window.fbOpenReport(),
     freealert: () => window.fbOpenFriendsFree && window.fbOpenFriendsFree(),

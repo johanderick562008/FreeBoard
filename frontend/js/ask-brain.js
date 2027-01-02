@@ -61,6 +61,7 @@
     ['clear',     /\b(clear|wipe|reset|delete|erase)\b.*\b(timetable|schedule|all)\b/],
     ['timings',   /\b(period|class|college|bell)s? (time|timing|hour)s?\b|\b(change|set|edit|add|remove)\b.*\b(period|timing)s?\b/],
     ['subjects',  /\b(add|edit|change|set|type|remove|delete)\b.*\bsubjects?\b/],
+    ['section',   /\b(choose|pick|select|change|set|find|which|my|all|other|another)\b.*\bsections?\b|\bsections? (list|timetable|timetables)\b|\b37 sections\b/],
     ['setup',     /\b(set ?up|setup|set|add|fill|make|create|edit|change|enter|update|put|upload|start)\b.*\b(timetable|time table|schedule|classes)\b|\bquick ?setup\b|\bset ?up\b/],
     ['scan',      /\b(qr|scan|my code|friend code)\b/],
     ['nickname',  /\bnick ?names?\b|\brename\b.*\bfriend\b/],
@@ -89,7 +90,7 @@
 
   // Words that are never someone's name.
   const VOCAB = new Set(('a about above add after afternoon afterwards again all alone already also am an and any anybody anyone anything are around as ask at available avail away ' +
-    'imposter impostor mafia narrator detective jester vigilante villager villagers godfather serial killer role roles character characters rules room hand bored level easy medium hard website link app data safe spam notification notifications username mutual board announcement announcements layout semester bot challenge game games rock paper scissors tic tac toe be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
+    'section sections imposter impostor mafia narrator detective jester vigilante villager villagers godfather serial killer role roles character characters rules room hand bored level easy medium hard website link app data safe spam notification notifications username mutual board announcement announcements layout semester bot challenge game games rock paper scissors tic tac toe be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
     'day days did do does doing done dont during each eat else empty end evening ever every everybody everyone everything extra fast find finish finished first food for free freeboard friend friends friday from full fun gap game get getting ' +
     'give go going good got group groups guys had hall hang hangout happening has have having he hello help her here hey hi him his hostel hour hours how i idea if in into is isnt it its join just know lab lab last late later leisure lets let library like list long look lunch ' +
     'make many mark match maybe me meet meeting meetup might mine minute minutes monday more morning most much my myself name need new next no nobody none noon not now ' +

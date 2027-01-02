@@ -8,6 +8,7 @@ replacing theirs or only filling their empty periods.
 Class links (Dec 2026): the owner can also make a link for a class section on the admin site (table
 class_links). Here it is just another link: same page, same Copy / Fill buttons, same rules, and the
 period times come along. It isn't tied to any student, so only the admin can change what it gives.
+Every active class link also shows in the app's own list, "Choose your section" (GET /shares/sections).
 
 The link always shows the sharer's *current* timetable, so fixing a mistake fixes it for
 everyone who opens the link later. One live link per person; "Stop sharing" turns it off and
@@ -102,6 +103,25 @@ def _class_link(db: Session, code: str):
                       {"c": code.lower()[:12]}).first()
 
 
+def _sections(db: Session) -> list:
+    """Every active class link, with its whole week: one answer is enough to show the list and any preview."""
+    _class_link(db, "")                                       # sets _class_ready
+    if not _class_ready:
+        return []
+    out = []
+    for r in db.execute(text("SELECT id, code, name, slots_json, cells_json FROM class_links WHERE active = TRUE ORDER BY id")).all():
+        try:
+            slots, cells = json.loads(r.slots_json), json.loads(r.cells_json)
+            days = {}
+            for c in cells:                                   # a label, 0 = free, null = not set
+                days.setdefault(c["day"], [None] * len(slots))[c["slot_index"]] = 0 if c["is_free"] else c["label"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            continue                                          # one broken link doesn't take the list down
+        if days:
+            out.append({"id": r.id, "code": r.code, "name": r.name, "starts": [s["start"] for s in slots], "days": days})
+    return out
+
+
 def _class_copies(db: Session, link_id: int) -> int:
     try:
         return int(db.execute(text("""SELECT COUNT(*) FROM class_link_copies c JOIN users u ON u.id = c.user_id
@@ -160,6 +180,19 @@ def stop_sharing(db: Session = Depends(get_db), me: User = Depends(get_current_u
     db.execute(text("UPDATE timetable_shares SET active = FALSE WHERE owner_id = :u AND active = TRUE"), {"u": me.id})
     db.commit()
     return {"share": None}
+
+
+@router.get("/sections", dependencies=[Depends(limit("sections", 30, 600))])
+def sections(db: Session = Depends(get_db), me: User = Depends(get_current_user)):
+    """The sections to choose from, and the one I chose last. Signed-in people only."""
+    got = _sections(db)
+    last = None
+    if got:
+        try:
+            last = db.execute(text("SELECT link_id FROM class_link_copies WHERE user_id = :u ORDER BY copied_at DESC LIMIT 1"), {"u": me.id}).scalar()
+        except Exception:
+            db.rollback()
+    return {"sections": [{k: v for k, v in s.items() if k != "id"} for s in got], "last": next((s["code"] for s in got if s["id"] == last), None)}
 
 
 @router.get("/{code}")

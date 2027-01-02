@@ -39,6 +39,8 @@
     return i >= 0 ? { i, live: true } : { i: 0, live: false };
   }
 
+  const TRI = '<svg viewBox="0 0 12 9" aria-hidden="true"><path d="M1.2 1h9.6a.8.8 0 0 1 .6 1.3L6.7 8a.9.9 0 0 1-1.4 0L.6 2.3A.8.8 0 0 1 1.2 1z"/></svg>';
+
   /* ------------------------------------------------------------ drawing */
   function draw(){
     if (!entries){
@@ -50,11 +52,12 @@
     const T = today(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
     const map = new Map(entries.map(e => [e.day + '|' + e.slot_index, e.is_free ? 'Free' : e.label === 'Not set' ? '' : e.label]));
     const week = DAYS.map(d => SLOTS.map((_, i) => map.get(d + '|' + i) || ''));
+    const all = window.fbSections && window.fbSections.state(entries), sec = all && !all.hidden ? all : null;        // null: no sections to choose from
     if (!week.some(d => d.some(Boolean))){
       view.innerHTML = `<div class="mt-head"><div><h2>My timetable</h2></div></div>
-        <div class="mt-empty"><h3>Your timetable is empty</h3><p>Set it up once and your whole week shows here. Pick the way that’s easiest for you.</p>
-          <button type="button" class="btn primary" data-mt="quick">Quick setup</button><button type="button" class="btn ghost" data-mt="paste">Use a class link</button>
-          <button type="button" class="btn ghost" data-mt="copy">Copy a friend’s</button><button type="button" class="btn ghost" data-mt="edit">Fill it myself</button></div>${menu(false)}`;
+        <div class="mt-empty"><h3>Your timetable is empty</h3><p>${sec ? 'Your section’s timetable is already here. Choose it and your whole week fills in.' : 'Set it up once and your whole week shows here. Pick the way that’s easiest for you.'}</p>
+          ${sec ? `<div class="sc-a">${sec.tag}</div><button type="button" class="btn primary sc-b" data-mt="section">Choose your section ${TRI}</button><div class="sc-e">Any other college or year</div>` : ''}<button type="button" class="btn ${sec ? 'ghost' : 'primary'}" data-mt="quick">Quick setup</button><button type="button" class="btn ghost" data-mt="paste">Use a class link</button>
+          <button type="button" class="btn ghost" data-mt="copy">Copy a friend’s</button><button type="button" class="btn ghost" data-mt="edit">Fill it myself</button></div>${menu(false, all)}`;
       return;
     }
     const colors = {};
@@ -73,10 +76,10 @@
       return `<section class="mt-card${d === at ? ' on' : ''}${isToday ? ' today' : ''}" aria-label="${day}${isToday ? ', today' : ''}"><header><h3>${day}</h3><span>${isToday ? 'Today' : n ? n + ' free' : ''}</span></header><ul>${rows}</ul></section>`;
     };
     const deck0 = panel.querySelector('.mt-deck:not([aria-hidden])'), left = deck0 ? deck0.scrollLeft : null, focused = deck0 && document.activeElement === deck0;
-    view.innerHTML = `<div class="mt-head"><div><h2>My timetable</h2><p>${freeN} free period${freeN === 1 ? '' : 's'} this week${T.live ? '' : '. No classes today, so this is Monday'}</p></div>
+    view.innerHTML = `<div class="mt-head"><div><h2>My timetable</h2><p>${freeN} free period${freeN === 1 ? '' : 's'} this week${T.live ? '' : '. No classes today, so this is Monday'}</p>${sec ? `<button type="button" class="sc-p" data-mt="section" aria-label="${sec.who}. ${sec.name ? esc(sec.name) + '. Change it' : 'Choose your section'}">${sec.tag}<span>${sec.name ? esc(sec.name) : 'Section'}</span> ${TRI}</button>` : ''}</div>
         <button type="button" class="mt-edit" data-mt="edit" aria-label="Edit my timetable" title="Edit my timetable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.3 4.2a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L8.5 19 4 20zM14.3 6.2l3.5 3.5"/></svg></button></div>
       <div class="mt-deck" tabindex="0" role="group" aria-label="Days of the week, swipe sideways">${DAYS.map(card).join('')}</div>
-      <div class="mt-dots">${DAYS.map((d, i) => `<button type="button" data-go="${i}" class="${i === at ? 'on' : ''}" aria-label="${d}"${i === at ? ' aria-current="true"' : ''}></button>`).join('')}</div>${menu(true)}`;
+      <div class="mt-dots">${DAYS.map((d, i) => `<button type="button" data-go="${i}" class="${i === at ? 'on' : ''}" aria-label="${d}"${i === at ? ' aria-current="true"' : ''}></button>`).join('')}</div>${menu(true, all)}`;
     const deck = panel.querySelector('.mt-deck');
     if (left !== null) deck.scrollLeft = left; else slide(at, false);
     if (focused) deck.focus({ preventScroll: true });
@@ -91,9 +94,9 @@
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', chev: '<path d="M9 6l6 6-6 6"/>',
   };
   const ic = (k, c = '') => `<svg class="nl-ico${c}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
-  function menu(filled){
+  function menu(filled, sec){
     const row = (act, icon, t, sub, danger) => `<button type="button" data-mt="${act}"${danger ? ' class="nl-danger"' : ''}>${ic(icon)}<span><b>${t}</b><small>${sub}</small></span>${danger ? '' : ic('chev', ' sm')}</button>`;
-    return `<div class="nl-menu mt-menu" id="mtMenu">${filled
+    return `<div class="nl-menu mt-menu" id="mtMenu">${sec && sec.hidden ? row('section', 'copy', 'Choose your section', `For ${sec.who} only`) : ''}${filled
       ? row('quick', 'bolt', 'Quick setup', 'Tap only your free periods') + row('copy', 'copy', 'Copy a friend’s timetable', 'Same class? Use theirs as yours') +
         row('share', 'share', 'Share with your class', 'Send a link, they copy it in one tap') + row('paste', 'link', 'Use a class link', 'Paste a link someone shared') : ''}
       ${row('periods', 'clock', 'Period times', 'When each period starts and ends') + row('privacy', 'lock', 'Who can see my subjects', 'Everyone, close friends or nobody')}
@@ -130,7 +133,7 @@
 
   /* ------------------------------------------------------------ always start on today */
   const shown = () => panel.classList.contains('active') || panel.classList.contains('gs-neighbour');
-  function openOnToday(){ if (editing) return; at = today().i; view.innerHTML = ''; draw(); load(); }
+  function openOnToday(){ if (editing) return; at = today().i; view.innerHTML = ''; draw(); load(); if (window.fbSections) window.fbSections.load(); }
   let was = shown();
   new MutationObserver(() => {                      // tapped, or swiped into view: runs before it's painted
     const is = shown();
@@ -212,6 +215,7 @@
     if (b.dataset.go) return slide(+b.dataset.go, true);
     const a = b.dataset.mt;
     if (a === 'retry'){ failed = ''; draw(); load(); }
+    else if (a === 'section') window.fbSections.open(entries);
     else if (a === 'paste') window.fbOpenPasteShare && window.fbOpenPasteShare();
     else if (a === 'edit' || a === 'quick') openEdit(a === 'quick');
     else if (a === 'done') closeEdit();
@@ -226,5 +230,5 @@
     e.preventDefault(); slide(Math.max(0, Math.min(DAYS.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1))), true);
   });
 
-  window.fbMyTimetable = { refresh: load };         // sync.js: changed on another device
+  window.fbMyTimetable = { refresh: load, redraw: () => { if (shown() && !editing && entries) draw(); } };         // sync.js: changed on another device
 })();
