@@ -14,7 +14,7 @@
     { id: 'developer-2027-01', target: '[data-go=developer]', title: 'Who made FreeBoard?', text: 'Tap here for the developer’s portfolio, LinkedIn and GitHub.' },
     { id: 'friends-free-2026-12', target: '#nlBell', title: 'Know when friends are free', text: 'Tap the bell and choose friends. You get a notification when their free time starts.' },
     { id: 'card-menu-2026-12', target: '#peopleGrid [data-more]', title: 'Pin, edit, delete', text: 'They’re all under the three dots now. Pin keeps a friend first in every list.' },
-    { id: 'request-push-2026-12', target: '#nlBell', title: 'Never miss a request', text: 'Tap the bell and switch on Notify me. It works even when FreeBoard is closed.', when: () => 'PushManager' in window && !localStorage.getItem('freeboard-push') },
+    { id: 'request-push-2026-12', target: '#nlBell', title: 'Never miss a request', text: 'Tap the bell and switch on Notify me. It works even when FreeBoard is closed.', when: () => !!window.fbPush && window.fbPush.state() === 'off' },
     { id: 'timetable-home-2026-12', target: 'nav.tabs button[data-tab=timetable]', title: 'Your timetable lives here now', text: 'See today, edit, copy or share it. It’s no longer in People.' },
     { id: 'timetable-edit-2026-12', target: '#mtView .mt-edit', title: 'Edit it here', text: 'Tap the pencil, tap your periods, then tap a subject. More options are below the card.' },
     { id: 'ask-2026-12', target: '#askBtn', title: 'Meet JD', text: 'FreeBoard’s chatbot. Try “Who’s free after lunch?” or “When are we both free?”.' },

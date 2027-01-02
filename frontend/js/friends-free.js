@@ -74,7 +74,7 @@
         const ok = push ? await push : true;
         draw(); close();
         const st = window.fbPush ? window.fbPush.state() : 'no';
-        showToast(!ids.length ? 'Saved' : ok && st === 'on' ? (pause ? 'Saved. Paused for today' : 'Saved. You’ll hear when they’re free') : 'Saved, but notifications are off on this device');
+        showToast(!ids.length ? 'Saved' : st === 'install' ? 'Saved. To get them, install FreeBoard and open it from its icon' : ok && st === 'on' ? (pause ? 'Saved. Paused for today' : 'Saved. You’ll hear when they’re free') : 'Saved, but notifications are off on this device');
       } catch (e){ showToast(e.message); go.disabled = false; show(); }
     };
   }

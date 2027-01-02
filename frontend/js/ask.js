@@ -413,7 +413,7 @@
     addfriend: ['You see each other’s free periods after they accept.', ['Open <b>People</b>', 'Search their name or username', 'Tap <b>Send request</b>'], [['Search people', { go: 'people' }], ['Show my code', { go: 'code' }]]],
     freealert: ['FreeBoard can notify you when chosen friends are free, or when their class gets cancelled.', ['Tap the <b>bell</b> at the top', 'Next to <b>When friends are free</b>, tap <b>Choose</b>', 'Tick your friends and save'], [['Choose friends', { go: 'freealert' }]]],
     pin: ['Pinned friends come first everywhere. Only you can see your pins.', ['Open <b>People</b>', 'Tap the <b>⋮</b> on a friend’s card', 'Tap <b>Pin</b>, or <b>Unpin</b> to undo it'], [['Open People', { go: 'people' }]]],
-    requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. To hear about them when FreeBoard is closed, open the bell and switch on <b>Notify me</b>.', [], [['Open People', { go: 'people' }]]],
+    requests: ['New requests show under the <b>bell</b> at the top, and in <b>People</b>. To hear about them when FreeBoard is closed, install FreeBoard, then open the bell and switch on <b>Notify me</b>.', [], [['Open People', { go: 'people' }]]],
     scan: ['Friends can scan your FreeBoard code to add you.', [], [['Show my code', { go: 'code' }]]],
     nickname: ['Give a friend a name only you can see.', ['Open <b>People</b>', 'Tap the <b>⋮</b> on their card, then <b>Edit</b>', 'Type the nickname and save'], [['Open People', { go: 'people' }]]],
     unfriend: ['You can take someone off your board any time.', ['Open <b>People</b>', 'Tap the <b>⋮</b> on their card, then <b>Delete</b>', 'Confirm'], [['Open People', { go: 'people' }]]],

@@ -87,7 +87,7 @@
       tag: 'New', title: 'Notifications for friend requests',
       intro: 'Know as soon as someone wants to add you, even when FreeBoard is closed.',
       points: [
-        ['Switch it on', 'Tap the <b>bell</b> at the top and switch on <b>Notify me</b>. Your browser asks for permission once.'],
+        ['Switch it on', 'Install FreeBoard and open it from its icon. Then tap the <b>bell</b> and switch on <b>Notify me</b>.'],
         ['Tap to answer', 'The notification opens FreeBoard with the request ready to accept or decline.'],
         ['Each device', 'Your phone and laptop have their own switch. Logging out stops them until you sign in again. Tap <b>Send a test</b> to check they arrive.'],
         ['iPhone', 'Add FreeBoard to your Home Screen first, then open it from there and switch it on.'],
@@ -329,7 +329,7 @@
         'The button turns into <b>Requested</b> while you wait. Changed your mind? Tap <b>Requested</b> → <b>Yes, unsend</b>.',
         'When they accept, it shows <b>✓ Accepted</b> and they appear on your board.',
         'Requests sent to you show under the <b>bell</b> at the top. Tap <b>Accept</b> or <b>Decline</b>.',
-        'Want to hear about them when FreeBoard is closed? Open the bell and switch on <b>Notify me</b>.',
+        'Want to hear about them when FreeBoard is closed? Install FreeBoard, open the bell there and switch on <b>Notify me</b>.',
       ],
       pic: shot(`
         <div class="ab-search">Search by username or name…</div>
