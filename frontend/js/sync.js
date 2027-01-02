@@ -2,13 +2,15 @@
 // so a friend's new note, timetable edit, name or avatar shows up without refreshing.
 //   Using the app:      every 15 seconds
 //   Idle for 3 minutes: every 30 seconds (back to 15 the moment you touch the screen)
+//   Not touched for 10 minutes: paused. A new period still shows, and the first touch checks straight away
 //   Tab in background:  paused, checks straight away when you come back
 //   Live updates work:  every 2 minutes, and at once when a signal arrives (live.js). If live.js is missing,
 //                       off or broken in any way, the times above are used.
 (function(){
-  const FAST = 15000, SLOW = 30000, WITH_LIVE = 120000, IDLE_AFTER = 180000;
+  const FAST = 15000, SLOW = 30000, WITH_LIVE = 120000, IDLE_AFTER = 180000, REST_AFTER = 600000;
   let last = null, timer = null, running = false, stopped = false;
   let lastActive = Date.now(), lastSlotKey = null, again = false, fresh = false, began = 0, asked = false;
+  const resting = () => Date.now() - lastActive > REST_AFTER;
   const live = (f, ...a) => { try { return !!window.fbLive && window.fbLive[f](...a); } catch (e) { return false; } };
 
   ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, () => {
@@ -16,11 +18,11 @@
     lastActive = Date.now();
     if (wasIdle) schedule(300);
   }, { passive: true, capture: true }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(300); else clearTimeout(timer); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden){ lastActive = Date.now(); schedule(300); } else clearTimeout(timer); });
 
   function schedule(ms){
     clearTimeout(timer);
-    if (stopped || document.hidden) return;
+    if (stopped || document.hidden || resting()) return;
     timer = setTimeout(tick, ms ?? (live('ok') ? WITH_LIVE : Date.now() - lastActive < IDLE_AFTER ? FAST : SLOW));
   }
   // live.js: check in `ms`, or go back to the normal times when it's left out

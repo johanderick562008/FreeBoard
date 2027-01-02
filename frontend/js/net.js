@@ -3,10 +3,10 @@
 //   -> the app stays as it was, with a banner "You're offline. Showing FreeBoard as it was at 10:18."
 //      and an "as of 10:18" on each "Free now" tag. Saving things still needs the internet.
 // No internet and nothing saved yet (first visit): the full "You're offline" screen, as before.
-// Either way it checks every 5 seconds and, when the internet is back, refreshes by itself.
+// Either way it checks every 5 seconds (every 20 after a minute, and not in the background) and, when the internet is back, refreshes by itself.
 // The service worker (sw.js) keeps the app's own files, so /app opens with no signal at all.
 (function(){
-  let down = false, mode = null, lastOk = new Date(), asOf = null, timer = null;
+  let down = false, mode = null, lastOk = new Date(), asOf = null, timer = null, began = 0;
   const fmt = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?(am|pm)$/i, '');
   const fmtFull = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
 
@@ -17,7 +17,7 @@
   async function probe(){ if (await reachable()) up(); }
   const hasApp = () => { try { return typeof me !== 'undefined' && !!me && !me.pending; } catch (_) { return false; } };
 
-  function startProbing(){ clearInterval(timer); timer = setInterval(probe, 5000); }
+  function startProbing(){ clearInterval(timer); began = Date.now(); let n = 0; timer = setInterval(() => { n++; if (!document.hidden && (Date.now() - began < 60000 || n % 4 === 0)) probe(); }, 5000); }
 
   function banner(){
     let b = document.getElementById('fbOffline');

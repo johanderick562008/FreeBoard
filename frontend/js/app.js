@@ -70,7 +70,6 @@ async function boot(){
   }
 
   tickClock(); setInterval(tickClock, 1000);
-  setInterval(loadLive, 120000);   // backup only: sync.js updates Live within seconds when something changes
 
   wireTabs(); wirePeople(); wireBuilderToolbar(); wireUsernameModal();
   wireNameModal(); wireNicknameModal(); wireRemoveModal(); wireUnsendModal(); wireClearTimetableModal(); wireSaturdayModals();
@@ -390,7 +389,7 @@ function wireTabs(){
       document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
-      if (btn.dataset.tab === 'people') loadIncomingRequests();
+      if (btn.dataset.tab === 'people' && Date.now() - incomingAt > 120000) loadIncomingRequests();      // sync.js says when there's a new one
     };
   });
 }
@@ -650,8 +649,10 @@ function wireUnsendModal(){
 let incoming = [];        // waiting on me
 let justAccepted = [];    // accepted since the bell was opened: they stay, with "Add back" (like Instagram)
 window.fbClearAccepted = () => { justAccepted = []; drawRequests(); };
+let incomingAt = 0;
 async function loadIncomingRequests(){
   incoming = await Api.incomingRequests();
+  incomingAt = Date.now();
   drawRequests();
 }
 function acceptedRow(u){

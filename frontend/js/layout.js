@@ -184,7 +184,7 @@
   // ---- You panel content ---------------------------------------------------------------
   let periodsSet = null;
   async function countMyPeriods(){
-    try { const tt = await Api.getTimetable(me.id); periodsSet = tt.length; } catch(e) { periodsSet = null; }
+    try { const tt = await (window.fbMyTimetable && window.fbMyTimetable.entries() || Api.getTimetable(me.id)); periodsSet = tt.length; } catch(e) { periodsSet = null; }
     const el = document.getElementById('nlStatPeriods'); if (el) el.textContent = periodsSet ?? '—';
   }
   window.renderYou = function(){

@@ -122,10 +122,14 @@
   }
 
   /* ------------------------------------------------------------ data */
-  function load(){
-    if (loading || !ready()) return loading;
+  // `again` is only for opening the tab: what was read in the last 2 minutes is still right, because every change
+  // on this phone or another one calls load() by itself (renderDetail below, and sync.js).
+  let loadedAt = 0;
+  const recent = () => !!entries && Date.now() - loadedAt < 120000;
+  function load(again){
+    if (loading || !ready() || (again === true && recent())) return loading;
     loading = Api.getTimetable(me.id)
-      .then(r => { entries = r || []; failed = ''; })
+      .then(r => { entries = r || []; failed = ''; loadedAt = Date.now(); })
       .catch(e => { failed = e.message || 'Couldn’t load your timetable.'; })
       .finally(() => { loading = null; if (shown() && !editing) draw(); });
     return loading;
@@ -133,7 +137,7 @@
 
   /* ------------------------------------------------------------ always start on today */
   const shown = () => panel.classList.contains('active') || panel.classList.contains('gs-neighbour');
-  function openOnToday(){ if (editing) return; at = today().i; view.innerHTML = ''; draw(); load(); if (window.fbSections) window.fbSections.load(); }
+  function openOnToday(){ if (editing) return; at = today().i; view.innerHTML = ''; draw(); load(true); if (window.fbSections) window.fbSections.load(); }
   let was = shown();
   new MutationObserver(() => {                      // tapped, or swiped into view: runs before it's painted
     const is = shown();
@@ -230,5 +234,5 @@
     e.preventDefault(); slide(Math.max(0, Math.min(DAYS.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1))), true);
   });
 
-  window.fbMyTimetable = { refresh: load, redraw: () => { if (shown() && !editing && entries) draw(); } };         // sync.js: changed on another device
+  window.fbMyTimetable = { refresh: () => load(), entries: () => (recent() ? entries : null), redraw: () => { if (shown() && !editing && entries) draw(); } };         // sync.js: changed on another device
 })();

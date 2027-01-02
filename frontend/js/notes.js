@@ -32,7 +32,7 @@
     catch (e) { /* backend without notes yet: the feature simply stays hidden */ }
     finally { fetching = false; }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  // Back from another app: sync.js checks then, and calls this if a note changed.
   window.fbNotesRefresh = refresh;
   window.fbOpenCloseFriends = async (after) => { try { openCloseFriends(await Api.closeFriends(), after); } catch (e) { toast(e.message); } };   // privacy.js     // sync.js calls this the moment notes change
   window.fbNoteFor = (uid) => (data && data.notes.find(x => x.user_id === uid) || {}).text || null;   // gestures.js peek

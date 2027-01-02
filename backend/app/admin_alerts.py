@@ -185,12 +185,14 @@ def _check_timer(db: Session, s) -> None:
 def _check_limits(db: Session, s) -> None:
     now = datetime.now(IST)
     n = {k: int(v) for k, v in db.execute(text("SELECT kind, SUM(n) FROM usage_daily WHERE day >= :d GROUP BY kind"), {"d": now.date().replace(day=1)}).fetchall()}
-    for name, used, limit in (("Vercel", n.get("server", 0) * 2 + n.get("opens", 0) * 10, VERCEL_LIMIT), ("TiDB", n.get("ru", 0), TIDB_LIMIT)):
+    # Vercel's free plan always counts the last 30 days. TiDB starts again on the 1st.
+    v = {k: int(x) for k, x in db.execute(text("SELECT kind, SUM(n) FROM usage_daily WHERE day >= :d GROUP BY kind"), {"d": now.date() - timedelta(days=29)}).fetchall()}
+    for name, used, limit in (("Vercel", v.get("server", 0) * 2 + v.get("opens", 0) * 10, VERCEL_LIMIT), ("TiDB", n.get("ru", 0), TIDB_LIMIT)):
         p = used * 100 // limit
         level = 95 if p >= 95 else 80 if p >= 80 else 0
         if level:
             _add(db, s, f"limit:{name}:{level}:{now:%Y%m}", f"limit:{name}", "limit", f"{name} free limit is {min(p, 100)}% used",
-                 f"It starts again on the 1st. If it runs out, {'FreeBoard may stop opening' if name == 'Vercel' else 'the database may stop answering'}.", "overview")
+                 f"{'It counts the last 30 days' if name == 'Vercel' else 'It starts again on the 1st'}. If it runs out, {'FreeBoard may stop opening' if name == 'Vercel' else 'the database may stop answering'}.", "overview")
 
 
 def watch(db: Session) -> None:
