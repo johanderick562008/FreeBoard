@@ -557,6 +557,10 @@ GET    /live/token                                       # a one-hour pass to li
 
 ---
 
+### Privacy page
+
+`frontend/privacy.html` is finished but not published for now (Jan 2027). Keep it up to date when something new is saved. To bring it back, undo the commit "Hide privacy page for now" with `git revert`, or: take `privacy.html` out of `SKIP` in `frontend/build.mjs`, remove the `/privacy` redirect in `frontend/vercel.json`, and add the links again in `index.html`, `terms.html`, `js/whatsnew.js` and `robots.txt`.
+
 ## 📦 Deployment
 
 Both parts are deployed on Vercel from this repository.

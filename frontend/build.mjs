@@ -12,7 +12,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = dirname(fileURLToPath(import.meta.url)), OUT = join(SRC, 'dist');
-const SKIP = new Set(['dist', 'build.mjs', 'vercel.json', 'node_modules', '.vercel', '.gitignore']);
+// privacy.html is kept but not published for now (Jan 2027). README, "Privacy page", says how to bring it back.
+const SKIP = new Set(['privacy.html', 'dist', 'build.mjs', 'vercel.json', 'node_modules', '.vercel', '.gitignore']);
 const read = (p) => readFileSync(join(SRC, p), 'utf8').replace(/^\uFEFF/, '');
 const code = (s) => createHash('sha256').update(s).digest('hex').slice(0, 10);
 
