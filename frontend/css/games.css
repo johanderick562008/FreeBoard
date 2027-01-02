@@ -134,6 +134,14 @@
 @keyframes gmShake{25%,75%{transform:translateY(-8px)}50%{transform:translateY(5px)}}
 @keyframes gmFall{from{transform:none}85%{opacity:1}to{transform:translate(var(--x),92vh) rotate(var(--r));opacity:0}}
 @keyframes gmDeal{from{transform:translate(40px,-70vh) rotate(24deg)}}
+/* The round button above JD (js/games.js), on Live only. 82 + 58 + 14: JD's place and size in ask.css */
+.gm-fab{position:fixed;right:16px;bottom:calc(154px + env(safe-area-inset-bottom));z-index:54;width:58px;height:58px;padding:0;border:1.5px solid var(--free);border-radius:50%;cursor:pointer;background:linear-gradient(var(--panel-2),var(--panel-2)),var(--black);color:var(--free);display:none;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.42);transition:transform .16s ease}
+body:has(#panel-live.active):not(:has(.qs-bar)) .gm-fab:not([hidden]){display:grid}
+.gm-fab svg{width:31px;height:31px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.gm-fab:active{transform:scale(.93)}.gm-fab:focus-visible{outline:3px solid var(--paper);outline-offset:4px}
+.gm-fab.has-game::after{content:"";position:absolute;top:1px;right:1px;width:14px;height:14px;border-radius:50%;background:var(--busy);box-shadow:0 0 0 3px var(--black)}
+html[data-layout="classic"] .gm-fab{bottom:calc(90px + env(safe-area-inset-bottom))}
+html[data-layout="new"] .wrap:has(#panel-live.active){padding-bottom:225px}
+@media (min-width:900px){.gm-fab,html[data-layout="classic"] .gm-fab{right:30px;bottom:106px;width:62px;height:62px}.gm-fab:hover{transform:translateY(-2px)}html[data-layout="new"] .wrap:has(#panel-live.active){padding-bottom:60px}}
 /* a dot on You and on Games when a friend waits for you */
 .nl-you-tab.has-game .nl-you-av{position:relative}.nl-you-tab.has-game .nl-you-av::after,.nl-menu .has-game>span::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--busy)}
 .nl-you-tab.has-game .nl-you-av::after{top:-2px;right:-2px;box-shadow:0 0 0 2px var(--panel)}.nl-menu .has-game>span{position:relative}.nl-menu .has-game>span::after{top:50%;right:4px;margin-top:-5px}

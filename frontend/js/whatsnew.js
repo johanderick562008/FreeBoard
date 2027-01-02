@@ -15,7 +15,7 @@
       tag: 'New', title: 'Games with friends',
       intro: 'Free period and nothing to do? Challenge a friend to a quick game, right here.',
       points: [
-        ['Where', 'Open <b>You → Games</b>, or tap <b>⋮</b> on a friend in People and choose <b>Challenge</b>.'],
+        ['Where', 'Tap the round game button above JD on <b>Live</b>, or open <b>You → Games</b>. You can also tap <b>⋮</b> on a friend in People and choose <b>Challenge</b>.'],
         ['The games', 'Tic Tac Toe, Hand Cricket (0 to 10) and Rock Paper Scissors. Secret picks stay hidden until you’ve both picked.'],
         ['Imposter', 'For 3 to 14 friends in the same place. Make a room, and each phone gets its own secret card. One of you doesn’t know the word.'],
         ['Nobody free?', '<b>JD-bot</b> is at the top of every game with a friend. In Tic Tac Toe, choose Easy, Medium or Hard.'],

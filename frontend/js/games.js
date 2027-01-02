@@ -1,4 +1,4 @@
-// Games with friends (Jan 2027): You > Games, or ⋮ on a friend's card > Challenge.
+// Games with friends (Jan 2027): the round button above JD on Live, You > Games, or ⋮ on a friend's card > Challenge.
 //   Imposter, for a group in the same place, is in imposter.js and uses the window from here.
 //   Tic Tac Toe, Hand Cricket (Johan's own rules, 0 to 10) and Rock Paper Scissors. JD-bot plays them too.
 // With a friend, the server keeps the game and checks every move (backend app/routers/games.py). A move sends a live
@@ -77,7 +77,8 @@
   function badge(){
     const n = count();
     document.querySelector('nav.tabs .nl-you-tab')?.classList.toggle('has-game', n > 0);
-    document.querySelectorAll('[data-go=games]').forEach(b => b.classList.toggle('has-game', n > 0));
+    document.querySelectorAll('[data-go=games], #gmFab').forEach(b => b.classList.toggle('has-game', n > 0));
+    fab.setAttribute('aria-label', n ? 'Games. A friend is waiting for you' : 'Games');
   }
   async function load(){
     if (loading){ again = true; return home; }
@@ -526,6 +527,15 @@
       load().then(() => { if (screen === 'home') pageHome(); }).catch((e) => { const w = bg && bg.querySelector('.gm-wait'); if (w) w.textContent = e.message; });
     },
   };
+  // ---- the round button above JD, on Live only (games.css). The dot: a friend is waiting for you
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.id = 'gmFab'; fab.className = 'gm-fab'; fab.hidden = true; fab.title = 'Games';
+  fab.setAttribute('aria-label', 'Games'); fab.setAttribute('aria-haspopup', 'dialog');
+  fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8a5 5 0 0 1 5 5.5c-.2 2.6-.8 5-2.6 5-1.7 0-2.1-2.5-3.9-2.5h-5c-1.8 0-2.2 2.5-3.9 2.5-1.8 0-2.4-2.4-2.6-5A5 5 0 0 1 8 7z"/><path d="M8 9.8v3.4M6.3 11.5h3.4M15 10.5v.1M17 12.5v.1"/></svg>';
+  fab.onclick = () => window.fbGames.open();
+  document.body.append(fab);
+  (function appear(){ const nav = document.querySelector('nav.tabs'); if (typeof me !== 'undefined' && me && !me.pending && me.username && nav && getComputedStyle(nav).display !== 'none') fab.hidden = false; else setTimeout(appear, 400); })();
+
   // tapped the notification: answer the challenge, or go to the game that waits
   const fromPush = () => ready(async () => { if (game && game.status === 'on') return; window.fbGames.open(); try { const h = await load(), g = h.games.find(waiting), v = window.fbImposter && h.room_invites[0]; if (!bg) return; if (v) window.fbImposter.invite(v); else if (g || h.games[0]) show(g || h.games[0]); else if (h.room) window.fbImposter.open(h.room.id); } catch (_) {} });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'fb-games') fromPush(); });
