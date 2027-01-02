@@ -143,6 +143,7 @@
 
   // Runs fn once the app has loaded and nothing else is open.
   function whenClear(fn, tries = 0){
+    if (window.fbAskedNotify) return;                     // the notification popup was just shown (push.js): one popup is enough
     const tabs = document.querySelector('nav.tabs');
     const ready = tabs && getComputedStyle(tabs).display !== 'none' && !document.documentElement.hasAttribute('data-splash')
       && !document.querySelector('.modal-bg.show, .fbn-bg');

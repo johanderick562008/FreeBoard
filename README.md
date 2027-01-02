@@ -60,7 +60,7 @@ students open FreeBoard and see the answer instantly.
 - Accept or decline incoming requests. After accepting, **Add back** sends your own request without leaving the bell.
 - **People you may know**: students who share friends with you (at least 2, unless the admin changes it), most first. Remove one with ✕. The same opt-out as mutual friends stops you being suggested.
 - **Mutual friends** in search, requests and a friend's page: only people already on your board are shown, and anyone can opt out in You → Timetable privacy.
-- **Notifications for new requests**, even when FreeBoard is closed: a switch in the bell, off by default and separate for each device.
+- **Notifications for new requests**, even when FreeBoard is closed: a switch in the bell, off by default and separate for each device. When the app opens, a popup shows what they look like and asks, once, and once more after 3 days. Allowing opens the bell window.
 - **When friends are free:** choose friends privately and get a notification when their free time starts or their class gets cancelled, optionally only when you're free too.
 - **Pin friends** to keep them first in every list. Private to you.
 - Give anyone on your board a **nickname**. Only you see it, and it's used in Live Now, Browse, People and Free Together.

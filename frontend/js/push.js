@@ -1,5 +1,5 @@
 // Notifications (Dec 2026), for friend requests and chosen friends' free time: the "Notify me" switch in the 🔔 window.
-// Off until they switch it on. Each phone or laptop has its own switch. The message arrives
+// Off until they switch it on, here or in the popup that asks once when the app opens (askSoon, at the end). Each phone or laptop has its own switch. The message arrives
 // even when FreeBoard is closed: the server sends it (backend push.py) and sw.js shows it.
 (function(){
   const KEY = 'freeboard-push';                       // { uid, day }: whose notifications this device gets
@@ -82,7 +82,7 @@
         const p = Notification.requestPermission();
         draw();
         if (await p === 'granted') await connect();
-      } else { draw(); want(myId(), false); await disconnect(true); }
+      } else { draw(); want(myId(), false); asked({ n: ASKS, at: Date.now() }); await disconnect(true); }
     } catch (err){
       console.error(err);
       showToast(err && err.name === 'AbortError' ? 'This browser has notifications switched off. Try Chrome.' : (err && err.message) || 'That didn’t work. Try again.');
@@ -119,6 +119,52 @@
   draw();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) draw(); });   // back from the settings
 
+  // ---- the popup that asks ---------------------------------------------------------
+  // Once for everyone, and once more after AGAIN days if they said "Not now". Only where the phone or browser would really
+  // ask: not when notifications are on, blocked or switched off by hand, and on iPhone only in the installed app.
+  const ASK = 'freeboard-push-ask', ASKS = 2, AGAIN = 3;   // ASK: { n: times shown, at: last time }
+  const askRec = () => { try { return JSON.parse(localStorage.getItem(ASK)) || { n: 0, at: 0 }; } catch (_) { return { n: 0, at: 0 }; } };
+  const asked = (r) => { try { localStorage.setItem(ASK, JSON.stringify(r)); return true; } catch (_) { return false; } };
+  const shouldAsk = () => {
+    const r = askRec();
+    return can && state()[0] === 'off' && Notification.permission === 'default' && !wants().includes(myId()) && !(window.fbPaused && window.fbPaused('push'))
+      && r.n < ASKS && Date.now() - r.at > AGAIN * 864e5;
+  };
+  // Waits until the app is ready and nothing else is open. After a minute they're busy using it: next time, then.
+  function askSoon(tries = 0){
+    if (!shouldAsk() || tries > 60 || document.querySelector('.fbi-bg')) return;     // the install popup has this turn
+    const tabs = document.querySelector('nav.tabs'), typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    const clear = !document.hidden && tabs && getComputedStyle(tabs).display !== 'none' && !document.documentElement.hasAttribute('data-splash')
+      && !document.querySelector('.fbn-bg, .modal-bg.show, .pc-layer, .xm-fly, .gb-open');
+    if (clear && !typing && tries > 1) askNow(); else setTimeout(askSoon, 1000, tries + 1);
+  }
+  function askNow(){
+    const r = askRec();
+    if (!asked({ n: r.n + 1, at: Date.now() })) return;                  // can't remember it: better not to ask at every opening
+    window.fbAskedNotify = true;                                          // install.js waits for another day
+    const from = document.activeElement, bg = document.createElement('div');
+    const one = (t, s, w) => `<div class="na-n"><img src="/icons/logo-96.png" width="34" height="34" alt=""><span><b>${t}</b><small>${s}</small></span><time>${w}</time></div>`;
+    bg.className = 'fbn-bg card na-bg';
+    bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'naT'); bg.setAttribute('aria-describedby', 'naP');
+    bg.innerHTML = `<div class="fbn-sheet na" tabindex="-1"><div class="na-demo" aria-hidden="true">${one('Loki is free now', 'Free until 11:40 am', 'now')}${one('New friend request', 'Wanda wants to add you', '5 min')}</div>
+      <h2 id="naT">Know when friends are free</h2><p id="naP">Get a notification when a friend’s free time starts, or when someone sends you a request.</p>
+      <button type="button" class="fbn-btn na-yes">Allow notifications</button><button type="button" class="fbi-later na-no">Not now</button></div>`;
+    const key = (e) => { if (e.key === 'Escape') shut(); };
+    const shut = () => { bg.remove(); document.removeEventListener('keydown', key); if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); };
+    bg.addEventListener('click', (e) => { if (e.target === bg) shut(); });
+    bg.querySelector('.na-no').onclick = shut;
+    bg.querySelector('.na-yes').onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      const on = await set(true), p = Notification.permission;            // set() asks the phone straight from this tap
+      const open = bg.isConnected; shut();
+      if (p === 'granted'){ if (open) show(); if (on) showToast('Notifications are on'); }
+      else if (p === 'denied') showToast('Notifications are blocked. The bell shows how to allow them');
+    };
+    document.addEventListener('keydown', key);
+    document.body.append(bg);
+    bg.querySelector('.na').focus({ preventScroll: true });
+  }
+
   // ---- opening a notification ----------------------------------------------------
   function show(){
     document.querySelectorAll('.modal-bg.show').forEach(m => { if (m.id !== 'usernameModalBg') m.classList.remove('show'); });
@@ -154,5 +200,6 @@
     if (isOn() && !wants().includes(myId())) want(myId(), true);              // switched on before this was remembered
     repair().catch(() => {}).then(draw);
     draw();
+    askSoon();
   })(0);
 })();

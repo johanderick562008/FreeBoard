@@ -18,3 +18,16 @@
 #panel-people > .fbp-push{margin-top:0;padding:14px 0;max-width:560px}
 #panel-people > .ff-row{margin-bottom:20px;border-bottom:1px solid var(--line-soft)}
 @media (prefers-reduced-motion:reduce){.fbp-sw::before,.fbp-sw i{transition:none}}
+/* The popup that asks (push.js): two notifications on a phone */
+.na-bg{z-index:390}
+.na{outline:none;text-wrap:balance;text-align:center;padding:22px 20px 14px!important}
+.na-demo{position:relative;height:172px;margin:0 -20px 18px;overflow:hidden;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
+.na-demo::before{content:"";position:absolute;left:50%;top:4px;width:232px;height:260px;margin-left:-116px;box-sizing:border-box;border:3px solid var(--line);border-radius:34px 34px 0 0;background:var(--black)}
+.na-demo::after{content:"";position:absolute;left:50%;top:13px;width:58px;height:7px;margin-left:-29px;border-radius:9px;background:var(--line)}
+.na-n{position:absolute;left:50%;width:286px;max-width:calc(100% - 32px);transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:11px;text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.34);z-index:1}
+.na-n:nth-child(1){top:36px}.na-n:nth-child(2){top:101px}
+.na-n img{width:34px;height:34px;border-radius:50%;flex:none}.na-n span{flex:1;min-width:0}.na-n b{display:block;font:600 13.5px var(--font-body);color:var(--paper)}.na-n small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--mint);margin-top:1px}.na-n time{font-size:11.5px;color:var(--mint);align-self:flex-start;margin-top:2px}
+.na h2{font:700 22px/1.25 var(--font-display);margin:0 0 7px;letter-spacing:-.01em}.na p{margin:0 auto 18px;font-size:14.5px;line-height:1.5;color:var(--paper-dim);max-width:300px}
+.na .fbn-btn:disabled{opacity:.6}
+@media (prefers-reduced-motion:no-preference){.na-n{animation:naIn .45s cubic-bezier(.2,1.2,.4,1) .35s backwards}.na-n:nth-child(2){animation-delay:.75s}}
+@keyframes naIn{from{transform:translate(-50%,-26px) scale(.94);opacity:0}}
