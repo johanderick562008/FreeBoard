@@ -1,5 +1,5 @@
 // Games with friends (Jan 2027): the round button above JD on Live, You > Games, or ⋮ on a friend's card > Challenge.
-//   Imposter, for a group in the same place, is in imposter.js and uses the window from here.
+//   Imposter, for a group in the same place, is in imposter.js and uses the window from here. Mafia is in mafia.js and uses Imposter's rooms.
 //   Tic Tac Toe, Hand Cricket (Johan's own rules, 0 to 10) and Rock Paper Scissors. JD-bot plays them too.
 // With a friend, the server keeps the game and checks every move (backend app/routers/games.py). A move sends a live
 // signal (live.js), and the other phone then asks for the game. Without live updates an open game asks every
@@ -68,7 +68,7 @@
   }
   const av = (u, size) => u.bot ? `<span class="gm-bot" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .5)}px" aria-hidden="true">🤖</span>` : avatarHTML(u, size);
   const toast = (t) => { if (typeof showToast === 'function') showToast(t); };
-  const ic = (k, a = '') => `<span class="gm-ic ${a && 'go '}i-${k}"${a} aria-hidden="true">${k === 's' ? '🕵️' : ICON[k]}</span>`;
+  const ic = (k, a = '') => `<span class="gm-ic ${a && 'go '}i-${k}"${a} aria-hidden="true">${k === 's' ? '🕵️' : k === 'm' ? '🎭' : ICON[k]}</span>`;
   const wait = (t) => `<p class="gm-wait">${t}</p>`;
 
   // ------------------------------------------------------------------ Games page
@@ -96,25 +96,27 @@
     const d = new Date(iso), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
     return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? 'on ' + d.toLocaleDateString('en-IN', { weekday: 'long' }) : 'on ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   };
+  const roomName = (v) => v.game === 'mafia' ? 'Mafia' : 'Imposter';
   function pageHome(){
     const h = home, p = friend, rm = h && h.room, imp = !p && window.fbImposter;
     if (screen !== 'home') seenIn = '';
     scene('home');
-    const a = at('icons', 1500, true), spy = ic('s', a);
+    const a = at('icons', 1500, true), spy = ic('s', a), mask = ic('m', a), inRoom = (v) => `${v.game === 'mafia' ? mask : spy}<span><b>${roomName(v)}</b>`;
     const s = draw('home', p ? `Play with ${esc(p.display_name)}` : 'Games', `
-      ${imp && h ? h.room_invites.map(v => `<button type="button" class="gm-c on" data-ri="${v.id}">${spy}<span><b>Imposter</b><small>${esc(v.host.display_name)} invited you</small></span><em>Answer</em></button>`).join('') : ''}
-      ${imp && rm ? `<button type="button" class="gm-c on" data-room="${rm.id}">${spy}<span><b>Imposter</b><small>${rm.mine ? 'Your room is open' : `You’re in ${esc(rm.host ? rm.host.display_name : 'a friend')}’s room`}</small></span><em>Open</em></button>` : ''}
+      ${imp && h ? h.room_invites.map(v => `<button type="button" class="gm-c on" data-ri="${v.id}">${inRoom(v)}<small>${esc(v.host.display_name)} invited you</small></span><em>Answer</em></button>`).join('') : ''}
+      ${imp && rm ? `<button type="button" class="gm-c on" data-room="${rm.id}">${inRoom(rm)}<small>${rm.mine ? 'Your room is open' : `You’re in ${esc(rm.host ? rm.host.display_name : 'a friend')}’s room`}</small></span><em>Open</em></button>` : ''}
       ${!p && h ? h.games.map(g => `<button type="button" class="gm-c${waiting(g) ? ' on' : ''}" data-g="${g.id}">${ic(g.kind, a)}<span><b>${NAMES[g.kind]}</b><small>${gameLine(g)}</small></span><em>${waiting(g) ? (g.status === 'invited' ? 'Answer' : 'Play') : 'Open'}</em></button>`).join('') : ''}
       ${p ? '' : '<p class="gm-l">With one friend</p>'}
       ${'thr'.split('').map(k => `<button type="button" class="gm-c" data-k="${k}">${ic(k, a)}<span><b>${NAMES[k]}</b><small>${ABOUT[k]}</small></span><i aria-hidden="true">›</i></button>`).join('')}
-      ${imp && !rm ? `<p class="gm-l">With a group, in real life</p><button type="button" class="gm-c" data-imp>${spy}<span><b>Imposter</b><small>One of you doesn’t know the word. 3 to 14 players</small></span><i aria-hidden="true">›</i></button>` : ''}
+      ${imp && !rm ? `<p class="gm-l">With a group, in real life</p><button type="button" class="gm-c" data-imp>${spy}<span><b>Imposter</b><small>One of you doesn’t know the word. 3 to 14 players</small></span><i aria-hidden="true">›</i></button>
+        ${window.fbMafia ? `<button type="button" class="gm-c" data-maf>${mask}<span><b>Mafia</b><small>Find the Mafia before they find you. 6 to 14 players</small></span><i aria-hidden="true">›</i></button>` : ''}` : ''}
       ${!p && h && h.scores.length ? `<p class="gm-l">Your score against friends</p>${h.scores.map(r => `<div class="gm-f">${av(r.user, 42)}<span><b>${esc(r.user.display_name)}</b><small>Last played ${day(r.last_at)}</small></span><strong aria-label="You ${r.score[0]}, ${esc(r.user.display_name)} ${r.score[1]}">${r.score[0]} – ${r.score[1]}</strong></div>`).join('')}` : ''}
       ${!h ? wait('Loading your games…') : h.left < 6 && !p ? `<p class="gm-wait">${h.left ? `You can play ${h.left} more game${h.left > 1 ? 's' : ''} with friends today.` : 'You’ve played all your games with friends for today. JD-bot is always free.'}</p>` : ''}`,
       { back: p ? () => { friend = null; pageHome(); } : null, right: p ? '' : `<button type="button" class="gm-ib" data-set aria-label="Game settings">${GEAR}</button>` });
     s.querySelectorAll('[data-g]').forEach(b => b.onclick = () => openGame(+b.dataset.g));
     s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => (friend && b.dataset.k !== 'r' ? challenge(b.dataset.k, friend.id, b) : pageFriends(b.dataset.k)));
     const go = (sel, f) => s.querySelectorAll(sel).forEach(b => b.onclick = () => f(b));
-    go('[data-imp]', () => window.fbImposter.start()); go('[data-room]', (b) => window.fbImposter.open(+b.dataset.room));
+    go('[data-imp]', () => window.fbImposter.start()); go('[data-maf]', () => window.fbImposter.start('mafia')); go('[data-room]', () => window.fbImposter.open(rm.id, rm.game));
     go('[data-ri]', (b) => window.fbImposter.invite(h.room_invites.find(v => v.id === +b.dataset.ri)));
     const set = s.querySelector('[data-set]'); if (set) set.onclick = pageSettings;
   }
@@ -503,7 +505,7 @@
     } else if (rv && !document.hidden){
       asked.add('r' + rv.id);
       if (!popupOpen() || ['home', 'friends', 'result', 'ended', 'room-gone'].includes(screen)){ friend = null; window.fbImposter.invite(rv); }
-      else toast(`${rv.host.display_name} invited you to Imposter. It’s in You, under Games.`);
+      else toast(`${rv.host.display_name} invited you to ${roomName(rv)}. It’s in You, under Games.`);
     } else if (screen === 'home' && !friend) pageHome();
   }
   const news = () => load().then(arrived).catch(() => {});
@@ -519,7 +521,7 @@
   const ready = (f) => (typeof me === 'undefined' || !me || me.pending ? setTimeout(() => ready(f), 300) : f());
   window.fbGames = {
     count, signal, changed: () => signal(),
-    // for imposter.js
+    // for imposter.js and mafia.js
     kit: { scene, at, draw, av, esc, toast, wait, when, rank, close, toHome, screen: () => screen, isOpen: () => !!bg, reload: () => load().catch(() => {}) },
     open(person){
       if (window.fbPausedSheet && window.fbPausedSheet('games')) return;
@@ -537,7 +539,7 @@
   (function appear(){ const nav = document.querySelector('nav.tabs'); if (typeof me !== 'undefined' && me && !me.pending && me.username && nav && getComputedStyle(nav).display !== 'none') fab.hidden = false; else setTimeout(appear, 400); })();
 
   // tapped the notification: answer the challenge, or go to the game that waits
-  const fromPush = () => ready(async () => { if (game && game.status === 'on') return; window.fbGames.open(); try { const h = await load(), g = h.games.find(waiting), v = window.fbImposter && h.room_invites[0]; if (!bg) return; if (v) window.fbImposter.invite(v); else if (g || h.games[0]) show(g || h.games[0]); else if (h.room) window.fbImposter.open(h.room.id); } catch (_) {} });
+  const fromPush = () => ready(async () => { if (game && game.status === 'on') return; window.fbGames.open(); try { const h = await load(), g = h.games.find(waiting), v = window.fbImposter && h.room_invites[0]; if (!bg) return; if (v) window.fbImposter.invite(v); else if (g || h.games[0]) show(g || h.games[0]); else if (h.room) window.fbImposter.open(h.room.id, h.room.game); } catch (_) {} });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'fb-games') fromPush(); });
   if (new URLSearchParams(location.search).get('games') === '1') ready(() => { history.replaceState(history.state, '', '/app'); fromPush(); });
 })();

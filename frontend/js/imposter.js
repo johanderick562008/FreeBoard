@@ -1,4 +1,4 @@
-// Imposter (Jan 2027): You > Games > Imposter. Played in real life; FreeBoard only deals the secret cards.
+// Imposter (Jan 2027): You > Games > Imposter, and the rooms that Mafia uses too (its own pages are in mafia.js). Played in real life; FreeBoard only deals the secret cards.
 // The host makes a room from friends or a group. Each time the host deals, every phone gets its own card: the word,
 // or "you're the imposter". The server (backend app/routers/imposter.py) never sends anyone else's card.
 // The window, avatars and live signals come from games.js (window.fbGames.kit).
@@ -6,8 +6,10 @@
   const K = window.fbGames && window.fbGames.kit;
   if (!K) return;
   const { draw, av, esc, toast, wait, when, rank, scene, at } = K;
-  let room = null, timer = 0, movedAt = 0, hint = true, number = 0, busy = false;
-  const MAX = 14;                 // the same as in the backend
+  let room = null, timer = 0, movedAt = 0, hint = true, number = 0, busy = false, kind = 'imposter';
+  const GAME = { imposter: { name: 'Imposter', icon: '🕵️', space: 14, need: 2, ask: 'You play this together in real life. FreeBoard gives each phone its secret card. Who’s playing?', about: 'You play it together in real life. Your phone shows your secret card.' },        // space: the same as in the backend, with the host
+    mafia: { name: 'Mafia', icon: '🎭', space: 15, need: 6, ask: 'You play this together in real life. FreeBoard gives each phone its secret character. 6 to 14 players, and a narrator. Who’s in?', about: 'You play it together in real life. Your phone shows who you are.' } };
+  const G = () => GAME[kind];
   const here = () => K.screen().startsWith('room');
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
   const name = (u) => u.id === me.id ? 'You' : esc(u.display_name);
@@ -16,11 +18,11 @@
   // `into` is the room when the host adds people later.
   async function pagePick(into){
     let list = null, groups = [], find = '', note = '';
-    const on = new Set(), inside = new Set(into ? into.members.map(m => m.id) : []), space = MAX - (into ? into.members.length : 1);
-    const can = (f) => f.can && !inside.has(f.id);
+    const on = new Set(), inside = new Set(into ? into.members.map(m => m.id) : []), space = G().space - (into ? into.members.length : 1);
+    const can = (f) => f.can && !inside.has(f.id), full = () => `A room has space for ${G().space} people, with you.`;
     const paint = () => {
-      const s = draw('room-pick', into ? 'Add friends' : 'Imposter', `
-        ${into ? '' : '<p class="gm-q">You play this together in real life. FreeBoard gives each phone its secret card. Who’s playing?</p>'}
+      const s = draw('room-pick', into ? 'Add friends' : G().name, `
+        ${into ? '' : `<p class="gm-q">${G().ask}</p>`}
         ${groups.length ? `<div class="im-chips" role="group" aria-label="Your groups">${groups.map((g, i) => `<button type="button" data-gr="${i}" aria-pressed="${g.ids.every(x => on.has(x))}">${esc(g.name)}</button>`).join('')}</div>` : ''}
         ${list && list.length > 8 ? `<input class="fbn-search" type="search" value="${esc(find)}" placeholder="Search your friends…" aria-label="Search your friends">` : ''}<div class="gm-fl"></div>
         <div class="im-go"><button type="button" class="fbn-btn" data-go></button></div>`, { back: into ? () => show(into) : K.toHome });
@@ -29,11 +31,11 @@
         const l = (list || []).filter(f => !inside.has(f.id) && (!find || (f.display_name + ' ' + f.username).toLowerCase().includes(find)));
         fl.innerHTML = !list ? wait(note || 'Loading your friends…') : l.length ? l.map(f => `<button type="button" class="gm-f im-p" role="checkbox" aria-checked="${on.has(f.id)}" data-f="${f.id}" ${f.can ? '' : 'disabled'}>${av(f, 42)}<span><b>${esc(f.display_name)}</b><small>${when(f)}</small></span>${f.can ? '<i></i>' : ''}</button>`).join('')
           : wait(find ? 'No friend with that name.' : into ? 'Everyone you know is already in.' : 'Add friends in People first.');
-        fl.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const id = +b.dataset.f; if (on.has(id)) on.delete(id); else if (on.size >= space) return toast(`A room has space for ${MAX} players, with you.`); else on.add(id); b.setAttribute('aria-checked', on.has(id)); foot(); });
+        fl.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const id = +b.dataset.f; if (on.has(id)) on.delete(id); else if (on.size >= space) return toast(full()); else on.add(id); b.setAttribute('aria-checked', on.has(id)); foot(); });
       };
       const foot = () => {
-        const need = into ? 1 : 2;
-        go.disabled = on.size < need; go.textContent = on.size < need ? (into ? 'Pick a friend' : 'Pick at least 2 friends') : `Invite ${n(on.size, 'friend', 'friends')}`;
+        const need = into ? 1 : G().need;
+        go.disabled = on.size < need; go.textContent = on.size < need ? (into ? 'Pick a friend' : `Pick at least ${need} friends`) : `Invite ${n(on.size, 'friend', 'friends')}`;
         s.querySelectorAll('[data-gr]').forEach(b => b.setAttribute('aria-pressed', groups[b.dataset.gr].ids.every(x => on.has(x))));
       };
       rows(); foot();
@@ -41,10 +43,10 @@
       s.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => {
         const ids = groups[b.dataset.gr].ids, all = ids.every(x => on.has(x));
         ids.forEach(x => { if (all) on.delete(x); else if (on.size < space) on.add(x); });
-        if (!all && !ids.every(x => on.has(x))) toast(`A room has space for ${MAX} players, with you.`);
+        if (!all && !ids.every(x => on.has(x))) toast(full());
         rows(); foot();
       });
-      go.onclick = () => act(() => into ? Api.roomDo(into.id, 'invite', { friend_ids: [...on] }) : Api.roomNew([...on]), go);
+      go.onclick = () => act(() => into ? Api.roomDo(into.id, 'invite', { friend_ids: [...on] }) : Api.roomNew([...on], kind), go);
     };
     paint();
     try {
@@ -80,7 +82,7 @@
   }
   function gone(){
     room = null; clearTimeout(timer);
-    draw('room-gone', 'Imposter', `<div class="gm-mid"><h4>You’re not in this room any more</h4><p>It was closed, or the host took you out.</p></div><div class="gm-bt"><button type="button" class="fbn-btn">Back to Games</button></div>`, { back: K.toHome }).querySelector('.fbn-btn').onclick = K.toHome;
+    draw('room-gone', G().name, `<div class="gm-mid"><h4>You’re not in this room any more</h4><p>It was closed, or the host took you out.</p></div><div class="gm-bt"><button type="button" class="fbn-btn">Back to Games</button></div>`, { back: K.toHome }).querySelector('.fbn-btn').onclick = K.toHome;
     K.reload();
   }
 
@@ -91,12 +93,13 @@
     if (!old || old.v !== r.v) movedAt = Date.now();
     if (old && r.round > old.round && navigator.vibrate) try { navigator.vibrate([30, 60, 30]); } catch (_) {}
     if (!old) hint = r.hint;
-    room = r;
-    r.phase === 'play' ? pageCard() : r.phase === 'shown' ? pageAnswer() : pageLobby();
+    room = r; kind = r.game === 'mafia' && window.fbMafia ? 'mafia' : 'imposter';
+    if (kind === 'mafia') window.fbMafia.page(r);
+    else r.phase === 'play' ? pageCard() : r.phase === 'shown' ? pageAnswer() : pageLobby();
     poll();
   }
-  const people = (r) => `<div class="im-seats">${r.members.map(m => `<div class="${m.state === 'in' ? 's' : 'w'}"${at('seat' + m.id + m.state, 450)}>${av(m, 46)}<b>${name(m)}</b><small>${m.id === r.host ? 'Host' : m.state === 'in' ? 'In' : 'Invited'}</small>${r.mine && m.id !== me.id ? `<button type="button" data-rm="${m.id}" aria-label="Take ${esc(m.display_name)} out">✕</button>` : ''}</div>`).join('')}
-    ${r.mine && r.members.length < MAX ? '<button type="button" class="w" data-add><span aria-hidden="true">+</span><b>Add</b><small>Friends</small></button>' : ''}</div>`;
+  const people = (r) => `<div class="im-seats">${r.members.map(m => `<div class="${m.state === 'in' ? 's' : 'w'}"${at('seat' + m.id + m.state, 450)}>${av(m, 46)}<b>${name(m)}</b><small>${m.id === r.narrator && m.state === 'in' ? 'Narrator' : m.id === r.host ? 'Host' : m.state === 'in' ? 'In' : 'Invited'}</small>${r.mine && m.id !== me.id ? `<button type="button" data-rm="${m.id}" aria-label="Take ${esc(m.display_name)} out">✕</button>` : ''}</div>`).join('')}
+    ${r.mine && r.members.length < G().space ? '<button type="button" class="w" data-add><span aria-hidden="true">+</span><b>Add</b><small>Friends</small></button>' : ''}</div>`;
   // The host's choices for the next word
   function choices(r){
     if (!r.mine) return '';
@@ -135,6 +138,18 @@
     wire(s, r, pageLobby);
   }
 
+  // A secret card: what `secret()` gives is put on the page only while it's held.
+  function hold(card, secret, cls){
+    const back = card.querySelector('.b');
+    const open = () => { if (card.classList.contains('on')) return; card.classList.add('on'); if (cls) card.classList.add(cls); back.innerHTML = secret(); back.removeAttribute('aria-hidden'); };
+    const shut = () => { card.classList.remove('on'); if (cls) card.classList.remove(cls); back.innerHTML = ''; back.setAttribute('aria-hidden', 'true'); };
+    card.addEventListener('pointerdown', (e) => { if (e.button) return; try { card.setPointerCapture(e.pointerId); } catch (_) {} open(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => card.addEventListener(ev, shut));
+    card.addEventListener('contextmenu', (e) => e.preventDefault());
+    card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); open(); } });
+    card.addEventListener('keyup', shut);
+  }
+
   // Face down until you hold it, so the person next to you doesn't see it. Both kinds of card look the same from far away.
   function pageCard(){
     const r = room, c = r.card, st = r.starter; scene('room' + r.id);
@@ -146,16 +161,7 @@
       <div class="gm-bt">${r.mine ? '<button type="button" class="fbn-btn" data-show>Show who it was</button><button type="button" class="gm-b w" data-deal>Skip this word</button>' : `<p class="gm-wait">When you’ve voted, ${hostName(r)} shows everyone who it was.</p>`}</div>${foot(r)}`, { back: K.toHome });
     const card = s.querySelector('.im-card');
     if (card){
-      const back = card.querySelector('.b');
-      // The words are put on the page only while it's held.
-      const open = () => { if (card.classList.contains('on')) return; card.classList.add('on');
-        back.innerHTML = c.imposter ? `<small>You are the</small><b>Imposter</b><small>${c.category ? 'Category: ' + esc(c.category) : 'No hint this time'}</small>` : `<small>The secret word is</small><b>${esc(c.word)}</b><small>Category: ${esc(c.category)}</small>`; back.removeAttribute('aria-hidden'); };
-      const shut = () => { card.classList.remove('on'); back.innerHTML = ''; back.setAttribute('aria-hidden', 'true'); };
-      card.addEventListener('pointerdown', (e) => { if (e.button) return; try { card.setPointerCapture(e.pointerId); } catch (_) {} open(); });
-      ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(ev => card.addEventListener(ev, shut));
-      card.addEventListener('contextmenu', (e) => e.preventDefault());
-      card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); open(); } });
-      card.addEventListener('keyup', shut);
+      hold(card, () => c.imposter ? `<small>You are the</small><b>Imposter</b><small>${c.category ? 'Category: ' + esc(c.category) : 'No hint this time'}</small>` : `<small>The secret word is</small><b>${esc(c.word)}</b><small>Category: ${esc(c.category)}</small>`);
     }
     const sh = s.querySelector('[data-show]');
     if (sh) sh.onclick = () => {
@@ -177,17 +183,18 @@
 
   // ---------------------------------------------------------------- invites and the Games page
   function pageInvite(v){
-    const h = esc(v.host.display_name);
-    const s = draw('room-invite', 'Invitation', `<div class="gm-mid"><span class="gm-big" aria-hidden="true">🕵️</span><h4>${h} invited you to Imposter</h4><p>You play it together in real life. Your phone shows your secret card.</p></div>
+    const h = esc(v.host.display_name), g = GAME[v.game] || GAME.imposter;
+    const s = draw('room-invite', 'Invitation', `<div class="gm-mid"><span class="gm-big" aria-hidden="true">${g.icon}</span><h4>${h} invited you to ${g.name}</h4><p>${g.about}</p></div>
       <div class="gm-bt row"><button type="button" class="gm-b w" data-no>Not now</button><button type="button" class="fbn-btn" data-yes>Join</button></div>`, { small: true });
     s.querySelector('[data-no]').onclick = async () => { K.close(); try { await Api.roomDo(v.id, 'leave'); } catch (_) {} K.reload(); };
     s.querySelector('[data-yes]').onclick = (e) => act(() => Api.roomDo(v.id, 'join'), e.target);
   }
-  async function open(id){
-    draw('room-wait', 'Imposter', wait('Opening the room…'), { back: K.toHome });
+  async function open(id, game){
+    draw('room-wait', (GAME[game] || GAME.imposter).name, wait('Opening the room…'), { back: K.toHome });
     try { const r = await Api.room(id); if (here()) show(r); } catch (e) { toast(e.message); K.toHome(); }
   }
   document.addEventListener('visibilitychange', () => { clearTimeout(timer); if (!document.hidden) refresh(); });
 
-  window.fbImposter = { start: () => { number = 0; pagePick(null); }, open, invite: pageInvite, refresh, here, stop(){ clearTimeout(timer); room = null; } };
+  window.fbImposter = { start: (game) => { number = 0; kind = game || 'imposter'; pagePick(null); }, open, invite: pageInvite, refresh, here, stop(){ clearTimeout(timer); room = null; },
+    room: { act, people, wire, foot, hostName, hold, n, name } };      // for mafia.js
 })();

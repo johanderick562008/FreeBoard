@@ -108,6 +108,7 @@ students open FreeBoard and see the answer instantly.
 
 - **Games with friends** (the round button above JD on Live, You > Games, or ⋮ on a friend): Tic Tac Toe, Hand Cricket (0 to 10) and Rock Paper Scissors, live between two phones, with rematches and a score per friend. Hand Cricket follows the [original Python game](https://github.com/johanderick562008/Hand-Cricket-): toss, a trial ball each innings, and JD-bot's bowling. In Tic Tac Toe, JD-bot has three levels (Easy, Medium, Hard), also from the original Python game. JD-bot plays on the phone without using the server. Every move is animated, and phones set to reduce motion stay still. Each person chooses who can challenge them (everyone connected, close friends, nobody) and gets no challenge notifications during class. The server checks every move and keeps secret picks secret. The admin can pause games and set how many a student can play a day
 - **Imposter** (You > Games): for 3 to 14 friends in the same place. The host makes a room from friends or a group, and every phone gets its own secret card: the word, or "you're the imposter". The rest is played in real life. The server never sends anyone another player's card before the host shows who it was. Words: `backend/app/imposter_words.py`
+- **Mafia** (You > Games): for 6 to 14 friends in the same place, and a narrator who doesn't play. It uses Imposter's rooms. FreeBoard gives out the characters (a fair number of Mafia, a Detective, a Doctor, Villagers, and if the host wants a Godfather, Vigilante, Jester or Serial killer) and has the rules and the narrator's lines. Nights and votes happen in real life. The server sends each player only their own character, Mafia also their team, and the narrator everyone's
 - **Report a problem** (You page): pick what it's about and describe it. The report carries the phone type, page, app version and last error code. The developer's reply shows in the same place, with a notification.
 - **Announcements:** news from the developer at the top of Live until you close it.
 - **Error alerts:** the admin (and nobody else) gets a notification and an email when FreeBoard crashes, a problem is reported, the timer stops or a free limit is close (`app/admin_alerts.py`).
@@ -175,7 +176,8 @@ FreeBoard/
 │   │   ├── copy-timetable.js
 │   │   ├── spotlight.js        # new-feature pointers
 │   │   ├── games.js            # Games with friends, and JD-bot
-│   │   ├── imposter.js         # Imposter rooms
+│   │   ├── imposter.js         # Imposter, and the rooms for both group games
+│   │   ├── mafia.js            # Mafia
 │   │   ├── sync.js             # checks for changes every 15 seconds
 │   │   ├── live.js             # live updates with Ably, beside sync.js
 │   │   └── whatsnew.js         # ⓘ guide and "What's new"
@@ -526,9 +528,9 @@ GET    /games/{id}
 POST   /games/{id}/accept | /decline | /cancel | /leave
 POST   /games/{id}/move                                  # {move, v}
 GET    /imposter/{id}                                    # the room, and only my own card
-POST   /imposter                                         # {friend_ids}
+POST   /imposter                                         # {friend_ids, game: imposter|mafia}
 POST   /imposter/{id}/join | /leave
-POST   /imposter/{id}/deal | /show | /invite | /remove | /close   # host only
+POST   /imposter/{id}/deal | /show | /invite | /remove | /narrator | /close   # host only
 PUT    /games/settings                                   # {who: all|close|nobody, quiet}
 ```
 

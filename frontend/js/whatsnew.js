@@ -6,7 +6,7 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-games';
+  const UPDATES_VERSION = '2027-01-mafia';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
@@ -18,6 +18,7 @@
         ['Where', 'Tap the round game button above JD on <b>Live</b>, or open <b>You → Games</b>. You can also tap <b>⋮</b> on a friend in People and choose <b>Challenge</b>.'],
         ['The games', 'Tic Tac Toe, Hand Cricket (0 to 10) and Rock Paper Scissors. Secret picks stay hidden until you’ve both picked.'],
         ['Imposter', 'For 3 to 14 friends in the same place. Make a room, and each phone gets its own secret card. One of you doesn’t know the word.'],
+        ['Mafia', 'For 6 to 14 friends in the same place, and a narrator. Each phone shows its own secret character, and the rules are in the app.'],
         ['Nobody free?', '<b>JD-bot</b> is at the top of every game with a friend. In Tic Tac Toe, choose Easy, Medium or Hard.'],
         ['You decide', 'Tap the settings icon in Games to choose who can challenge you, or turn challenges off. Only the two players see a game.'],
       ],
@@ -405,6 +406,7 @@
         '<b>Rock Paper Scissors:</b> best of 3 or best of 5. Ties don’t count.',
         'You can close a game and come back to it. If nobody plays for 24 hours it closes, and nobody loses. Leaving a game that has begun means your friend wins.',
         '<b>Imposter</b> is for a group in the same place. Pick friends or one of your groups. When they’ve joined, tap <b>Give cards</b>. Everyone holds their own card to see the secret word, except the imposter. Say one word each, talk, vote out loud, then the host taps <b>Show who it was</b>.',
+        '<b>Mafia</b> needs 6 to 14 players and a narrator, who doesn’t play. When they’ve joined, tap <b>Choose characters</b>, then give them out. Everyone holds their own card to see who they are. The narrator’s phone shows what to say each night. You vote out loud. When it’s over, the host taps <b>Show everyone’s characters</b>.',
         'Don’t want challenges or invites? Tap the settings icon in Games.',
       ],
     },

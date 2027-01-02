@@ -1,4 +1,4 @@
-"""Imposter (Jan 2027): a room that deals secret cards. The game itself is played in real life.
+"""Imposter and Mafia (Jan 2027): a room that deals secret cards. The game itself is played in real life.
 
 The host makes a room, friends join, and every time the host deals, each player's phone gets one card: the secret
 word, or "you're the imposter". Nobody types clues or votes here. When the group has decided, the host shows everyone
@@ -10,20 +10,24 @@ who it was, and deals the next word.
   * You can be in one room at a time. If the host leaves, the next player becomes the host.
   * A room nobody uses for 2 hours closes, and is deleted after a day.
 
-Tables are created on first use: imposter_rooms, imposter_members. Words: imposter_words.py.
+Mafia uses the same rooms. A room that is for Mafia also has a row in mafia_rooms: who the narrator is, and the
+characters of this game. Each player gets their own character (Mafia also see their team), and only the narrator gets
+everyone's. The narrator is fixed when the characters are given: whoever takes over later doesn't see a running game.
+
+Tables are created on first use: imposter_rooms, imposter_members, mafia_rooms. Words: imposter_words.py. Characters: mafia.py.
 """
 import json
 import random
 import secrets
 from datetime import timedelta
-from typing import List
+from typing import List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .. import live
+from .. import live, mafia
 from ..guard import hit, limit
 from ..imposter_words import ALL
 from ..models import User
@@ -42,6 +46,7 @@ _TABLES = [
     """CREATE TABLE IF NOT EXISTS imposter_members (
          room_id BIGINT NOT NULL, user_id BIGINT NOT NULL, state VARCHAR(8) NOT NULL, at DATETIME NOT NULL,
          PRIMARY KEY (room_id, user_id), KEY ix_imposter_members_user (user_id, state))""",
+    "CREATE TABLE IF NOT EXISTS mafia_rooms (room_id BIGINT PRIMARY KEY, narrator BIGINT NOT NULL, game TEXT NULL, setup TEXT NULL)",
 ]
 _ready = False
 
@@ -66,6 +71,19 @@ def usual(players: int) -> int:
 
 
 # ------------------------------------------------------------------ reading
+def _mafia(db: Session, room_id: int):
+    """(narrator for the next game, this game, the host's last choices), or None when the room is for Imposter."""
+    try:
+        m = db.execute(text("SELECT narrator, game, setup FROM mafia_rooms WHERE room_id = :i"), {"i": room_id}).first()
+    except Exception:                       # nobody has opened a room since Mafia was added
+        return None
+    return (m.narrator, json.loads(m.game or "null"), json.loads(m.setup or "null")) if m else None
+
+
+def _space(maf) -> int:
+    return mafia.MAX + 1 if maf else MAX
+
+
 def _room(db: Session, room_id: int, me: int, lock: bool = False, state: tuple = ("in",)):
     """(room, {user_id: state}). With lock, other changes to this room wait until this one is saved."""
     if lock:
@@ -82,9 +100,12 @@ def _room(db: Session, room_id: int, me: int, lock: bool = False, state: tuple =
 
 def _view(db: Session, r, people: dict, me: int) -> dict:
     shown = [u for u, s in people.items() if s in ("in", "invited")]
+    maf = _mafia(db, r.id)
+    if maf:
+        return _mafia_view(db, r, people, me, shown, maf)
     who = g._people(db, me, shown + json.loads(r.imposters or "[]") + ([r.starter] if r.starter else []))
     inside = sum(s == "in" for s in people.values())
-    out = {"id": r.id, "v": r.v, "phase": r.phase, "round": r.round, "host": r.host, "mine": r.host == me, "hint": bool(r.hint),
+    out = {"id": r.id, "game": "imposter", "v": r.v, "phase": r.phase, "round": r.round, "host": r.host, "mine": r.host == me, "hint": bool(r.hint),
            "members": [{**who[u], "state": people[u]} for u in shown if u in who], "inside": inside, "most": most(inside), "usual": usual(inside)}
     if r.phase in ("play", "shown"):
         players, bad = json.loads(r.players), json.loads(r.imposters)
@@ -96,14 +117,36 @@ def _view(db: Session, r, people: dict, me: int) -> dict:
     return out
 
 
+def _mafia_view(db: Session, r, people: dict, me: int, shown: list, maf: tuple) -> dict:
+    narrator, now, setup = maf
+    roles = {int(u): c for u, c in now["roles"].items()} if now and r.phase in ("play", "shown") else {}
+    who = g._people(db, me, shown + list(roles) + ([now["narrator"]] if roles else []))
+    inside = [u for u, s in people.items() if s == "in"]
+    out = {"id": r.id, "game": "mafia", "v": r.v, "phase": r.phase, "round": r.round, "host": r.host, "mine": r.host == me,
+           "members": [{**who[u], "state": people[u]} for u in shown if u in who], "inside": len(inside), "narrator": narrator, "setup": setup}
+    if not roles:
+        return out
+    everyone = [{"user": who[u], "role": c} for u, c in roles.items() if u in who]
+    out.update(players=len(roles), mafia=sum(c in mafia.BAD for c in roles.values()), extras=[e for e in mafia.EXTRAS if e in roles.values()],
+               teller=who.get(now["narrator"]), teller_here=now["narrator"] in inside, secret=None)
+    if me == now["narrator"]:
+        out["secret"] = {"role": "narrator", "everyone": everyone}
+    elif me in roles:
+        out["secret"] = {"role": roles[me], "team": [x for x in everyone if x["role"] in mafia.BAD and x["user"]["id"] != me] if roles[me] in mafia.BAD else None}
+    if r.phase == "shown":
+        out["answer"] = everyone
+    return out
+
+
 def brief(db: Session, me: int) -> dict:
     """For the Games page: the room I'm in, and invites. Raises when the tables aren't there yet."""
     now = g._now()
-    rows = db.execute(text("""SELECT r.id, r.host, r.phase, r.round, r.v, m.state, m.at FROM imposter_members m JOIN imposter_rooms r ON r.id = m.room_id
+    rows = db.execute(text("""SELECT r.id, r.host, r.phase, r.round, r.v, m.state, m.at, f.room_id AS maf FROM imposter_members m JOIN imposter_rooms r ON r.id = m.room_id
+                              LEFT JOIN mafia_rooms f ON f.room_id = r.id
                               WHERE m.user_id = :u AND m.state IN ('in', 'invited') AND r.phase <> 'closed' AND r.updated_at > :t ORDER BY m.at DESC"""),
                       {"u": me, "t": now - IDLE}).fetchall()
     who = g._people(db, me, [r.host for r in rows])
-    one = lambda r: {"id": r.id, "host": who.get(r.host), "mine": r.host == me, "phase": r.phase, "round": r.round}  # noqa: E731
+    one = lambda r: {"id": r.id, "game": "mafia" if r.maf else "imposter", "host": who.get(r.host), "mine": r.host == me, "phase": r.phase, "round": r.round}  # noqa: E731
     return {"room": next((one(r) for r in rows if r.state == "in"), None),
             "room_invites": [one(r) for r in rows if r.state == "invited" and r.at + INVITE > now and r.host in who]}
 
@@ -116,12 +159,18 @@ def fingerprint(db: Session, me: int) -> list:
 
 # ------------------------------------------------------------------ changing
 class InviteIn(BaseModel):
-    friend_ids: List[int] = Field(min_length=1, max_length=MAX - 1)
+    friend_ids: List[int] = Field(min_length=1, max_length=mafia.MAX)
+
+
+class RoomIn(InviteIn):
+    game: Literal["imposter", "mafia"] = "imposter"
 
 
 class DealIn(BaseModel):
     imposters: int = Field(0, ge=0, le=3)          # 0 = the usual number for this many players
     hint: bool = True
+    mafia: int = Field(0, ge=0, le=6)              # Mafia rooms: how many, 0 = the usual number
+    extras: List[Literal["godfather", "vigilante", "jester", "serial"]] = Field([], max_length=4)
 
 
 class PersonIn(BaseModel):
@@ -136,12 +185,12 @@ def _tell(people: dict, me: int) -> None:
     live.signal({u for u, s in people.items() if s in ("in", "invited")} - {me}, name="game")
 
 
-def _invite(db: Session, room_id: int, people: dict, host: int, ids) -> list:
+def _invite(db: Session, room_id: int, people: dict, host: int, ids, space: int = MAX) -> list:
     ids = set(ids) - {host}
     ids = (ids & g._linked(db, host)) - g._closed_to(db, host, ids)
     new = [u for u in ids if people.get(u) not in ("in", "invited")]
-    if sum(s in ("in", "invited") for s in people.values()) + len(new) > MAX:
-        raise HTTPException(409, f"A room has space for {MAX} players, with you.")
+    if sum(s in ("in", "invited") for s in people.values()) + len(new) > space:
+        raise HTTPException(409, f"A room has space for {space} people, with you.")
     for u in new:
         db.execute(text("""INSERT INTO imposter_members (room_id, user_id, state, at) VALUES (:r, :u, 'invited', :t)
                            ON DUPLICATE KEY UPDATE state = 'invited', at = :t"""), {"r": room_id, "u": u, "t": g._now()})
@@ -149,12 +198,12 @@ def _invite(db: Session, room_id: int, people: dict, host: int, ids) -> list:
     return new
 
 
-def _notify(db: Session, host: int, ids) -> None:
+def _notify(db: Session, host: int, ids, name: str = "Imposter") -> None:
     for u in ids:
         try:
             hit(db, f"push_game:{host}:{u}", 3, 3600)                        # shared with challenges: 3 an hour from one person
             if not (g._settings(db, u)["quiet"] and g._in_class(db, u)):
-                g._push(db, u, f"{g._name(db, u, host)} invited you to Imposter", "Your friends are playing it together on FreeBoard. The room is in Games.", f"room-{host}")
+                g._push(db, u, f"{g._name(db, u, host)} invited you to {name}", "Your friends are playing it together on FreeBoard. The room is in Games.", f"room-{host}")
         except HTTPException:
             pass
 
@@ -171,8 +220,19 @@ def _leave(db: Session, room_id: int, me: int, state: str = "left") -> dict:
         following = next((u for u, s in people.items() if s == "in"), None)
         db.execute(text("UPDATE imposter_rooms SET host = :h, phase = :p WHERE id = :i"),
                    {"h": following or me, "p": r.phase if following else "closed", "i": room_id})
+        r_host = following or me
+    else:
+        r_host = r.host
+    _new_narrator(db, room_id, me, r_host)
     _touch(db, room_id)
     return people
+
+
+def _new_narrator(db: Session, room_id: int, gone: int, host: int) -> None:
+    """Mafia: when the narrator goes, the host is next. Only for the next game."""
+    maf = _mafia(db, room_id)
+    if maf and maf[0] == gone:
+        db.execute(text("UPDATE mafia_rooms SET narrator = :h WHERE room_id = :i"), {"h": host, "i": room_id})
 
 
 def _leave_others(db: Session, me: int, keep: int = 0) -> None:
@@ -191,6 +251,7 @@ def _tidy(db: Session) -> None:
         old = [r[0] for r in db.execute(text("SELECT id FROM imposter_rooms WHERE updated_at < :t LIMIT 50"), {"t": g._now() - KEEP})]
         for i in old:
             db.execute(text("DELETE FROM imposter_members WHERE room_id = :i"), {"i": i})
+            db.execute(text("DELETE FROM mafia_rooms WHERE room_id = :i"), {"i": i})
             db.execute(text("DELETE FROM imposter_rooms WHERE id = :i"), {"i": i})
         db.commit()
     except Exception:
@@ -198,18 +259,21 @@ def _tidy(db: Session) -> None:
 
 
 @router.post("", dependencies=[Depends(limit("imposter_room", 6, 600))])
-def create(body: InviteIn, me: User = Depends(get_current_user), db: Session = Depends(_db)):
+def create(body: RoomIn, me: User = Depends(get_current_user), db: Session = Depends(_db)):
     uid, now = me.id, g._now()
     _leave_others(db, uid)
     rid = db.execute(text("INSERT INTO imposter_rooms (host, used, created_at, updated_at) VALUES (:u, '[]', :t, :t)"), {"u": uid, "t": now}).lastrowid
     db.execute(text("INSERT INTO imposter_members (room_id, user_id, state, at) VALUES (:r, :u, 'in', :t)"), {"r": rid, "u": uid, "t": now - timedelta(seconds=1)})
+    maf = body.game == "mafia"
+    if maf:
+        db.execute(text("INSERT INTO mafia_rooms (room_id, narrator) VALUES (:r, :u)"), {"r": rid, "u": uid})
     people = {uid: "in"}
-    new = _invite(db, rid, people, uid, body.friend_ids)
+    new = _invite(db, rid, people, uid, body.friend_ids, _space(maf))
     if not new:
         raise HTTPException(409, "None of these friends can be invited right now.")      # nothing is saved
     db.commit()
     _tell(people, uid)
-    _notify(db, uid, new)
+    _notify(db, uid, new, "Mafia" if maf else "Imposter")
     _tidy(db)
     return _view(db, *_room(db, rid, uid), uid)
 
@@ -255,13 +319,14 @@ def _mine(db: Session, room_id: int, uid: int):
 def invite(room_id: int, body: InviteIn, me: User = Depends(get_current_user), db: Session = Depends(_db)):
     uid = me.id
     _, people = _mine(db, room_id, uid)
-    new = _invite(db, room_id, people, uid, body.friend_ids)
+    maf = _mafia(db, room_id)
+    new = _invite(db, room_id, people, uid, body.friend_ids, _space(maf))
     if new:
         _touch(db, room_id)
     db.commit()
     if new:
         _tell(people, uid)
-        _notify(db, uid, new)
+        _notify(db, uid, new, "Mafia" if maf else "Imposter")
     return _view(db, *_room(db, room_id, uid), uid)
 
 
@@ -271,6 +336,7 @@ def remove(room_id: int, body: PersonIn, me: User = Depends(get_current_user), d
     _, people = _mine(db, room_id, uid)
     if body.user_id != uid and people.get(body.user_id) in ("in", "invited"):
         db.execute(text("UPDATE imposter_members SET state = 'removed' WHERE room_id = :r AND user_id = :u"), {"r": room_id, "u": body.user_id})
+        _new_narrator(db, room_id, body.user_id, uid)
         _touch(db, room_id)
         db.commit()
         _tell(people, uid)
@@ -283,6 +349,9 @@ def deal(room_id: int, body: DealIn, me: User = Depends(get_current_user), db: S
     uid = me.id
     r, people = _mine(db, room_id, uid)
     players = [u for u, s in people.items() if s == "in"]
+    maf = _mafia(db, room_id)
+    if maf:
+        return _give(db, room_id, uid, people, players, maf[0], body)
     if len(players) < MIN:
         raise HTTPException(409, f"You need at least {MIN} players in the room.")
     used = json.loads(r.used or "[]")
@@ -296,6 +365,37 @@ def deal(room_id: int, body: DealIn, me: User = Depends(get_current_user), db: S
                        starter = :s, used = :u WHERE id = :i"""),
                {"w": ALL[pick][0], "c": ALL[pick][1], "h": int(body.hint), "p": json.dumps(players), "b": json.dumps(bad), "s": rnd.choice(players),
                 "u": json.dumps(used + [pick]), "i": room_id})
+    _touch(db, room_id)
+    db.commit()
+    _tell(people, uid)
+    return _view(db, *_room(db, room_id, uid), uid)
+
+
+def _give(db: Session, room_id: int, uid: int, people: dict, players: list, narrator: int, body: DealIn) -> dict:
+    """Mafia: a character for everyone who is in, except the narrator."""
+    if narrator not in players:
+        narrator = uid
+    players = [u for u in players if u != narrator]
+    if not mafia.MIN <= len(players) <= mafia.MAX:
+        raise HTTPException(409, f"Mafia needs {mafia.MIN} to {mafia.MAX} players and a narrator.")
+    game = {"narrator": narrator, "roles": mafia.give(players, body.mafia, body.extras)}
+    db.execute(text("UPDATE mafia_rooms SET narrator = :n, game = :g, setup = :s WHERE room_id = :i"),
+               {"n": narrator, "g": json.dumps(game), "s": json.dumps({"mafia": body.mafia, "extras": body.extras}), "i": room_id})
+    db.execute(text("UPDATE imposter_rooms SET phase = 'play', round = round + 1 WHERE id = :i"), {"i": room_id})
+    _touch(db, room_id)
+    db.commit()
+    _tell(people, uid)
+    return _view(db, *_room(db, room_id, uid), uid)
+
+
+@router.post("/{room_id}/narrator")
+def narrator(room_id: int, body: PersonIn, me: User = Depends(get_current_user), db: Session = Depends(_db)):
+    """Mafia: who runs the next game."""
+    uid = me.id
+    _, people = _mine(db, room_id, uid)
+    if people.get(body.user_id) != "in" or not _mafia(db, room_id):
+        raise HTTPException(409, "The narrator has to be in the room.")
+    db.execute(text("UPDATE mafia_rooms SET narrator = :u WHERE room_id = :i"), {"u": body.user_id, "i": room_id})
     _touch(db, room_id)
     db.commit()
     _tell(people, uid)

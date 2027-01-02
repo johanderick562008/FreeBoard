@@ -7,7 +7,7 @@
 (function(){
   const onXmas = () => document.documentElement.getAttribute('data-theme') === 'christmas';
   const FEATURES = [
-    { id: 'games-live-2027-01', target: '#gmFab', title: 'Free period?', text: 'Tap here to play. Challenge a friend to Tic Tac Toe or Hand Cricket, or play Imposter with your group.' },
+    { id: 'games-live-2027-01', target: '#gmFab', title: 'Free period?', text: 'Tap here to play. Challenge a friend to Tic Tac Toe or Hand Cricket, or play Imposter or Mafia with your group.' },
     { id: 'report-2027-01', target: '[data-go=report]', title: 'Something not working?', text: 'Report it here. The reply shows in the same place.' },
     { id: 'people-known-2027-01', target: '#sgRow .sg-h', title: 'People you may know', text: 'Students who share friends with you. Add them, or tap ✕ to remove one.' },
     { id: 'mutual-2027-01', target: '#mfDetail .mf', title: 'Mutual friends', text: 'People on your board who are on theirs too. Tap to see who.' },
