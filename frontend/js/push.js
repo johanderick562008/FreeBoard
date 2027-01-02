@@ -9,7 +9,7 @@
   const touchOnly = () => { try { return matchMedia('(pointer: coarse)').matches && matchMedia('(hover: none)').matches; } catch (_) { return false; } };
   const phone = iOS || /Android/.test(ua) || (/Linux/.test(ua) && navigator.maxTouchPoints > 1 && touchOnly());
   const here = phone ? 'phone' : 'computer';
-  const app = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  const app = (() => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true; } catch (_) { return false; } })();
   // Android shows notifications under FreeBoard's own name and icon only when it's installed. From a browser tab they come as
   // Chrome's, and Chrome may call them spam. So a browser only offers to install, and only the installed app asks to allow
   // notifications. Firefox on a computer can't install sites, so there it's the browser as before.
@@ -163,8 +163,13 @@
   // (backend devices.py). It must never get in the way: a problem is ignored, and it tries again next time.
   const DEV = 'freeboard-device', TOLD = 'freeboard-device-told';
   const browser = /SamsungBrowser/.test(ua) ? 'samsung' : /Edg(e|A|iOS)?\//.test(ua) ? 'edge' : /OPR\/|OPT\//.test(ua) ? 'opera' : /Firefox\/|FxiOS/.test(ua) ? 'firefox' : /Chrome\/|CriOS/.test(ua) ? 'chrome' : /Safari\//.test(ua) ? 'safari' : 'other';
-  let telling = Promise.resolve();
-  const tellDevice = (answer) => { telling = telling.then(() => tell(typeof answer === 'string' ? answer : null)).catch(() => {}); return telling; };
+  let telling = Promise.resolve(), retry = 0, retries = 0;
+  const tellDevice = (answer) => {
+    clearTimeout(retry);
+    telling = telling.then(() => tell(typeof answer === 'string' ? answer : null)).then(() => { retries = 0; })
+      .catch(() => { if (retries < 4) retry = setTimeout(tellDevice, [20, 60, 300, 900][retries++] * 1000); });      // the server may be updating
+    return telling;
+  };
   async function tell(asked_){
     if (myId() === null) return;
     let id = localStorage.getItem(DEV);
@@ -261,7 +266,10 @@
     if (myId() === null) return void (tries < 120 && setTimeout(ready, 500, tries + 1));
     if (fromTap) show();
     if (isOn() && !wants().includes(myId())) want(myId(), true);              // switched on before this was remembered
-    repair().catch(() => {}).then(draw).then(() => setTimeout(tellDevice, 4000));
+    setTimeout(tellDevice, 1500);
+    repair().catch(() => {}).then(draw).then(tellDevice);
+    // an app that stays open for days: again each time they come back to it (it sends nothing if nothing changed)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tellDevice, 1500); });
     draw();
     askSoon();
   })(0);
