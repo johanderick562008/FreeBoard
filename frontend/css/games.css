@@ -31,7 +31,9 @@
 .gm-vs>div>span:first-child{padding:3px;border-radius:50%;border:2px solid transparent;display:inline-flex}.gm-vs .on>span:first-child{border-color:var(--free)}
 .gm-vs b{font:700 27px/1.15 var(--font-display);font-variant-numeric:tabular-nums}.gm-vs small{font-size:12px;color:var(--mint);font-weight:500}
 .gm-vs.big{align-items:start;margin-top:16px}.gm-vs.big>div:nth-child(2){align-self:center}
-.gm-say{text-align:center;margin:15px 0 13px}.gm-say b{font:600 17px var(--font-display);display:block;overflow-wrap:anywhere}.gm-say small{display:block;color:var(--mint);font-size:13px;margin-top:4px;min-height:18px}
+.gm-say{text-align:center;margin:15px 0 13px}.gm-say b{font:600 17px var(--font-display);display:block;overflow-wrap:anywhere}.gm-say small{display:block;color:var(--mint);font-size:13px;margin-top:4px;line-height:18px;min-height:18px}
+/* one line each, so the board and the buttons never move */
+.gm-say:has(+.gm-t,+.gm-r,+.gm-n)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gm-say b{line-height:24px}
 .gm-mk svg,.gm-t svg{fill:none;stroke-width:3.4;stroke-linecap:round}.gm-mk svg{width:30px;height:30px;display:block;stroke:var(--free);margin:3px}.gm-big .gm-mk svg{margin:0 auto;width:54px;height:54px;stroke-width:2}.gm .x{stroke:var(--free)}.gm .o{stroke:#7aa7ff}
 .gm-t{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,330px,46vh);margin:4px auto 0}.gm-t>button{position:relative;aspect-ratio:1;background:none;border:0;border-radius:18px;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.gm-t>button:disabled{cursor:default}
 .gm-t>button::before{content:"";position:absolute;inset:9%;border-radius:16px;background:currentColor;opacity:0;transition:opacity .15s}.gm-t>button{color:var(--free)}.gm-t>button.O{color:#7aa7ff}.gm-t>button:not(:disabled):active::before{opacity:.18}.gm-t>.last::before{opacity:.13}.gm-t>.win::before{opacity:.16}
@@ -75,7 +77,6 @@
 .gm .x.go path{animation-duration:.19s}.gm .x.go path+path{animation-delay:calc(var(--d) + .2s)}.gm .o.go path{animation-duration:.46s;animation-timing-function:ease-in-out}
 .gm-st.go path{animation-duration:.45s;animation-delay:calc(var(--d) + .55s)}
 .gm-t .dim svg{opacity:.28;transition:none;animation:gmDim .3s .6s backwards}.gm-t:has(.gm-st.go) .win svg{animation:gmHop .4s 1s}
-.gm-t.drawn{animation:gmNo .45s .5s}
 .gm-vs .on>span:first-child{animation:gmRing 1.6s ease-out infinite}
 .gm-dots i{animation:gmDot 1s ease-in-out infinite}.gm-dots i:nth-child(2){animation-delay:.15s}.gm-dots i:nth-child(3){animation-delay:.3s}
 .gm-ic.go.i-t path{animation-duration:.25s}.gm-ic.go.i-t path:nth-child(2){animation-delay:calc(var(--d) + .12s)}.gm-ic.go.i-t path:nth-child(3){animation-delay:calc(var(--d) + .24s)}.gm-ic.go.i-t path:nth-child(4){animation-delay:calc(var(--d) + .36s)}

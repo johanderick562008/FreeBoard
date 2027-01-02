@@ -257,7 +257,7 @@
     return `<div class="gm-vs"><div class="${turn === 'me' ? 'on' : ''}"><span>${av(me, 48)}</span>You</div><div><b>${score}</b><small>${sub}</small></div><div class="${turn === 'them' ? 'on' : ''}"><span>${av(g.opp, 48)}</span><em>${esc(g.opp.display_name)}</em></div></div>`;
   }
   // `a`: the words wait until the animation has shown it
-  const say = (big, small, a) => `<div class="gm-say${a ? ' go' : ''}"${a || ''} role="status"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</div>`;
+  const say = (big, small, a) => `<div class="gm-say${a ? ' go' : ''}"${a || ''} role="status"><b>${big}</b><small>${small || ''}</small></div>`;
   // The board: four lines drawn by hand, and the line through three in a row
   const BOARD = ['M101 8C99 90 103 190 100 292', 'M201 8C198 100 203 195 199 292', 'M8 101C90 98 190 103 292 100', 'M8 201C100 198 195 203 292 199'];
   function strike(l, m, a){
@@ -271,7 +271,7 @@
       const grid = at('grid', 900, true);
       return vs(g, `<i class="gm-mk">${mark(t.mark)}</i>`, g.level ? `You are ${t.mark}. ${LEVEL[g.level]}` : `You are ${t.mark}`, done ? '' : t.my_turn ? 'me' : 'them')
         + say(done ? (g.result === 'won' ? 'Three in a row!' : g.result === 'lost' ? `${n} got three in a row` : 'It’s a draw') : t.my_turn ? 'Your turn' : g.bot ? `${n} is thinking${DOTS}` : `${n}’s turn${DOTS}`, done ? '' : t.my_turn && t.last !== null ? `${n}’s last move is lit up` : t.my_turn ? 'Tap any box' : '')
-        + `<div class="gm-t${done && !won ? ' drawn' : ''}"><svg class="gm-gr${grid && ' go'}"${grid} viewBox="0 0 300 300" aria-hidden="true">${BOARD.map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>${c}${won ? strike(won, t.board[won[0]], ln) : ''}</div>`;
+        + `<div class="gm-t"><svg class="gm-gr${grid && ' go'}"${grid} viewBox="0 0 300 300" aria-hidden="true">${BOARD.map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>${c}${won ? strike(won, t.board[won[0]], ln) : ''}</div>`;
     },
     r(g, n){
       const r = g.game, k = r.rounds.length, last = r.rounds[k - 1], mid = r.picked !== null, a = last && at('r' + k, 2000), go = !mid && a;
