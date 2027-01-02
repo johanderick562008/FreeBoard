@@ -415,7 +415,7 @@
       text: 'Short games with the friends on FreeBoard, or against JD-bot.',
       steps: [
         'Open <b>You → Games</b>, pick a game, then tap <b>Challenge</b> next to a friend. They have 10 minutes to accept.',
-        '<b>Hand Cricket:</b> both pick 0 to 10 in secret. The same number means out, but 0 and 0 isn’t. Otherwise the batter’s number is added, and a batter who picks 0 gets the bowler’s number. Call the toss first: heads, tails, odd or even. Each innings starts with a trial ball that doesn’t count. Careful with JD-bot: it watches your last numbers, so don’t repeat them.',
+        '<b>Hand Cricket:</b> both pick 0 to 10 in secret. The same number means out, even 0 and 0. Otherwise the batter’s number is added, and a batter who picks 0 gets the bowler’s number. Call the toss first: heads, tails, odd or even. Each innings starts with a trial ball that doesn’t count. Careful with JD-bot: it watches your last numbers, so don’t repeat them.',
         '<b>Rock Paper Scissors:</b> best of 3 or best of 5. Ties don’t count.',
         'You can close a game and come back to it. If nobody plays for 24 hours it closes, and nobody loses. Leaving a game that has begun means your friend wins.',
         '<b>Imposter</b> is for a group in the same place. Pick friends or one of your groups. When they’ve joined, tap <b>Give cards</b>. Everyone holds their own card to see the secret word, except the imposter. Say one word each, talk, vote out loud, then the host taps <b>Show who it was</b>.',

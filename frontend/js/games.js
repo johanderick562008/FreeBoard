@@ -294,8 +294,8 @@
   };
   // ---- Hand Cricket: Johan's rules, from his own Python game
   const CALL = { H: 'Heads', T: 'Tails', O: 'Odd', E: 'Even' };
-  const isOut = ([x, y]) => x === y && x !== 0;                     // 0 and 0 is no run, and not out
-  const RULES = '<p class="gm-wait">Both pick 0 to 10 in secret. Same number: out, but 0 and 0 isn’t. Otherwise the batter’s number is added. A batter who picks 0 gets the bowler’s number. The first ball of each innings is a trial and doesn’t count.</p>';
+  const isOut = ([x, y]) => x === y;                     // 0 and 0 too. The same as is_out in game_rules.py
+  const RULES = '<p class="gm-wait">Both pick 0 to 10 in secret. Same number: out, even 0 and 0. Otherwise the batter’s number is added. A batter who picks 0 gets the bowler’s number. The first ball of each innings is a trial and doesn’t count.</p>';
   const pad = (c, off) => `<div class="gm-n">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0].map(k => `<button type="button" data-m="${k}" ${off ? 'disabled' : ''} class="${c.picked === k ? 'on' : ''}">${k}</button>`).join('')}</div>`;
   const two = (a, b, { cls = '', go = '', mid = '' } = {}) => `<div class="gm-two hc${cls}${go ? ' go' : ''}"${go || ''}><div>${a}</div>${mid}<div class="${b.includes('is picking') ? 'd' : ''}">${b}</div></div>`;
   const face = (v, label) => `<b${v === '?' || v === '✓' || v === DOTS ? ' class="q"' : ''}>${v}</b>${label}`;

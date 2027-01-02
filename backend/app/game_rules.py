@@ -9,7 +9,7 @@ A game's state is a small dict that is saved as JSON. `a` is the player who chal
 t  Tic Tac Toe           v = 0 to 8, the box
 r  Rock Paper Scissors   v = 0 rock, 1 paper, 2 scissors. First to win 2 (best of 3) or 3 (best of 5). Ties don't count
 h  Hand Cricket          first the toss: "H", "T", "O" or "E" (for odd or even, both then pick 0 to 10), and the winner plays
-                         "bat" or "bowl". Then v = 0 to 10. Same number = out, except 0 and 0. Otherwise the batter's number
+                         "bat" or "bowl". Then v = 0 to 10. Same number = out, 0 and 0 too. Otherwise the batter's number
                          is added, and a batter who picks 0 gets the bowler's number. Each innings starts with a trial ball
 """
 import secrets
@@ -128,8 +128,8 @@ def _cricket(s, who, v):
 
 
 def is_out(bat: int, bowl: int) -> bool:
-    """The same number is out, except 0 and 0: that's no run, and not out."""
-    return bat == bowl and bat != 0
+    """The same number is out, 0 and 0 too (Johan's change, 2 Jan 2027)."""
+    return bat == bowl
 
 
 def _toss(s, who, v):
