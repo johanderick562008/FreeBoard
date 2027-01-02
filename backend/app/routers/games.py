@@ -323,7 +323,7 @@ def challenge(body: ChallengeIn, me: User = Depends(get_current_user), db: Sessi
     try:
         hit(db, f"push_game:{uid}:{them}", 3, 3600)                              # at most 3 notifications an hour from one person
         if not (_settings(db, them)["quiet"] and _in_class(db, them)):
-            _push(db, them, f"{_name(db, them, uid)} challenged you", f"{rules.KINDS[body.kind]}. Tap to play.", f"game-{uid}")
+            _push(db, them, f"{_name(db, them, uid)} challenged you", f"They want to play {rules.KINDS[body.kind]} with you on FreeBoard.", f"game-{uid}")
     except HTTPException:
         pass
     _tidy(db)
@@ -354,7 +354,7 @@ def accept(game_id: int, me: User = Depends(get_current_user), db: Session = Dep
         raise HTTPException(409, "You’re no longer connected, so this game can’t start.")
     view = _start(db, g, me.id)
     if g.created_at + timedelta(seconds=60) < _now():              # sooner than that, they're still looking at the screen
-        _push(db, g.a, f"{_name(db, g.a, me.id)} accepted", f"{rules.KINDS[g.kind]} has started. Tap to play.", f"game-{me.id}")
+        _push(db, g.a, f"{_name(db, g.a, me.id)} accepted your challenge", f"Your {rules.KINDS[g.kind]} game on FreeBoard has started.", f"game-{me.id}")
     return view
 
 

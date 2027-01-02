@@ -104,9 +104,9 @@ def push_off(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(
     return {"on": False}
 
 
-@router.post("/test", dependencies=[Depends(limit("push_test", 6, 600))])
+@router.post("/test", dependencies=[Depends(limit("push_test", 12, 600))])
 def push_test(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends(get_current_user)):
-    """"Send a test": one notification to this device only. `again`: the sign-up is lost, so the
+    """"Send a test": one notification to this device only. The app may send a second one by itself when the first doesn't arrive. `again`: the sign-up is lost, so the
     app should make a new one."""
     uid = me.id
     ensure(db)
@@ -114,8 +114,8 @@ def push_test(body: DeviceOut, db: Session = Depends(get_db), me: User = Depends
                      {"i": _id(body.endpoint), "u": uid}).first()
     if not row:
         return {"sent": False, "again": True}
-    code = web_push.send(row[1], row[2], row[3], {"type": "test", "tag": "test", "title": "Notifications are working",
-                                                  "body": "You’ll hear about new requests like this."})
+    code = web_push.send(row[1], row[2], row[3], {"type": "test", "tag": "test", "title": "FreeBoard test notification",
+                                                  "body": "You asked for this test from the bell in FreeBoard."})
     if code in (400, 401, 403, 404, 410):          # gone, or made with an old key
         bury(db, [row[0]])
         return {"sent": False, "again": True}
@@ -170,6 +170,8 @@ def deliver(db: Session, messages, always: bool = False) -> int:
     return sum(1 for c in codes if c in (200, 201, 202))
 
 
+# Chrome on Android reads the title and body of every website notification on the phone, and hides the ones that sound like
+# spam behind a "Possible spam" warning. So say who, what and FreeBoard, and no vague lines or "Tap to ...". (Jan 2027)
 def notify_request(db: Session, from_id: int, from_name: str, to_id: int) -> None:
     """Tells `to_id` that `from_name` sent a friend request. Never raises: the request itself is
     already saved, and a notification problem must not turn it into an error."""
@@ -181,8 +183,8 @@ def notify_request(db: Session, from_id: int, from_name: str, to_id: int) -> Non
             hit(db, f"push_req:{from_id}:{to_id}", 1, 3600)      # send, unsend, send again: one notification an hour
         except HTTPException:
             return
-        deliver(db, [(to_id, {"type": "request", "tag": f"request-{from_id}", "title": "New friend request",
-                              "body": f"{from_name} wants to add you to their board. Tap to accept or decline."})])
+        deliver(db, [(to_id, {"type": "request", "tag": f"request-{from_id}", "title": f"Friend request from {from_name}",
+                              "body": "They want to see your class timetable on FreeBoard. You can accept or decline."})])
     except Exception:
         db.rollback()
         log.exception("push failed")

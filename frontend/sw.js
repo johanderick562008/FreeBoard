@@ -65,13 +65,17 @@ self.addEventListener('fetch', (e) => {
 // Notifications (push.js switches them on; the backend's push.py and alerts.py send them)
 self.addEventListener('push', (e) => {
   let m = {}; try { m = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(m.title || 'FreeBoard', {
-    body: m.body || 'Open FreeBoard to see what’s new.',
-    icon: '/icons/logo-192.png',
-    tag: m.tag || 'request-' + (m.from || ''),            // the same thing again replaces the old one
-    renotify: true,
-    data: { type: m.type || 'request', url: m.url || '' },
-  }));
+  e.waitUntil((async () => {
+    await self.registration.showNotification(m.title || 'FreeBoard', {
+      body: m.body || 'Open FreeBoard to see what’s new.',
+      icon: '/icons/logo-192.png',
+      tag: m.tag || 'request-' + (m.from || ''),            // the same thing again replaces the old one
+      renotify: true,
+      data: { type: m.type || 'request', url: m.url || '' },
+    });
+    // "Send a test" in the bell window waits for this (push.js)
+    if (m.type === 'test') for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'fb-test-here' });
+  })());
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

@@ -154,7 +154,7 @@ def _notify(db: Session, host: int, ids) -> None:
         try:
             hit(db, f"push_game:{host}:{u}", 3, 3600)                        # shared with challenges: 3 an hour from one person
             if not (g._settings(db, u)["quiet"] and g._in_class(db, u)):
-                g._push(db, u, f"{g._name(db, u, host)} invited you to Imposter", "Tap to join the room.", f"room-{host}")
+                g._push(db, u, f"{g._name(db, u, host)} invited you to Imposter", "Your friends are playing it together on FreeBoard. The room is in Games.", f"room-{host}")
         except HTTPException:
             pass
 

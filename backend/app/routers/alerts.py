@@ -263,11 +263,11 @@ def free_now_messages(db: Session, now: datetime) -> list:
     for owner, people in found.items():
         people.sort(key=lambda p: p[0].lower())
         ends = {e for _, e in people}
-        until = f"Until {clock(people[0][1])}." if len(ends) == 1 else (
+        until = f"No class until {clock(people[0][1])}." if len(ends) == 1 else (
             ", ".join(f"{n} until {clock(e)}" for n, e in people[:4]) + ("." if len(people) <= 4 else f" and {len(people) - 4} more."))
         too = " You’re free too." if day.free_at(owner, minute) else ""
         out.append((owner, {"type": "free", "tag": "free-now",
-                            "title": f"{_names([n for n, _ in people])} {'is' if len(people) == 1 else 'are'} free now", "body": until + too}))
+                            "title": f"{_names([n for n, _ in people])} {'has' if len(people) == 1 else 'have'} a free period", "body": until + too}))
     return out
 
 

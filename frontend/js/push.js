@@ -69,9 +69,9 @@
   function draw(){
     const [s, text] = state(), sw = s === 'on' || s === 'off';
     row.dataset.s = s;
-    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small>${s === 'on' ? '<button type="button" class="fbp-test">Send a test</button>' : ''}</span>` +
+    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small>${s === 'on' ? `<button type="button" class="fbp-test"${busy ? ' disabled' : ''}>${res === 'wait' || res === 'fix' ? 'Sending…' : res ? 'Send again' : 'Send a test'}</button>` : ''}</span>` +
       (sw ? `<button type="button" class="fbp-sw" role="switch" aria-checked="${s === 'on'}" aria-labelledby="fbpT" aria-describedby="fbpS"${busy ? ' disabled' : ''}><i></i></button>`
-        : s === 'ios' ? '<button type="button" class="btn ghost fbp-how">Show me how</button>' : '');
+        : s === 'ios' ? '<button type="button" class="btn ghost fbp-how">Show me how</button>' : '') + `<div class="fbp-res" role="status">${s === 'on' ? result() : ''}</div>`;
   }
   // Must run straight from a tap, or the browser refuses to ask for permission.
   async function set(on){
@@ -82,30 +82,64 @@
         const p = Notification.requestPermission();
         draw();
         if (await p === 'granted') await connect();
-      } else { draw(); want(myId(), false); asked({ n: ASKS, at: Date.now() }); await disconnect(true); }
+      } else { res = ''; draw(); want(myId(), false); asked({ n: ASKS, at: Date.now() }); await disconnect(true); }
     } catch (err){
       console.error(err);
       showToast(err && err.name === 'AbortError' ? 'This browser has notifications switched off. Try Chrome.' : (err && err.message) || 'That didn’t work. Try again.');
     } finally { busy = false; draw(); }
     return isOn();
   }
-  // "Send a test": a real notification to this device, so nobody has to guess whether it works.
-  async function test(b){
-    busy = true; b.disabled = true; b.textContent = 'Sending…';
+  // "Send a test": a real notification to this device. The server only knows that it was sent, so the app looks here
+  // whether it arrived (sw.js says so, and it's in the list of notifications on screen). If not: a new sign-up, one more
+  // try, and then what to check on this device.
+  let res = '';                                            // '' | wait | fix | ok | hidden | lost
+  const sys = iOS ? 'ios' : phone ? 'android' : 'pc', who = app ? 'FreeBoard' : sys === 'ios' ? 'Safari' : 'your browser';
+  const SPAM = 'If Chrome says “Possible spam”, tap <b>Show notification</b>, then <b>Always allow</b>';          // it guesses from the words
+  const HELP = {
+    hidden: { android: [SPAM, `Open your phone’s Settings → Apps → ${who} → Notifications, and switch everything on`, 'Turn off Do Not Disturb', 'Swipe down from the top and look under “Silent”'],
+      ios: ['Open Settings → Notifications → FreeBoard, and switch everything on', 'Turn off Focus or Do Not Disturb'],
+      pc: [`Open your computer’s notification settings and allow ${who}`, 'Turn off Do Not Disturb or Focus'] },
+    lost: { android: ['On college Wi-Fi? Switch to mobile data and try again. Some Wi-Fi blocks notifications', 'Turn off Battery Saver and Data Saver', 'Open your phone’s Settings → Apps → Chrome (or the browser you use) → Battery, and choose Unrestricted'],
+      ios: ['On college Wi-Fi? Switch to mobile data and try again', 'Turn off Low Power Mode', 'Close FreeBoard fully and open it again'],
+      pc: ['On college Wi-Fi? Try another network. Some Wi-Fi blocks notifications', 'Close your browser fully and open it again'] },
+  };
+  const steps = (k) => `<ol>${HELP[k][sys].map(t => `<li>${t}</li>`).join('')}</ol>`;
+  const result = () => ({
+    wait: '<b>Sent. Waiting for it to arrive…</b>',
+    fix: '<b>Not here yet. Fixing the connection and trying again…</b>',
+    ok: `<b class="y">✓ It arrived. Notifications work on this ${here}</b>${sys === 'android' ? `<p>${SPAM}.</p>` : ''}<button type="button" class="fbp-see">I can’t see it</button>`,
+    hidden: `<b>It arrived, but your ${here} is hiding it</b>${steps('hidden')}`,
+    lost: `<b>It didn’t reach this ${here}</b>${steps('lost')}`,
+  }[res] || '');
+  let got = null;                                          // called when sw.js says a test arrived
+  if (can) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'fb-test-here' && got) got(); });
+  const shown = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); return reg && reg.getNotifications ? await reg.getNotifications({ tag: 'test' }) : []; } catch (_) { return []; } };
+  const arrives = (ms) => new Promise((yes) => {
+    const end = Date.now() + ms, done = (v) => { clearInterval(t); got = null; yes(v); };
+    const t = setInterval(async () => { if ((await shown()).length) done(true); else if (Date.now() > end) done(false); }, 500);
+    got = () => done(true);
+  });
+  const renew = async () => { const old = await mySub(); if (old) await old.unsubscribe(); await connect(); };
+  async function test(){
+    busy = true; res = 'wait'; draw();
+    const send = async () => { const sub = await mySub(); return sub ? Api.pushTest(sub.endpoint) : { sent: false, again: true }; };
     try {
-      const send = async () => { const sub = await mySub(); return sub ? Api.pushTest(sub.endpoint) : { sent: false, again: true }; };
-      let r = await send();
-      if (!r.sent && r.again){                              // the sign-up was lost: make a new one and try once more
-        const old = await mySub(); if (old) await old.unsubscribe();
-        await connect(); r = await send();
+      (await shown()).forEach(n => n.close());             // an older test on screen isn't this one
+      let here_ = arrives(9000), r = await send(), ok = r.sent && await here_;
+      if (!ok && (r.sent || r.again)){                      // lost on the way, or the sign-up was gone: a new one, once
+        res = 'fix'; draw();
+        await renew();
+        here_ = arrives(12000); r = await send(); ok = r.sent && await here_;
       }
-      showToast(r.sent ? `Sent. Nothing in a few seconds? Check notifications for ${app ? 'FreeBoard' : 'your browser'} in your ${here}’s settings` : 'The test couldn’t be delivered. Try again in a minute');
-    } catch (err){ showToast(err.message); }
-    finally { busy = false; draw(); }
+      res = ok ? 'ok' : r.sent ? 'lost' : '';
+      if (!r.sent) showToast('The test couldn’t be sent. Try again in a minute');
+    } catch (err){ res = ''; showToast(err.message); }
+    finally { got = null; busy = false; draw(); }
   }
   row.addEventListener('click', async (e) => {
     const t = e.target.closest('.fbp-test');
-    if (t){ if (!busy) test(t); return; }
+    if (t){ if (!busy) test(); return; }
+    if (e.target.closest('.fbp-see')){ res = 'hidden'; draw(); return; }
     if (e.target.closest('.fbp-how')){ window.fbOpenInstall && window.fbOpenInstall(); return; }
     if (!e.target.closest('.fbp-sw') || busy) return;
     const to = !isOn(), now = await set(to);
@@ -146,7 +180,7 @@
     const one = (t, s, w) => `<div class="na-n"><img src="/icons/logo-96.png" width="34" height="34" alt=""><span><b>${t}</b><small>${s}</small></span><time>${w}</time></div>`;
     bg.className = 'fbn-bg card na-bg';
     bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'naT'); bg.setAttribute('aria-describedby', 'naP');
-    bg.innerHTML = `<div class="fbn-sheet na" tabindex="-1"><div class="na-demo" aria-hidden="true">${one('Loki is free now', 'Free until 11:40 am', 'now')}${one('New friend request', 'Wanda wants to add you', '5 min')}</div>
+    bg.innerHTML = `<div class="fbn-sheet na" tabindex="-1"><div class="na-demo" aria-hidden="true">${one('Loki has a free period', 'No class until 11:40 am', 'now')}${one('Friend request from Wanda', 'On FreeBoard', '5 min')}</div>
       <h2 id="naT">Know when friends are free</h2><p id="naP">Get a notification when a friend’s free time starts, or when someone sends you a request.</p>
       <button type="button" class="fbn-btn na-yes">Allow notifications</button><button type="button" class="fbi-later na-no">Not now</button></div>`;
     const key = (e) => { if (e.key === 'Escape') shut(); };

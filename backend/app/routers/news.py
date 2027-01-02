@@ -182,7 +182,7 @@ def send_waiting(db: Session) -> int:
         for r in db.execute(text("SELECT id, user_id, reply, status FROM problem_reports WHERE push = 1")).fetchall():
             if _claim(db, "problem_reports", r.id) and r.reply:
                 push.ensure(db)
-                push.deliver(db, [(r.user_id, {"type": "report", "tag": f"report-{r.id}", "title": "Your problem is fixed" if r.status == "fixed" else "Reply to your report",
+                push.deliver(db, [(r.user_id, {"type": "report", "tag": f"report-{r.id}", "title": "FreeBoard: the problem you reported is fixed" if r.status == "fixed" else "FreeBoard: a reply to your report",
                                                "body": r.reply if len(r.reply) <= 140 else r.reply[:137].rstrip() + "…"})])
                 n += 1
         return n
