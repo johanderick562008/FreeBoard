@@ -36,5 +36,4 @@
 .fbp-res:empty{display:none}.fbp-res{flex:1 0 100%;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--paper-dim)}
 .fbp-res b{display:block;font-weight:600;color:var(--paper)}.fbp-res .y{color:var(--mint)}.fbp-res ol{margin:8px 0 0;padding-left:20px}.fbp-res li{margin-top:6px}
 .fbp-see{background:none;border:0;padding:8px 0 0;color:var(--paper-dim);font:500 13.5px var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.fbp-res p{margin:6px 0 0}.fbp-res :is(p,li) b{display:inline;font-size:inherit}
 .fbp-tab{margin-top:10px!important}

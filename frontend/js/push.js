@@ -99,9 +99,8 @@
   // try, and then what to check on this device.
   let res = '';                                            // '' | wait | fix | ok | hidden | lost
   const sys = iOS ? 'ios' : phone ? 'android' : 'pc', who = app ? 'FreeBoard' : sys === 'ios' ? 'Safari' : 'your browser';
-  const SPAM = 'If Chrome says “Possible spam”, tap <b>Show notification</b>, then <b>Always allow</b>';          // it guesses from the words
   const HELP = {
-    hidden: { android: [SPAM, `Open your phone’s Settings → Apps → ${who} → Notifications, and switch everything on`, 'Turn off Do Not Disturb', 'Swipe down from the top and look under “Silent”'],
+    hidden: { android: [`Open your phone’s Settings → Apps → ${who} → Notifications, and switch everything on`, 'Turn off Do Not Disturb', 'Swipe down from the top and look under “Silent”'],
       ios: ['Open Settings → Notifications → FreeBoard, and switch everything on', 'Turn off Focus or Do Not Disturb'],
       pc: [`Open your computer’s notification settings and allow ${who}`, 'Turn off Do Not Disturb or Focus'] },
     lost: { android: ['On college Wi-Fi? Switch to mobile data and try again. Some Wi-Fi blocks notifications', 'Turn off Battery Saver and Data Saver', 'Open your phone’s Settings → Apps → Chrome (or the browser you use) → Battery, and choose Unrestricted'],
@@ -112,7 +111,7 @@
   const result = () => ({
     wait: '<b>Sent. Waiting for it to arrive…</b>',
     fix: '<b>Not here yet. Fixing the connection and trying again…</b>',
-    ok: `<b class="y">✓ It arrived. Notifications work on this ${here}</b>${sys === 'android' ? `<p>${SPAM}.</p>` : ''}<button type="button" class="fbp-see">I can’t see it</button>`,
+    ok: `<b class="y">✓ It arrived. Notifications work on this ${here}</b><button type="button" class="fbp-see">I can’t see it</button>`,
     hidden: `<b>It arrived, but your ${here} is hiding it</b>${steps('hidden')}`,
     lost: `<b>It didn’t reach this ${here}</b>${steps('lost')}`,
   }[res] || '');
