@@ -10,6 +10,9 @@
   const phone = iOS || /Android/.test(ua) || (/Linux/.test(ua) && navigator.maxTouchPoints > 1 && touchOnly());
   const here = phone ? 'phone' : 'computer';
   const app = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
+  // Android shows notifications under FreeBoard's own name and icon only when it's installed. From a browser tab they come as
+  // Chrome's, and Chrome may call them spam. So there the popup asks to install first.
+  const tab = phone && !iOS && !app;
   const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
@@ -69,7 +72,7 @@
   function draw(){
     const [s, text] = state(), sw = s === 'on' || s === 'off';
     row.dataset.s = s;
-    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small>${s === 'on' ? `<button type="button" class="fbp-test"${busy ? ' disabled' : ''}>${res === 'wait' || res === 'fix' ? 'Sending…' : res ? 'Send again' : 'Send a test'}</button>` : ''}</span>` +
+    row.innerHTML = `<span class="fbp-txt"><b id="fbpT">Notify me on this ${here}</b><small id="fbpS">${text}</small>${s === 'on' ? `<button type="button" class="fbp-test"${busy ? ' disabled' : ''}>${res === 'wait' || res === 'fix' ? 'Sending…' : res ? 'Send again' : 'Send a test'}</button>` : ''}${tab && sw ? '<small class="fbp-tab">Here they come through your browser. Install FreeBoard to get them from FreeBoard itself.</small><button type="button" class="fbp-test fbp-how">Install FreeBoard</button>' : ''}</span>` +
       (sw ? `<button type="button" class="fbp-sw" role="switch" aria-checked="${s === 'on'}" aria-labelledby="fbpT" aria-describedby="fbpS"${busy ? ' disabled' : ''}><i></i></button>`
         : s === 'ios' ? '<button type="button" class="btn ghost fbp-how">Show me how</button>' : '') + `<div class="fbp-res" role="status">${s === 'on' ? result() : ''}</div>`;
   }
@@ -137,7 +140,7 @@
     finally { got = null; busy = false; draw(); }
   }
   row.addEventListener('click', async (e) => {
-    const t = e.target.closest('.fbp-test');
+    const t = e.target.closest('.fbp-test:not(.fbp-how)');
     if (t){ if (!busy) test(); return; }
     if (e.target.closest('.fbp-see')){ res = 'hidden'; draw(); return; }
     if (e.target.closest('.fbp-how')){ window.fbOpenInstall && window.fbOpenInstall(); return; }
@@ -156,7 +159,7 @@
   // ---- the popup that asks ---------------------------------------------------------
   // Once for everyone, and once more after AGAIN days if they said "Not now". Only where the phone or browser would really
   // ask: not when notifications are on, blocked or switched off by hand, and on iPhone only in the installed app.
-  const ASK = 'freeboard-push-ask', ASKS = 2, AGAIN = 3;   // ASK: { n: times shown, at: last time }
+  const ASK = 'freeboard-push-ask' + (tab ? '-tab' : ''), ASKS = 2, AGAIN = 3;   // ASK: { n: times shown, at: last time }. The installed app counts on its own
   const askRec = () => { try { return JSON.parse(localStorage.getItem(ASK)) || { n: 0, at: 0 }; } catch (_) { return { n: 0, at: 0 }; } };
   const asked = (r) => { try { localStorage.setItem(ASK, JSON.stringify(r)); return true; } catch (_) { return false; } };
   const shouldAsk = () => {
@@ -180,14 +183,15 @@
     const one = (t, s, w) => `<div class="na-n"><img src="/icons/logo-96.png" width="34" height="34" alt=""><span><b>${t}</b><small>${s}</small></span><time>${w}</time></div>`;
     bg.className = 'fbn-bg card na-bg';
     bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'naT'); bg.setAttribute('aria-describedby', 'naP');
-    bg.innerHTML = `<div class="fbn-sheet na" tabindex="-1"><div class="na-demo" aria-hidden="true">${one('Loki has a free period', 'No class until 11:40 am', 'now')}${one('Friend request from Wanda', 'On FreeBoard', '5 min')}</div>
-      <h2 id="naT">Know when friends are free</h2><p id="naP">Get a notification when a friend’s free time starts, or when someone sends you a request.</p>
-      <button type="button" class="fbn-btn na-yes">Allow notifications</button><button type="button" class="fbi-later na-no">Not now</button></div>`;
+    bg.innerHTML = `<div class="fbn-sheet na" tabindex="-1"><div class="na-demo" aria-hidden="true">${one('Loki has a free period', 'No class until 11:40 am', 'now')}${one('Friend request', 'From Wanda, on FreeBoard', '5 min')}</div>
+      <h2 id="naT">Know when friends are free</h2><p id="naP">${tab ? 'Install FreeBoard to get notifications straight from it. Already installed? Open it from your home screen.' : 'Get a notification when a friend’s free time starts, or when someone sends you a request.'}</p>
+      <button type="button" class="fbn-btn na-yes">${tab ? 'Install FreeBoard' : 'Allow notifications'}</button><button type="button" class="fbi-later na-no">Not now</button></div>`;
     const key = (e) => { if (e.key === 'Escape') shut(); };
     const shut = () => { bg.remove(); document.removeEventListener('keydown', key); if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); };
     bg.addEventListener('click', (e) => { if (e.target === bg) shut(); });
     bg.querySelector('.na-no').onclick = shut;
     bg.querySelector('.na-yes').onclick = async (e) => {
+      if (tab){ shut(); window.fbAskedNotify = false; if (window.fbOpenInstall) window.fbOpenInstall(); return; }
       const b = e.currentTarget; b.disabled = true;
       const on = await set(true), p = Notification.permission;            // set() asks the phone straight from this tap
       const open = bg.isConnected; shut();
