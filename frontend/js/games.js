@@ -523,6 +523,7 @@
     count, signal, changed: () => signal(),
     // for imposter.js and mafia.js
     kit: { scene, at, draw, av, esc, toast, wait, when, rank, close, toHome, screen: () => screen, isOpen: () => !!bg, reload: () => load().catch(() => {}) },
+    settings(){ if (window.fbPausedSheet && window.fbPausedSheet('games')) return; window.fbGames.open(); load().then(() => { if (bg) pageSettings(); }).catch((e) => toast(e.message)); },      // JD
     open(person){
       if (window.fbPausedSheet && window.fbPausedSheet('games')) return;
       friend = person || null; game = null; pageHome();

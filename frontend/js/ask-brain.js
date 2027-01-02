@@ -15,11 +15,42 @@
   const NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12 };
   const ORD = { first:1, second:2, third:3, fourth:4, fifth:5, sixth:6, seventh:7, eighth:8, ninth:9, tenth:10 };
 
+  // Questions that are always about how FreeBoard works, even with words like "who", "when" or "today" in them.
+  const SURE = [
+    ['price',     /\b(free ?board|this app|the app)( is| really| always| completely)* free$|\b(is|are) (free ?board|this app|the app) (\w+ )?(free|paid)\b|\b(cost|price|pay|paid|money|subscription)\b/],
+    ['gamestop',  /\b(off|stop|block|disable|dont want|do not want|no more|who can)\b.*\b(challeng\w*|games?|game invites?)\b|\bgames? settings?\b/],
+    ['gameinfo',  /\bhow many (games|challenges|matches|times)\b|\bgames? limit\b|\bhow long\b.*\b(games?|challenge)\b|\b(leave|quit|exit) (a |the |my )?game\b/],
+    ['rooms',     /\b(close|leave|exit|quit|remove|join)\b.*\brooms?\b/],
+    ['mafiaroles', /\b(detective|jester|vigilante|villagers?|god ?father|serial killer)\b|\bmafia (roles?|characters?|doctor)\b|\bdoctor\b.*\bmafia\b|\b(roles?|characters?) (in|of|for) mafia\b/],
+    ['mafia',     /\bmafia\b|\bnarrator\b/],
+    ['imposter',  /\bimpost[eo]rs?\b/],
+    ['cricket',   /\bhand ?cricket\b/],
+    ['tictactoe', /\btic ?tac ?toe\b|\bxo game\b|\bbot\b.*\b(easy|easier|medium|hard|harder|level)\b|\b(easy|medium|hard) (bot|level|mode)\b/],
+    ['rps',       /\brock paper\b|\bstone paper\b/],
+    ['jdbot',     /\bjd ?-?bot\b|\bplay (alone|solo|by myself|with (you|jd|a bot|the bot|bot|computer))\b|\bagainst (the |a )?(you|jd|bot|computer)\b|\bsingle player\b/],
+    ['notifyoff', /\b(off|stop|disable|mute|dont want|do not want)\b.*\bnotif\w*/],
+    ['notifyfix', /\bspam\b|\b(test|missing|late)\b.*\bnotif\w*|\bnotif\w*\b.*\b(not|isnt|arent|wont|dont|didnt|never|stopped|late|delayed|missing|chrome|browser|problem)\b|\b(not|dont|didnt|no|never)\b.*\bnotif\w*/],
+    ['board',     /\bwho( all)? (is|are) (there )?on my board$/],
+    ['closefriends', /\bclose friends?\b/],
+    ['react',     /\breact(ions?|ed|ing)?\b|\bdouble ?tap\b/],
+    ['noteseen',  /\bwho\b.*\b(see|sees|saw|seen|view)\b.*\bnotes?\b/],
+    ['peek',      /\bpeek\b|\blong ?press\b|\bpress and hold\b/],
+    ['username',  /\b(forgot|forget|change|edit|update|what is|where is)\b.*\b(user ?name|user ?id)\b/],
+    ['live',      /\bhow (fast|often|quick|quickly|soon)\b.*\b(update|updates|change|changes|refresh|show)\b|\b(live updates?|refresh|reload)\b/],
+    ['website',   /\b(website|site|app|free ?board) (link|address|url)\b|\blink (of|to|for) (the )?(website|site|app|free ?board)\b|\bwebsite\b/],
+    ['lunch',     /\b(add|set|mark|put)\b.*\b(lunch|break)( time)?( as free)?$/],
+    ['announce',  /\bannouncements?\b/],
+    ['data',      /\b(data|information)\b.*\b(safe|private|secure|store|stored|save|saved)\b|\b(safe|secure)\b.*\b(data|free ?board|app)\b|\b(free ?board|app)\b.*\b(safe|secure)\b|\b(questions|chats?)\b.*\b(saved|stored|private)\b|\bprivacy policy\b|\b(save|store|read|keep)\b.*\b(my )?(questions|chats?)\b/],
+  ];
   // Help questions. Checked top to bottom, so put narrow ones first.
   const TOPICS = [
-    ['imposter',  /\bimpost[eo]rs?\b/],
-    ['mafia',     /\bmafia\b|\bgod ?father\b|\bnarrator\b/],
-    ['games',     /\bgames?\b|\btic ?tac ?toe\b|\bhand cricket\b|\brock paper\b|\bchallenge\b|\bjd ?-?bot\b/],
+    ['mutual',    /\bmutuals?\b/],
+    ['board',     /\b(on|from|off) my board\b|\bboard counts?\b|\bcan see mine\b|\bsees? mine\b/],
+    ['games',     /\bgames?\b|\bchallenges?\b|\bbored\b|\bsomething to play\b|\bplay (with|something)\b|\b(lets|want to|can i) play\b/],
+    ['semester',  /\bnew (sem|semester)\b|\bnext (sem|semester)\b/],
+    ['saturday',  /\b(add|set|edit)\b.*\bsaturdays?\b|\bsaturday (classes|timetable|schedule)\b/],
+    ['layout',    /\b(old|classic|new|original) (look|layout|design)\b|\blayout\b/],
+    ['editions',  /\b(doomsday|eclipse|aurora|nebula|premiere|christmas|special edition)s?\b/],
     ['report',    /\b(not|isnt|doesnt|dont|stopped|never) work(s|ing)?\b|\breport (a |an |this )?(problem|bug|issue)\b/],
     ['delete',    /\b(delete|erase|remove)\b.*\baccount\b/],
     ['logout',    /\b(log ?out|sign ?out)\b/],
@@ -27,7 +58,7 @@
     ['classlink', /\b(class|timetable|shared?) link\b.*\b(have|got|use|paste|open|sent)\b|\b(have|got|use|paste|open)\b.*\b(class )?link\b/],
     ['sharelink', /\bshare\b.*\b(timetable|schedule|link|class)\b|\bsend\b.*\bmy timetable\b/],
     ['copy',      /\bcopy\b/],
-    ['clear',     /\b(clear|wipe|reset)\b.*\b(timetable|schedule|all)\b/],
+    ['clear',     /\b(clear|wipe|reset|delete|erase)\b.*\b(timetable|schedule|all)\b/],
     ['timings',   /\b(period|class|college|bell)s? (time|timing|hour)s?\b|\b(change|set|edit|add|remove)\b.*\b(period|timing)s?\b/],
     ['subjects',  /\b(add|edit|change|set|type|remove|delete)\b.*\bsubjects?\b/],
     ['setup',     /\b(set ?up|setup|set|add|fill|make|create|edit|change|enter|update|put|upload|start)\b.*\b(timetable|time table|schedule|classes)\b|\bquick ?setup\b|\bset ?up\b/],
@@ -37,11 +68,12 @@
     ['unfriend',  /\b(remove|delete|unfriend|block)\b.*\b(friend|person|someone|people)\b/],
     ['addfriend', /\b(add|find|invite|search)\b.*\b(friend|friends|people|person|someone|classmate|classmates)\b|\bsend\b.*\brequest\b/],
     ['pin',       /\b(un)?pin(ned|ning|s)?\b/],
-    ['requests',  /\b(friend )?requests?\b|\bnotif(y|ication|ications)\b/],
+    ['requests',  /\b(friend )?requests?\b/],
+    ['notify',    /\bnotif(y|ied|ication|ications)\b/],
     ['groups',    /\bgroups?\b/],
     ['notes',     /\bnotes?\b/],
     ['theme',     /\b(themes?|colou?rs?|dark mode|light mode|fonts?|text size|appearance|look|christmas|doomsday)\b/],
-    ['install',   /\b(install|download|home ?screen|app store|play store)\b/],
+    ['install',   /\b(install|download|home ?screen|app store|play store|apk)\b|\b(get|where is|is there) (the |an )?(app|android app|iphone app)\b/],
     ['known',     /\bpeople (i|you) (may|might) know\b|\b(friends?|people) suggestions?\b|\bsuggest(ed|s|ing)? (me |some |new )*(friends?|people|classmates?)\b|\bfind (new |my )*(friends|classmates|people)\b/],
     ['mutual',    /\bmutuals?\b|\b(friends?|people) in common\b|\bcommon friends?\b/],
     ['addback',   /\b(add|follow)( them| him| her| someone| people)? back\b/],
@@ -57,7 +89,7 @@
 
   // Words that are never someone's name.
   const VOCAB = new Set(('a about above add after afternoon afterwards again all alone already also am an and any anybody anyone anything are around as ask at available avail away ' +
-    'imposter impostor mafia narrator bot challenge game games rock paper scissors tic tac toe be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
+    'imposter impostor mafia narrator detective jester vigilante villager villagers godfather serial killer role roles character characters rules room hand bored level easy medium hard website link app data safe spam notification notifications username mutual board announcement announcements layout semester bot challenge game games rock paper scissors tic tac toe be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
     'day days did do does doing done dont during each eat else empty end evening ever every everybody everyone everything extra fast find finish finished first food for free freeboard friend friends friday from full fun gap game get getting ' +
     'give go going good got group groups guys had hall hang hangout happening has have having he hello help her here hey hi him his hostel hour hours how i idea if in into is isnt it its join just know lab lab last late later leisure lets let library like list long look lunch ' +
     'make many mark match maybe me meet meeting meetup might mine minute minutes monday more morning most much my myself name need new next no nobody none noon not now ' +
@@ -294,14 +326,17 @@
     // which Arun?
     if (people.choices.length) return done('choose', { choices: people.choices[0] });
 
+    // about FreeBoard itself, and the games
+    if (!n && !out.group){ const sure = SURE.find(([, re]) => re.test(s)); if (sure) return done('help', { topic: sure[0] }); }
+
     // today-only changes
     if (has(/\b(undo|back to normal|cancel that)\b/) && !has(/\bclass\b.*\bcancel/)) return done('undo');
-    if (!has(/\bwho\b/) && !n && !out.group && (has(/\b(cancel|cancelled|canceled|cancels|cancelling|called off|suspended|got free)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?(free|available)\b/) || has(/^i am (now )?free\b/) || has(/\b(teacher|sir|mam|maam|prof|professor|staff)\b.*\b(absent|not come|not coming|did not come|on leave|leave)\b/)))
+    if (!has(/\bwho\b/) && !n && !out.group && (has(/\b(cancel|cancelled|canceled|cancels|cancelling|called off|suspended|got free)\b/) || has(/\b(mark|set|show|put|make) (me |myself |that )?(i am )?(as )?(free|available)\b/) || has(/^i am (now )?free\b/) || has(/\b(teacher|sir|mam|maam|prof|professor|staff)\b.*\b(absent|not come|not coming|did not come|on leave|leave)\b/)))
       return done('free', { words: q });
-    if (!n && (has(/\b(extra|additional|special|surprise|sudden) (class|period|lab|hour)\b/) || has(/\b(mark|set|show|put|make) (me )?(as )?busy\b/) || has(/^i am (now )?busy\b/))) return done('busy', { words: q });
+    if (!n && (has(/\b(extra|additional|special|surprise|sudden) (class|period|lab|hour)\b/) || has(/\b(mark|set|show|put|make) (me |myself |that )?(i am )?(as )?busy\b/) || has(/^i am (now )?busy\b/))) return done('busy', { words: q });
 
     // "notify me when Wanda is free": a setting, not a question about now
-    if (has(/\b(notify|notified|notifications?|alert|alerts|remind)\b/) && has(/\bfree\b/)) return done('help', { topic: 'freealert' });
+    if (has(/\b(notify|notified|notifications?|alert|alerts|remind|be told|let me know)\b/) && has(/\bfree\b/)) return done('help', { topic: 'freealert' });
     if (!n && !out.group){
       const topic = TOPICS.find(([, re]) => re.test(s));
       if (topic && (asksHow || (!free && !busy && !when && !who && !(what && dayGiven)) || ['seen', 'classlink', 'news', 'delete', 'developer', 'mutual', 'addback', 'known'].includes(topic[0]))) {

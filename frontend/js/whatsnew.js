@@ -364,6 +364,7 @@
         'Tap the button, then tap a question or type your own, like <b>Who’s free after lunch?</b>',
         'Ask about a friend: <b>Is Thor free at 2?</b> or <b>When are Groot and I both free?</b>',
         'JD shows you as free or busy only after you confirm.',
+        'JD also explains the games, notifications and everything else here. Try <i>How do I play Mafia?</i> or <i>Notifications aren’t coming</i>.',
         'JD only knows what you can already see, and can’t answer other topics.',
       ],
     },

@@ -119,6 +119,7 @@ students open FreeBoard and see the answer instantly.
 
 - **How to use FreeBoard:** an illustrated guide to every feature.
 - **What's new:** recent updates, with a dot on ⓘ until you've seen them.
+- **JD, the chatbot** (the round button on Live): answers who's free, finds common free time, and explains every feature and game. To teach it something, add a line to `SURE` or `TOPICS` in `js/ask-brain.js` and its answer to `HELP` in `js/ask.js`.
 - **New-feature pointers:** a small bubble points at each new button, shows on up to 5 visits, and stops for good once you tap **Got it** or use the feature.
 
 ---
