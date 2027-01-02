@@ -420,6 +420,7 @@
         'You can close a game and come back to it. If nobody plays for 24 hours it closes, and nobody loses. Leaving a game that has begun means your friend wins.',
         '<b>Imposter</b> is for a group in the same place. Pick friends or one of your groups. When they’ve joined, tap <b>Give cards</b>. Everyone holds their own card to see the secret word, except the imposter. Say one word each, talk, vote out loud, then the host taps <b>Show who it was</b>.',
         '<b>Mafia</b> needs 6 to 14 players and a narrator, who doesn’t play. When they’ve joined, tap <b>Choose characters</b>, then give them out. Everyone holds their own card to see who they are. The narrator’s phone shows what to say each night. You vote out loud. When it’s over, the host taps <b>Show everyone’s characters</b>.',
+        'Your scores against friends are at the bottom of Games. <b>Clear all</b> starts your list again from 0. Your friends keep theirs.',
         'Don’t want challenges or invites? Tap the settings icon in Games.',
       ],
     },

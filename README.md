@@ -535,6 +535,7 @@ GET    /imposter/{id}                                    # the room, and only my
 POST   /imposter                                         # {friend_ids, game: imposter|mafia}
 POST   /imposter/{id}/join | /leave
 POST   /imposter/{id}/deal | /show | /invite | /remove | /narrator | /close   # host only
+DELETE /games/scores                                     # clear my scores against friends, only for me
 PUT    /games/settings                                   # {who: all|close|nobody, quiet}
 ```
 

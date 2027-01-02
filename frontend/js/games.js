@@ -110,7 +110,7 @@
       ${'thr'.split('').map(k => `<button type="button" class="gm-c" data-k="${k}">${ic(k, a)}<span><b>${NAMES[k]}</b><small>${ABOUT[k]}</small></span><i aria-hidden="true">›</i></button>`).join('')}
       ${imp && !rm ? `<p class="gm-l">With a group, in real life</p><button type="button" class="gm-c" data-imp>${spy}<span><b>Imposter</b><small>One of you doesn’t know the word. 3 to 14 players</small></span><i aria-hidden="true">›</i></button>
         ${window.fbMafia ? `<button type="button" class="gm-c" data-maf>${mask}<span><b>Mafia</b><small>Find the Mafia before they find you. 6 to 14 players</small></span><i aria-hidden="true">›</i></button>` : ''}` : ''}
-      ${!p && h && h.scores.length ? `<p class="gm-l">Your score against friends</p>${h.scores.map(r => `<div class="gm-f">${av(r.user, 42)}<span><b>${esc(r.user.display_name)}</b><small>Last played ${day(r.last_at)}</small></span><strong aria-label="You ${r.score[0]}, ${esc(r.user.display_name)} ${r.score[1]}">${r.score[0]} – ${r.score[1]}</strong></div>`).join('')}` : ''}
+      ${!p && h && h.scores.length ? `<div class="gm-l gm-cl"><span>Your score against friends</span><button type="button" data-clear>Clear all</button></div>${h.scores.map(r => `<div class="gm-f">${av(r.user, 42)}<span><b>${esc(r.user.display_name)}</b><small>Last played ${day(r.last_at)}</small></span><strong aria-label="You ${r.score[0]}, ${esc(r.user.display_name)} ${r.score[1]}">${r.score[0]} – ${r.score[1]}</strong></div>`).join('')}` : ''}
       ${!h ? wait('Loading your games…') : h.left < 6 && !p ? `<p class="gm-wait">${h.left ? `You can play ${h.left} more game${h.left > 1 ? 's' : ''} with friends today.` : 'You’ve played all your games with friends for today. JD-bot is always free.'}</p>` : ''}`,
       { back: p ? () => { friend = null; pageHome(); } : null, right: p ? '' : `<button type="button" class="gm-ib" data-set aria-label="Game settings">${GEAR}</button>` });
     s.querySelectorAll('[data-g]').forEach(b => b.onclick = () => openGame(+b.dataset.g));
@@ -119,6 +119,13 @@
     go('[data-imp]', () => window.fbImposter.start()); go('[data-maf]', () => window.fbImposter.start('mafia')); go('[data-room]', () => window.fbImposter.open(rm.id, rm.game));
     go('[data-ri]', (b) => window.fbImposter.invite(h.room_invites.find(v => v.id === +b.dataset.ri)));
     const set = s.querySelector('[data-set]'); if (set) set.onclick = pageSettings;
+    const cl = s.querySelector('[data-clear]');
+    if (cl) cl.onclick = async () => {
+      if (!cl.dataset.sure){ cl.dataset.sure = 1; cl.textContent = 'Tap again to clear'; return setTimeout(() => { if (cl.isConnected){ delete cl.dataset.sure; cl.textContent = 'Clear all'; } }, 4000); }
+      cl.disabled = true;
+      try { await Api.gameClear(); if (home) home.scores = []; toast('Cleared. Your friends still see theirs'); if (screen === 'home') pageHome(); }
+      catch (e) { toast(e.message); cl.disabled = false; }
+    };
   }
 
   // ------------------------------------------------------------------ pick a friend
@@ -334,7 +341,7 @@
     else if (c.trial){ head = bat ? 'You’re batting. Try one ball' : 'You’re bowling. Try one ball'; sub = 'This one doesn’t count'; }
     else if (trial) head = isOut(trial) ? 'That would be out. Now it counts' : 'Trial done. Now it counts';
     else if (g.status === 'done') head = out ? 'Out!' : i.runs >= target ? 'Target reached!' : 'Innings over';
-    else head = last ? (last[0] || last[1] ? `${bat ? 'You' : n} scored ${last[0] || last[1]}` : 'No run, and not out') : 'Pick your number';
+    else head = last ? `${bat ? 'You' : n} scored ${last[0] || last[1]}` : 'Pick your number';
     return top + say(head, sub, go) + pad(c, mid || g.status !== 'on');
   }
   function pagePlay(){

@@ -172,6 +172,7 @@ const Api = {
   roomNew: (ids, game) => api("/imposter", { method: "POST", body: JSON.stringify({ friend_ids: ids, game }) }),     // Imposter and Mafia (imposter.js, mafia.js)
   room: (id) => api(`/imposter/${id}`),
   roomDo: (id, what, body) => api(`/imposter/${id}/${what}`, { method: "POST", body: JSON.stringify(body || {}) }),
+  gameClear: () => api("/games/scores", { method: "DELETE" }),          // my scores against friends, only for me
   gameSettings: (s) => api("/games/settings", { method: "PUT", body: JSON.stringify(s) }),
 
   liveToken: () => api("/live/token"),   // a one-hour pass to listen for signals (live.js)

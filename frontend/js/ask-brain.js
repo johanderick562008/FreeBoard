@@ -19,6 +19,7 @@
   const SURE = [
     ['price',     /\b(free ?board|this app|the app)( is| really| always| completely)* free$|\b(is|are) (free ?board|this app|the app) (\w+ )?(free|paid)\b|\b(cost|price|pay|paid|money|subscription)\b/],
     ['gamestop',  /\b(off|stop|block|disable|dont want|do not want|no more|who can)\b.*\b(challeng\w*|games?|game invites?)\b|\bgames? settings?\b/],
+    ['scores',    /\b(clear|delete|reset|remove|see|where|my)\b.*\bscores?\b/],
     ['gameinfo',  /\bhow many (games|challenges|matches|times)\b|\bgames? limit\b|\bhow long\b.*\b(games?|challenge)\b|\b(leave|quit|exit) (a |the |my )?game\b/],
     ['rooms',     /\b(close|leave|exit|quit|remove|join)\b.*\brooms?\b/],
     ['mafiaroles', /\b(detective|jester|vigilante|villagers?|god ?father|serial killer)\b|\bmafia (roles?|characters?|doctor)\b|\bdoctor\b.*\bmafia\b|\b(roles?|characters?) (in|of|for) mafia\b/],

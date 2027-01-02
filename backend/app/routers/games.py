@@ -7,9 +7,10 @@
   * A move sends an empty live signal to the other player (live.py). Without live updates the app asks by itself.
   * Each person can play a number of games a day (game_config.per_day, set on the admin site). Games against JD-bot
     run only on the phone and never come here.
-  * Finished games are deleted after a day. Only the scores stay.
+  * Finished games are deleted after a day. Only the scores stay. Clearing them is only for the person who clears:
+    game_clears keeps what the score was then, and it's taken off for them. The friend's score doesn't change.
 
-Tables are created on first use: games, game_scores, game_settings, game_daily, game_config.
+Tables are created on first use: games, game_scores, game_clears, game_settings, game_daily, game_config.
 """
 import json
 import random
@@ -41,6 +42,8 @@ _TABLES = [
     """CREATE TABLE IF NOT EXISTS game_scores (
          low BIGINT NOT NULL, high BIGINT NOT NULL, low_wins INT NOT NULL DEFAULT 0, high_wins INT NOT NULL DEFAULT 0,
          draws INT NOT NULL DEFAULT 0, last_at DATETIME NOT NULL, PRIMARY KEY (low, high), KEY ix_game_scores_high (high))""",
+    """CREATE TABLE IF NOT EXISTS game_clears (user_id BIGINT NOT NULL, other_id BIGINT NOT NULL, wins INT NOT NULL,
+         losses INT NOT NULL, draws INT NOT NULL, PRIMARY KEY (user_id, other_id))""",
     "CREATE TABLE IF NOT EXISTS game_settings (user_id BIGINT PRIMARY KEY, who VARCHAR(8) NOT NULL DEFAULT 'all', quiet TINYINT NOT NULL DEFAULT 1)",
     "CREATE TABLE IF NOT EXISTS game_daily (user_id BIGINT NOT NULL, day DATE NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day), KEY ix_game_daily_day (day))",
     "CREATE TABLE IF NOT EXISTS game_config (id TINYINT PRIMARY KEY, per_day INT NOT NULL)",
@@ -146,9 +149,16 @@ def _people(db: Session, me: int, ids) -> dict:
     return {r[0]: {"id": r[0], "username": r[1], "display_name": r[2], "avatar_url": r[3]} for r in rows}
 
 
+# My side of every score, with what I cleared taken off: other, wins, losses, draws, last_at
+_MINE = """SELECT s.other, s.wins - COALESCE(c.wins, 0) AS wins, s.losses - COALESCE(c.losses, 0) AS losses, s.draws - COALESCE(c.draws, 0) AS draws, s.last_at
+           FROM (SELECT high AS other, low_wins AS wins, high_wins AS losses, draws, last_at FROM game_scores WHERE low = :u
+                 UNION ALL SELECT low, high_wins, low_wins, draws, last_at FROM game_scores WHERE high = :u) s
+           LEFT JOIN game_clears c ON c.user_id = :u AND c.other_id = s.other"""
+
+
 def _score(db: Session, me: int, them: int) -> list:
-    r = db.execute(text("SELECT low_wins, high_wins, draws FROM game_scores WHERE low = :l AND high = :h"), {"l": min(me, them), "h": max(me, them)}).first()
-    return [0, 0, 0] if not r else [r[0], r[1], r[2]] if me < them else [r[1], r[0], r[2]]
+    r = db.execute(text(_MINE + " WHERE s.other = :o"), {"u": me, "o": them}).first()
+    return [r.wins, r.losses, r.draws] if r else [0, 0, 0]
 
 
 def _view(db: Session, g, me: int, opp: dict | None = None) -> dict:
@@ -174,10 +184,8 @@ def _view(db: Session, g, me: int, opp: dict | None = None) -> dict:
 def home(me: User = Depends(get_current_user), db: Session = Depends(_db)):
     """Everything for the Games page."""
     games = _open(db, me.id)
-    scores = db.execute(text("""SELECT low, high, low_wins, high_wins, draws, last_at FROM game_scores WHERE low = :u
-                                UNION ALL SELECT low, high, low_wins, high_wins, draws, last_at FROM game_scores WHERE high = :u
-                                ORDER BY last_at DESC LIMIT 20"""), {"u": me.id}).fetchall()
-    ids = {g.b if g.a == me.id else g.a for g in games} | {r.high if r.low == me.id else r.low for r in scores}
+    scores = db.execute(text(f"SELECT * FROM ({_MINE}) m WHERE wins + losses + draws > 0 ORDER BY last_at DESC LIMIT 20"), {"u": me.id}).fetchall()
+    ids = {g.b if g.a == me.id else g.a for g in games} | {r.other for r in scores}
     people, linked = _people(db, me.id, ids), _linked(db, me.id) if scores else set()
     top = _per_day(db)
     try:
@@ -189,11 +197,21 @@ def home(me: User = Depends(get_current_user), db: Session = Depends(_db)):
     return {
         **rooms,
         "games": [_view(db, g, me.id, people.get(g.b if g.a == me.id else g.a)) for g in games],
-        "scores": [{"user": people[o], "score": [r.low_wins, r.high_wins, r.draws] if r.low == me.id else [r.high_wins, r.low_wins, r.draws],
-                    "last_at": r.last_at.isoformat() + "Z"}
-                   for r in scores for o in [r.high if r.low == me.id else r.low] if o in people and o in linked],
+        "scores": [{"user": people[r.other], "score": [r.wins, r.losses, r.draws], "last_at": r.last_at.isoformat() + "Z"}
+                   for r in scores if r.other in people and r.other in linked],
         "settings": _settings(db, me.id), "per_day": top, "left": max(0, top - _played(db, me.id)),
     }
+
+
+@router.delete("/scores", dependencies=[Depends(limit("game_clear", 20, 600))])
+def clear_scores(me: User = Depends(get_current_user), db: Session = Depends(_db)):
+    """Clear all: my list starts again from 0. Only for me."""
+    db.execute(text("""INSERT INTO game_clears (user_id, other_id, wins, losses, draws)
+                       SELECT :u, high, low_wins, high_wins, draws FROM game_scores WHERE low = :u
+                       UNION ALL SELECT :u, low, high_wins, low_wins, draws FROM game_scores WHERE high = :u
+                       ON DUPLICATE KEY UPDATE wins = VALUES(wins), losses = VALUES(losses), draws = VALUES(draws)"""), {"u": me.id})
+    db.commit()
+    return {"status": "ok"}
 
 
 @router.get("/friends")
@@ -440,6 +458,6 @@ def fingerprint(db: Session, me: int) -> list:
 
 def forget(db: Session, have: set, uid: int) -> None:
     """For account/delete."""
-    for t, where in (("games", "a = :u OR b = :u"), ("game_scores", "low = :u OR high = :u"), ("game_settings", "user_id = :u"), ("game_daily", "user_id = :u")):
+    for t, where in (("games", "a = :u OR b = :u"), ("game_scores", "low = :u OR high = :u"), ("game_clears", "user_id = :u OR other_id = :u"), ("game_settings", "user_id = :u"), ("game_daily", "user_id = :u")):
         if t in have:
             db.execute(text(f"DELETE FROM {t} WHERE {where}"), {"u": uid})
