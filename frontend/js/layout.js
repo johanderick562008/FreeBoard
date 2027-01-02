@@ -27,6 +27,7 @@
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.3 5l-2.6 14"/>',
     bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    game: '<path d="M8 7h8a5 5 0 0 1 5 5.5c-.2 2.6-.8 5-2.6 5-1.7 0-2.1-2.5-3.9-2.5h-5c-1.8 0-2.2 2.5-3.9 2.5-1.8 0-2.4-2.4-2.6-5A5 5 0 0 1 8 7z"/><path d="M8 9.8v3.4M6.3 11.5h3.4M15 10.5v.1M17 12.5v.1"/>',
     flag: '<path d="M5 4.5h14v11.5h-9L5 20.5z"/><path d="M12 7.5v4M12 13.7v.1"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   };
@@ -207,6 +208,7 @@
         <button type="button" class="btn primary" id="nlAddFriends">${svg('adduser', 'nl-ico sm')} Add friends</button>
       </div>
       <div class="nl-menu">
+        ${window.fbGames ? `<button type="button" data-go="games"${window.fbGames.count() ? ' class="has-game"' : ''}>${svg('game')}<span><b>Games</b><small>Play with your friends</small></span>${svg('chev', 'nl-ico sm')}</button>` : ''}
         <button type="button" data-go="mycode"><svg class="nl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span><b>My FreeBoard code</b><small>Friends scan it to add you, or scan theirs</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="timetable">${svg('grid')}<span><b>My timetable</b><small>See, edit, copy or share your week</small></span>${svg('chev', 'nl-ico sm')}</button>
         <button type="button" data-go="share">${svg('link')}<span><b>Share my timetable</b><small>Send your class a link to copy it</small></span>${svg('chev', 'nl-ico sm')}</button>
@@ -233,6 +235,7 @@
     panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
       if (g === 'mycode') window.fbOpenMyCode && window.fbOpenMyCode();
+      else if (g === 'games') window.fbGames && window.fbGames.open();
       else if (g === 'timetable') showPerson(me.id);
       else if (g === 'periods') openPeriodSettingsModal();
       else if (g === 'privacy') window.fbOpenPrivacy && window.fbOpenPrivacy();

@@ -17,6 +17,7 @@ MESSAGES = {
     "together": "Free Together is paused for now. It will be back soon.",
     "push": "Notifications are paused for now.",
     "links": "Timetable links are paused for now. Try again later.",
+    "games": "Games are paused for now. Your scores are safe.",
     "signup": "New accounts are paused for now. Please try again later.",
 }
 
@@ -25,6 +26,7 @@ _RULES = [
     ("friends", re.compile(r"^GET /users/(search|suggested|code/)|^POST /users/(connections/\d+$|code/)")),
     ("together", re.compile(r"^GET /schedule/together")),
     ("push", re.compile(r"^POST /push/(on|test)$")),
+    ("games", re.compile(r"^(GET|POST|PUT) /(games|imposter)")),
     ("links", re.compile(r"^GET /shares/(?!mine$)|^POST /shares/")),
 ]
 

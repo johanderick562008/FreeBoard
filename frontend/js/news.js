@@ -19,6 +19,7 @@
     friends: ['Search is paused', 'Finding people and sending requests will be back soon. Your friends are still here.'],
     together: ['Free Together is paused', 'Something is being fixed. It will be back soon.'],
     links: ['Timetable links are paused', 'Making, opening and copying links will be back soon. Your timetable stays as it is.'],
+    games: ['Games are paused', 'They’ll be back soon. Your scores are safe.'],
     push: ['Notifications are paused', 'Nobody gets them right now. They come back on their own, so you don’t have to do anything.'],
   };
   const PAUSE = '<i class="pz-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></i>';

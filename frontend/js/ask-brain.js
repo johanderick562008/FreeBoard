@@ -17,6 +17,8 @@
 
   // Help questions. Checked top to bottom, so put narrow ones first.
   const TOPICS = [
+    ['imposter',  /\bimpost[eo]rs?\b/],
+    ['games',     /\bgames?\b|\btic ?tac ?toe\b|\bhand cricket\b|\brock paper\b|\bchallenge\b|\bjd ?-?bot\b/],
     ['report',    /\b(not|isnt|doesnt|dont|stopped|never) work(s|ing)?\b|\breport (a |an |this )?(problem|bug|issue)\b/],
     ['delete',    /\b(delete|erase|remove)\b.*\baccount\b/],
     ['logout',    /\b(log ?out|sign ?out)\b/],
@@ -54,7 +56,7 @@
 
   // Words that are never someone's name.
   const VOCAB = new Set(('a about above add after afternoon afterwards again all alone already also am an and any anybody anyone anything are around as ask at available avail away ' +
-    'be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
+    'imposter impostor bot challenge game games rock paper scissors tic tac toe be because before best better between both break busy but by call called can cancel canceled cancelled canteen catch chat check chill class classes clock coffee college come common could cse ' +
     'day days did do does doing done dont during each eat else empty end evening ever every everybody everyone everything extra fast find finish finished first food for free freeboard friend friends friday from full fun gap game get getting ' +
     'give go going good got group groups guys had hall hang hangout happening has have having he hello help her here hey hi him his hostel hour hours how i idea if in into is isnt it its join just know lab lab last late later leisure lets let library like list long look lunch ' +
     'make many mark match maybe me meet meeting meetup might mine minute minutes monday more morning most much my myself name need new next no nobody none noon not now ' +

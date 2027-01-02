@@ -11,7 +11,8 @@ wrong here (no key, Ably down, a limit reached, switched off on the admin site) 
   check()      for the admin's Health check.
 
 Channels: u:<user id> (one student), all (everyone), admin (the admin site), check (health check).
-Signal names: x = something you can see changed, app = something the admin changed (caches are skipped).
+Signal names: x = something you can see changed, app = something the admin changed (caches are skipped),
+              game = a challenge, a move in a game or a change in an Imposter room (js/games.js asks for it).
 """
 import json
 import logging

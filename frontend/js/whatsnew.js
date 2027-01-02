@@ -6,11 +6,22 @@
 // To announce a future update: add an entry at the TOP of UPDATES and change UPDATES_VERSION,
 // so everyone sees the little dot on ⓘ again until they open "What's new".
 (function(){
-  const UPDATES_VERSION = '2027-01-report';
+  const UPDATES_VERSION = '2027-01-games';
   const SEEN_KEY = 'freeboard-seen-updates';
 
   // ------------------------------------------------------------ What's new ---
   const UPDATES = [
+    {
+      tag: 'New', title: 'Games with friends',
+      intro: 'Free period and nothing to do? Challenge a friend to a quick game, right here.',
+      points: [
+        ['Where', 'Open <b>You → Games</b>, or tap <b>⋮</b> on a friend in People and choose <b>Challenge</b>.'],
+        ['The games', 'Tic Tac Toe, Hand Cricket (0 to 10) and Rock Paper Scissors. Secret picks stay hidden until you’ve both picked.'],
+        ['Imposter', 'For 3 to 14 friends in the same place. Make a room, and each phone gets its own secret card. One of you doesn’t know the word.'],
+        ['Nobody free?', 'Play against <b>JD-bot</b> any time.'],
+        ['You decide', 'Tap the settings icon in Games to choose who can challenge you, or turn challenges off. Only the two players see a game.'],
+      ],
+    },
     {
       tag: 'New', title: 'Report a problem, and get a reply',
       intro: 'Something not working? Tell me from inside FreeBoard, and see the answer there too.',
@@ -384,6 +395,18 @@
         <div class="ab-cards ab-people">
           ${['Tony','Natasha','Cap','Peter'].map(n => `<div class="ab-person">${n}<span class="ab-tools">⋮</span></div>`).join('')}
         </div>`),
+    },
+    {
+      id: 'games', icon: '🎮', title: 'Games',
+      text: 'Short games with the friends on FreeBoard, or against JD-bot.',
+      steps: [
+        'Open <b>You → Games</b>, pick a game, then tap <b>Challenge</b> next to a friend. They have 10 minutes to accept.',
+        '<b>Hand Cricket:</b> both pick 0 to 10 in secret. Same number means out. Otherwise the batter’s number is added. A batter who picks 0 gets the bowler’s number. An innings lasts up to 30 balls.',
+        '<b>Rock Paper Scissors:</b> best of 3 or best of 5. Ties don’t count.',
+        'You can close a game and come back to it. If nobody plays for 24 hours it closes, and nobody loses. Leaving a game that has begun means your friend wins.',
+        '<b>Imposter</b> is for a group in the same place. Pick friends or one of your groups. When they’ve joined, tap <b>Give cards</b>. Everyone holds their own card to see the secret word, except the imposter. Say one word each, talk, vote out loud, then the host taps <b>Show who it was</b>.',
+        'Don’t want challenges or invites? Tap the settings icon in Games.',
+      ],
     },
     {
       id: 'groups', icon: '🏷', title: 'Groups',

@@ -17,7 +17,7 @@ const fbSignedIn = (on) => { try { on ? localStorage.setItem("freeboard-signed-i
 // no signal FreeBoard shows the last-known view with a banner instead of an empty screen.
 // Saved under "fbc:" keys and wiped on log out, sign out and account delete.
 const FBC = "fbc:";
-const FBC_SKIP = /^\/(status|live\/|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
+const FBC_SKIP = /^\/(status|live\/|(games|imposter)(\/|$)|push\/|users\/search|users\/code\/|users\/me\/code|shares\/)/;
 const fbcKey = (path) => FBC + path;
 function fbcSave(path, data) {
   if (FBC_SKIP.test(path) || (path === "/auth/me" && (!data || data.pending))) return;
@@ -160,6 +160,18 @@ const Api = {
   pushOff: (endpoint) => api("/push/off", { method: "POST", body: JSON.stringify({ endpoint }) }),
 
   sync: (fresh) => api(fresh ? "/sync?fresh=1" : "/sync"),   // fingerprints of what changed (sync.js)
+
+  // Games with friends (games.js)
+  games: () => api("/games"),
+  gameFriends: () => api("/games/friends"),
+  game: (id) => api(`/games/${id}`),
+  gameChallenge: (kind, friendId, best) => api("/games", { method: "POST", body: JSON.stringify({ kind, friend_id: friendId, best }) }),
+  gameDo: (id, what) => api(`/games/${id}/${what}`, { method: "POST" }),
+  gameMove: (id, move, v) => api(`/games/${id}/move`, { method: "POST", body: JSON.stringify({ move, v }) }),
+  roomNew: (ids) => api("/imposter", { method: "POST", body: JSON.stringify({ friend_ids: ids }) }),     // Imposter (imposter.js)
+  room: (id) => api(`/imposter/${id}`),
+  roomDo: (id, what, body) => api(`/imposter/${id}/${what}`, { method: "POST", body: JSON.stringify(body || {}) }),
+  gameSettings: (s) => api("/games/settings", { method: "PUT", body: JSON.stringify(s) }),
 
   liveToken: () => api("/live/token"),   // a one-hour pass to listen for signals (live.js)
 

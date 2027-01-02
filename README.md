@@ -106,11 +106,13 @@ students open FreeBoard and see the answer instantly.
 
 ### 🛟 Help and announcements
 
+- **Games with friends** (You > Games, or ⋮ on a friend): Tic Tac Toe, Hand Cricket (0 to 10) and Rock Paper Scissors, live between two phones, with rematches and a score per friend. JD-bot plays on the phone without using the server. Each person chooses who can challenge them (everyone connected, close friends, nobody) and gets no challenge notifications during class. The server checks every move and keeps secret picks secret. The admin can pause games and set how many a student can play a day
+- **Imposter** (You > Games): for 3 to 14 friends in the same place. The host makes a room from friends or a group, and every phone gets its own secret card: the word, or "you're the imposter". The rest is played in real life. The server never sends anyone another player's card before the host shows who it was. Words: `backend/app/imposter_words.py`
 - **Report a problem** (You page): pick what it's about and describe it. The report carries the phone type, page, app version and last error code. The developer's reply shows in the same place, with a notification.
 - **Announcements:** news from the developer at the top of Live until you close it.
 - **Error alerts:** the admin (and nobody else) gets a notification and an email when FreeBoard crashes, a problem is reported, the timer stops or a free limit is close (`app/admin_alerts.py`).
 - **Refresh:** the admin can make every open app load the newest version. It waits while someone is typing or editing.
-- **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, live updates, new accounts) without closing the whole app. Nothing is deleted.
+- **Feature switches:** the developer can pause one part (notes, JD, search and requests, Free Together, notifications, timetable links, live updates, games, new accounts) without closing the whole app. Nothing is deleted.
 
 ### ⓘ Guide and updates
 
@@ -172,6 +174,8 @@ FreeBoard/
 │   │   ├── together-week.js    # Free Together week grid
 │   │   ├── copy-timetable.js
 │   │   ├── spotlight.js        # new-feature pointers
+│   │   ├── games.js            # Games with friends, and JD-bot
+│   │   ├── imposter.js         # Imposter rooms
 │   │   ├── sync.js             # checks for changes every 15 seconds
 │   │   ├── live.js             # live updates with Ably, beside sync.js
 │   │   └── whatsnew.js         # ⓘ guide and "What's new"
@@ -508,6 +512,22 @@ GET    /groups
 POST   /groups
 PUT    /groups/{group_id}
 DELETE /groups/{group_id}
+```
+
+### Games
+
+```text
+GET    /games                                            # my open games, challenges, scores and settings
+GET    /games/friends                                    # who I can challenge
+POST   /games                                            # challenge: {kind: t|h|r, friend_id, best}
+GET    /games/{id}
+POST   /games/{id}/accept | /decline | /cancel | /leave
+POST   /games/{id}/move                                  # {move, v}
+GET    /imposter/{id}                                    # the room, and only my own card
+POST   /imposter                                         # {friend_ids}
+POST   /imposter/{id}/join | /leave
+POST   /imposter/{id}/deal | /show | /invite | /remove | /close   # host only
+PUT    /games/settings                                   # {who: all|close|nobody, quiet}
 ```
 
 ### Health Check

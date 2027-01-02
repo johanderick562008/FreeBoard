@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..guard import limit
+from .games import forget as forget_games
+from .imposter import forget as forget_rooms
 from ..models import Connection, Ping, TimetableEntry, User
 from ..security import clear_session_cookie, clear_signup_cookie, get_current_user
 
@@ -80,6 +82,8 @@ def delete_my_account(body: DeleteIn, db: Session = Depends(get_db), me: User = 
     for t in ("period_settings", "semester_settings", "today_free", "today_busy", "user_subjects", "privacy_settings", "mutual_hidden", "mutual_hidden_admin", "suggestions", "problem_reports", "announcement_seen", "app_errors", "user_activity", "friend_codes", "push_dead", "push_subscriptions"):
         if t in have:
             run(f"DELETE FROM {t} WHERE user_id = :u")
+    forget_games(db, have, me.id)
+    forget_rooms(db, have, me.id)
     if "rate_hits" in have:
         db.execute(text("DELETE FROM rate_hits WHERE k LIKE :k"), {"k": f"%:u{me.id}"})
     if "pings" in have:

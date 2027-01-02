@@ -5,6 +5,7 @@ Only daily totals are kept: no names, no addresses, nothing about who did what.
 Table usage_daily, one row per day (India time) and kind:
   server   requests this backend answered
   opens    how many times the app was opened (GET /auth/me)
+  games    how many of those requests came from games with friends
   ru       TiDB request units those requests used, estimated
 
 Counting is cheap: totals wait in memory and are saved every 20 requests or 5
@@ -98,6 +99,8 @@ def count(method: str, path: str, total: list | None) -> bool:
         _waiting[(day, "server")] += 1
         if method == "GET" and path == "/auth/me":
             _waiting[(day, "opens")] += 1
+        elif path == "/games" or path.startswith(("/games/", "/imposter")):
+            _waiting[(day, "games")] += 1
         if _ru_works:
             kind = _kind(method, path)
             _waiting[(day, "ru")] += _learn(kind, total[0]) if total is not None else _usual.get(kind, (0, 0.0))[1]

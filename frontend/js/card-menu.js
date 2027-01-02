@@ -6,6 +6,7 @@
 (function(){
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const EDIT = icon('<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/><path d="M14.5 6.5l3 3"/>');
+  const PLAY = icon('<path d="M8 7h8a5 5 0 0 1 5 5.5c-.2 2.6-.8 5-2.6 5-1.7 0-2.1-2.5-3.9-2.5h-5c-1.8 0-2.2 2.5-3.9 2.5-1.8 0-2.4-2.4-2.6-5A5 5 0 0 1 8 7z"/><path d="M8 9.8v3.4M6.3 11.500h3.4M15 10.500v.1M17 12.500v.1"/>');
   const BIN = icon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
   const dotsOf = (id) => document.querySelector(`#peopleGrid [data-more="${id}"]`);
 
@@ -27,6 +28,7 @@
     const person = board.find(p => p.id === id);
     if (!person) return;                                    // no longer a friend
     if (what === 'pin') fbTogglePin(id);
+    else if (what === 'play') window.fbGames.open(person);
     else if (what === 'edit') openNicknameModal(person);
     else openRemoveModal(person);
   }
@@ -40,6 +42,7 @@
     layer.className = 'pc-layer';                           // covers the page: a tap outside only closes the menu
     layer.innerHTML = `<div class="pc-menu" role="menu">
       <button type="button" role="menuitem" data-do="pin">${fbPinIcon(!!person.pin)}${person.pin ? 'Unpin' : 'Pin'}</button>
+      ${window.fbGames ? `<button type="button" role="menuitem" data-do="play">${PLAY}Challenge</button>` : ''}
       <button type="button" role="menuitem" data-do="edit">${EDIT}Edit</button>
       <button type="button" role="menuitem" data-do="delete" class="pc-del">${BIN}Delete</button></div>`;
     const menu = layer.firstElementChild;

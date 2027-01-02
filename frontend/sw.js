@@ -80,7 +80,7 @@ self.addEventListener('notificationclick', (e) => {
     const url = e.notification.data.url || '';
     return e.waitUntil(self.clients.openWindow(url.startsWith('https://') ? url : '/app'));
   }
-  const go = t === 'report' ? ['fb-reports', '/app?reports=1'] : t === 'free' || t === 'news' ? ['fb-live', '/app'] : ['fb-requests', '/app?requests=1'];
+  const go = t === 'game' ? ['fb-games', '/app?games=1'] : t === 'report' ? ['fb-reports', '/app?reports=1'] : t === 'free' || t === 'news' ? ['fb-live', '/app'] : ['fb-requests', '/app?requests=1'];
   e.waitUntil((async () => {
     const open = (await self.clients.matchAll({ type: 'window' })).find(c => /^\/app(\.html)?$/.test(new URL(c.url).pathname));
     if (open){ open.postMessage({ type: go[0] }); try { return await open.focus(); } catch (_) {} }

@@ -53,6 +53,7 @@
       src.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (_) { return; }
         lastSignal = Date.now();
+        if (m.name === 'game' && window.fbGames) return window.fbGames.signal();      // only the game changed: no need to check everything
         const everyone = m.channel === 'all', fresh = m.name === 'app';
         // a signal for everyone: spread over 3 seconds, so the server isn't asked by all at once
         check(everyone ? Math.random() * 3000 : 150, fresh);

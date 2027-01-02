@@ -53,10 +53,11 @@
       const s = await Api.sync(isFresh);
       if (s && last){
         const changed = new Set(Object.keys(s).filter(x => x !== 'live' && s[x] !== last[x]));
-        // notes also end by themselves, so a note alone says nothing about the signals
-        if (!signalled && [...changed].some(x => x !== 'notes')) live('found', since);
+        // notes end by themselves and my own moves send me no signal, so those two say nothing about the signals
+        if (!signalled && [...changed].some(x => x !== 'notes' && x !== 'games')) live('found', since);
         if (changed.size) await apply(changed);
       }
+      if (s && !last && s.games && window.fbGames) window.fbGames.changed();      // a friend is already waiting when the app opens
       if (s) last = s;
       live('answered', s && s.live);
       if (s && window.fbAppInfo) window.fbAppInfo(s.app);          // announcements and paused features (news.js)
@@ -88,6 +89,7 @@
       if (onTab('people') && selectedPersonId !== me.id) jobs.push(renderDetail());
       if (onTab('together') && typeof renderTogetherResults === 'function') jobs.push(renderTogetherResults());
     }
+    if (ch.has('games') && window.fbGames) window.fbGames.changed();
     if (ch.has('notes') && window.fbNotesRefresh) jobs.push(window.fbNotesRefresh(true));
     await Promise.allSettled(jobs);
   }

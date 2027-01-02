@@ -10,6 +10,7 @@ Parts:
   requests    friend requests waiting for me
   timetables  timetables and period times of me + everyone on my board
   notes       notes I can see, and the views/reactions on my own note
+  games       challenges for me and games that moved on (games.py)
   app         paused features, announcements, and replies to my problem reports (see news.py)
 Nothing here reveals content; it's only fingerprints of what this user is already allowed to see.
 """
@@ -96,6 +97,17 @@ def sync(fresh: bool = False, user: User = Depends(get_current_user), db: Sessio
         app = _fp([fingerprint(db, me)])
     except Exception:            # never lets a problem here stop the rest
         db.rollback(); app = None
+    try:
+        from .games import fingerprint as games_of
+        rows = games_of(db, me)
+        try:
+            from .imposter import fingerprint as rooms_of
+            rows += rooms_of(db, me)
+        except Exception:        # nobody has made an Imposter room yet
+            db.rollback()
+        games = _fp(rows) if rows else ""
+    except Exception:            # table not created yet
+        db.rollback(); games = ""
     admin_alerts.watch(db)       # at most once a minute; see admin_alerts.py
 
     return {
@@ -105,4 +117,5 @@ def sync(fresh: bool = False, user: User = Depends(get_current_user), db: Sessio
         "requests": _fp(requests),
         "timetables": _fp(list(timetables) + list(periods) + extra),
         "notes": _fp(notes),
+        "games": games,
     }
