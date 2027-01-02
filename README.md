@@ -557,9 +557,9 @@ GET    /live/token                                       # a one-hour pass to li
 
 ---
 
-### Privacy page
+### Privacy and Terms pages
 
-`frontend/privacy.html` is finished but not published for now (Jan 2027). Keep it up to date when something new is saved. To bring it back, undo the commit "Hide privacy page for now" with `git revert`, or: take `privacy.html` out of `SKIP` in `frontend/build.mjs`, remove the `/privacy` redirect in `frontend/vercel.json`, and add the links again in `index.html`, `terms.html`, `js/whatsnew.js` and `robots.txt`.
+`frontend/privacy.html` and `frontend/terms.html` are finished but not published for now (Jan 2027). Keep them up to date when something new is saved. To bring them back, undo the commits "Hide terms page for now" and then "Hide privacy page for now" with `git revert`, or: take the files out of `SKIP` in `frontend/build.mjs`, remove the `/privacy` and `/terms` redirects in `frontend/vercel.json`, and add the links again in `index.html`, `js/whatsnew.js` and `robots.txt`.
 
 ## 📦 Deployment
 

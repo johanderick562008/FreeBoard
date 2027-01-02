@@ -73,6 +73,7 @@
   ],
   "redirects": [
     { "source": "/privacy", "destination": "/", "permanent": false },
+    { "source": "/terms", "destination": "/", "permanent": false },
     {
       "source": "/add/:code",
       "destination": "/app?add=:code",
